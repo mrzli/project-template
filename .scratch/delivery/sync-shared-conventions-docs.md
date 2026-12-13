@@ -15,10 +15,14 @@ chose to sync them now and message their sessions (2026-12-13).
   command, no design question.
 - Footprint: none in this repository; sync branches in the three projects.
 - Depends on: none.
-- Status: in progress.
-- Commits: —
-- Times: started 2026-12-13 03:50
-- Measurements: —
+- Status: done. All three passed verify: `.meta` 0d86136, trading-app
+  beae031, trading-lab 91a5ff45 (branch `sync-project-tooling-6af6303`
+  in each). No review here: each project reviews its own branch.
+- Commits: none in this repository.
+- Times: started 2026-12-13 03:50, done 2026-12-13 04:01 (implementer about
+  10.2 min, most of it trading-app's verify).
+- Measurements: Haiku; no restarts, stalls or takeovers; no review; first
+  run passed; implementer about 59k tokens.
 
 ## 2. Message the projects' sessions
 
@@ -31,7 +35,10 @@ chose to sync them now and message their sessions (2026-12-13).
   file in `/tmp`. Merge nothing from here. Done in the main session.
 - Footprint: none in this repository.
 - Depends on: 1.
-- Status: agreed.
+- Status: done. Sent to trading-app-36 (trading-app), Session status and
+  next steps (trading-lab) and Separate README pages and screenshots
+  (mrzli-jslib, for `.meta`); copies in /tmp as
+  handoff-<project>-from-project-tooling-shared-conventions-sync.md.
 - Commits: none.
-- Times: —
+- Times: done 2026-12-13 04:01.
 - Measurements: —
