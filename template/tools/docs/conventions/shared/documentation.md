@@ -19,8 +19,11 @@ Copied from the mrzli-jslib meta repository by `.meta/bin/dev libs sync`. Edit i
 
 - `README.md` is for the library's users: what the library does, how to
   install it, how to use it, its API with an example for each export, and its
-  license. A change to the exports of `src/index.ts` updates the README in the
-  same change.
+  license. A large library may keep its API and the examples on pages under
+  `docs/` that the README links to, so the README stays short.
+- A change to the exports of `src/index.ts` updates the doc that documents
+  each changed export, the README or a page under `docs/`, in the same
+  change.
 - `AGENTS.md` is for agents and contributors: what the library is and how to
   build and check it. It points to `docs/conventions/shared/` for the rules
   that all `@mrzli-jslib/*` libraries share, to the folder of the library's
