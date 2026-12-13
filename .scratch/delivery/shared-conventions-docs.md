@@ -21,7 +21,19 @@ updates the doc that documents the export).
   `tools/docs/conventions/shared/documentation.md`,
   `tools/project-tooling.json`.
 - Depends on: none.
-- Status: agreed.
-- Commits: —
-- Times: —
-- Measurements: —
+- Status: integrated (fast-forward of `master` after the user's go-ahead;
+  the conventions files are agent rules, so not documentation-only). The
+  fork committed in the main checkout instead of its worktree; the
+  commits held only the intended files.
+- Commits: 6af6303, 0ac74dd (written by `bin/dev sync .`, so no
+  Co-Authored-By trailer, as in 360f648 and 07b869b).
+- Times: started 2026-12-13 03:43, integrated 2026-12-13 03:48, 5 min
+  (implementer about 0.5 min, review about 0.3 min).
+- Measurements: fork (Opus); no restarts, stalls or takeovers; Opus
+  review: no findings; no fix rounds; first verify passed; implementer
+  about 72k tokens, review about 45k.
+
+## Finished
+
+Item 1 integrated. Taking the refreshed copy into the other projects
+(trading-app, trading-lab, `.meta`) is left to the user.
