@@ -66,3 +66,17 @@ split between items. Session topic D.
 - **Depends on:** 1, 2.
 - **Status:** in progress.
 - **Times:** started 2026-12-19 18:19.
+
+## 5. Explicit sources for merged text files (D1d1)
+
+- **Decision:** the design's merged text files: each merged text entry in
+  `sync.json` has a `source` field; the layers' `.gitignore` sources become
+  `gitignore.lines`; the layer check refuses a layer file named
+  `.gitignore`. README and the tools conventions describe it.
+- **Model:** middle tier; the decision is settled and the change contained
+  to the engine's manifest reading, the layer check and the layers.
+- **Footprint:** `tools/src/layers.ts` and its tests, `layers/*/sync.json`,
+  the layers' `.gitignore` sources, `README.md`,
+  `tools/docs/conventions/project.md`.
+- **Depends on:** 4.
+- **Status:** agreed.

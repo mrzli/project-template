@@ -80,6 +80,13 @@ files, the marker listing layers and the template commit, the `create`,
     comments cannot be merged; its layer owns the whole file.
   - Reason over copying text files once: later layer changes then reach
     every project, which is what `sync` is for.
+  - A merged text entry in `sync.json` names its `source` explicitly, such
+    as `{ "path": ".gitignore", "source": "gitignore.lines", "comment": "#" }`,
+    so a source that Git or another tool would read in place, such as a
+    live `.gitignore`, sits under a name nothing reads. Every other layer
+    file stays at its project path. The layer check refuses a layer file
+    named `.gitignore`. Chosen over a naming convention such as `dot-`
+    prefixes, which would be a hidden rule.
 - **Checks:** a layer lists its checks as data in the merged JSON file
   `tools/checks.json`, one entry per layer that it owns, such as
   `"languages/rust"` with `cargo fmt --check`, `cargo clippy` and
