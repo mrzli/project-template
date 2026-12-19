@@ -155,7 +155,7 @@ describe('run-verify', () => {
       expect(world.ran).toEqual([]);
       expect(world.shown.slice(-2)).toEqual([
         'out:   differs layers/tooling/tools/docs/conventions/shared/typescript/a.md',
-        'err: A layer copy differs from its source: copy the source folder over it, as tools/docs/conventions/project.md says.',
+        'err: A layer copy differs from its source: run bin/dev sync . to refresh it from the source.',
       ]);
     });
 

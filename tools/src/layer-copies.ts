@@ -2,7 +2,8 @@ import { join } from 'node:path';
 
 import type { TemplateFile } from './files';
 import { type Layers, LAYERS_FOLDER } from './layers';
-import { type FilesPlan, planFileCopies } from './owned-copies';
+import { type FilesPlan, type OwnedChange, planFileCopies } from './owned-copies';
+import { changeLines } from './sync';
 
 // The folders of a layer that copy a folder of another layer, so that the
 // template keeps one source for both, and the check that each copy equals its
@@ -49,6 +50,15 @@ export function layerCopiesPlan(layers: Layers, copies: readonly LayerCopy[]): F
     writes: plans.flatMap(({ writes }) => writes),
     removals: plans.flatMap(({ removals }) => removals),
   };
+}
+
+// The commit message of a refresh of the copies that changes changed.
+export function layerCopiesCommitMessage(changes: readonly OwnedChange[]): string {
+  return [
+    "Refresh the layers' copies of other layers' folders from their sources",
+    '',
+    ...changeLines(changes, false).map((line) => line.trim()),
+  ].join('\n');
 }
 
 // The files below a layer's folder, by their path relative to it.

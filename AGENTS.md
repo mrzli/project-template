@@ -47,8 +47,9 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
 - A file added to a layer goes into its `sync.json` in the same change.
 - `layers/tooling/tools/docs/conventions/shared/typescript/` is a copy of
   `layers/languages/typescript/docs/conventions/shared/typescript/`. Edit
-  the source, copy the folder over the copy in the same change, then run
-  `bin/dev sync .`. `bin/dev verify` checks that the copy equals the source.
+  the source and commit it, then run `bin/dev sync .`, which refreshes the
+  copy and commits it. `bin/dev verify` checks that the copy equals the
+  source.
 - A marker records the newest commit of this repository that changed
   `layers/`, which may sit on a branch other than the main one. Bring a
   branch whose commits were synced into other projects into the main branch

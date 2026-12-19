@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { type LayerCopy, layerCopiesPlan } from '../src/layer-copies';
+import { type LayerCopy, layerCopiesCommitMessage, layerCopiesPlan } from '../src/layer-copies';
 import { layerOf, layersOf } from './layer-fixture';
 
 const copies: readonly LayerCopy[] = [
@@ -45,6 +45,16 @@ describe('layer-copies', () => {
         { kind: 'add', path: 'layers/tooling/tools/docs/rules/a.md', parts: [] },
         { kind: 'add', path: 'layers/tooling/tools/docs/rules/b.md', parts: [] },
       ]);
+    });
+  });
+
+  describe('layerCopiesCommitMessage()', () => {
+    it('names the changed files', () => {
+      expect(
+        layerCopiesCommitMessage([{ kind: 'update', path: 'layers/tooling/x.md', parts: [] }]),
+      ).toBe(
+        "Refresh the layers' copies of other layers' folders from their sources\n\nupdated layers/tooling/x.md",
+      );
     });
   });
 });

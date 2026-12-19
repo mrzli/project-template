@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { type LinkEffects, linkManifestLibraries, type ProgramEnd, type Step } from './bootstrap';
 import type { PathKind } from './effects';
 import type { TemplateFile } from './files';
+import { LAYER_COPIES, layerCopiesCommitMessage, layerCopiesPlan } from './layer-copies';
 import {
   combineLayers,
   type Layers,
@@ -175,7 +176,19 @@ export async function syncProjects(
   check: boolean,
   effects: SyncEffects,
 ): Promise<number> {
-  const read = await prepareSync(places, query, check, effects);
+  let read = await prepareSync(places, query, check, effects);
+  if (read.kind === 'prepared' && !check && read.prepared.projects.some(({ self }) => self)) {
+    // The copies are layer files, so a refresh is a commit that the template
+    // commit of the sync must include.
+    const refresh = await refreshLayerCopies(places, read.prepared.layers, effects);
+    if (refresh.kind === 'failed') {
+      effects.err(refresh.reason);
+      return 1;
+    }
+    if (refresh.kind === 'refreshed') {
+      read = await prepareSync(places, query, check, effects);
+    }
+  }
   if (read.kind === 'problem') {
     read.problems.forEach(effects.err);
     return read.exitCode;
@@ -202,6 +215,61 @@ export async function syncProjects(
   }
   effects.out(summaryLine(projects.length, changed, check));
   return check && changed > 0 ? 1 : 0;
+}
+
+export const LAYER_COPIES_REFRESH_KINDS = ['same', 'refreshed', 'failed'] as const;
+export type LayerCopiesRefreshKind = (typeof LAYER_COPIES_REFRESH_KINDS)[number];
+
+interface LayerCopiesRefreshBase {
+  readonly kind: LayerCopiesRefreshKind;
+}
+
+interface LayerCopiesRefreshSame extends LayerCopiesRefreshBase {
+  readonly kind: 'same';
+}
+
+interface LayerCopiesRefreshRefreshed extends LayerCopiesRefreshBase {
+  readonly kind: 'refreshed';
+}
+
+interface LayerCopiesRefreshFailed extends LayerCopiesRefreshBase {
+  readonly kind: 'failed';
+  readonly reason: string;
+}
+
+type LayerCopiesRefresh =
+  | LayerCopiesRefreshSame
+  | LayerCopiesRefreshRefreshed
+  | LayerCopiesRefreshFailed;
+
+// Makes each layer's copy of another layer's folder in this repository equal
+// to its source and commits that on the current branch, as a sync of this
+// repository does first: the copies are layer files, so the sync's template
+// commit must come after them. Like a sync of this repository, it needs a
+// branch other than main, and clean paths where it writes.
+async function refreshLayerCopies(
+  places: SyncPlaces,
+  layers: Layers,
+  effects: SyncEffects,
+): Promise<LayerCopiesRefresh> {
+  const plan = layerCopiesPlan(layers, LAYER_COPIES);
+  if (plan.changes.length === 0) {
+    return { kind: 'same' };
+  }
+  const folder = places.repositoryFolder;
+  const branch = await selfBranchProblem(folder, effects);
+  const paths = [...plan.writes.map(({ path }) => path), ...plan.removals];
+  const dirty = branch ?? (await selfDirtyProblem(folder, paths, effects));
+  if (dirty !== undefined) {
+    return { kind: 'failed', reason: dirty };
+  }
+  effects.out('== layer copies');
+  await writeFiles(folder, plan, effects);
+  changeLines(plan.changes, false).forEach(effects.out);
+  const failure = await commitPaths(folder, paths, layerCopiesCommitMessage(plan.changes), effects);
+  return failure === undefined
+    ? { kind: 'refreshed' }
+    : { kind: 'failed', reason: `${failure}. The copies stay uncommitted.` };
 }
 
 // Runs every check that can refuse a run before it writes anything: the

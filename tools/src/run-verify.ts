@@ -37,7 +37,7 @@ export async function runVerify(places: SyncPlaces, effects: VerifyEffects): Pro
   if (copies.changes.length > 0) {
     changeLines(copies.changes, true).forEach(effects.out);
     effects.err(
-      'A layer copy differs from its source: copy the source folder over it, as tools/docs/conventions/project.md says.',
+      'A layer copy differs from its source: run bin/dev sync . to refresh it from the source.',
     );
     return 1;
   }

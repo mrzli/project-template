@@ -269,7 +269,10 @@ How it commits:
 - When a step fails, the worktree stays with the synced files uncommitted,
   and sync prints its path.
 - This repository is a project too. Sync applies to it in the checkout that
-  runs, on its current branch, never on `main` or `master`.
+  runs, on its current branch, never on `main` or `master`. It first makes
+  each layer's copy of another layer's folder, such as the tooling layer's
+  copy of the TypeScript rules, equal to its source, and commits that, so
+  that the marker records the commit with the refreshed copies.
 
 With `--check`, sync writes nothing. It checks each other project's main
 branch as a sync would, and exits with code 1 when a project differs.

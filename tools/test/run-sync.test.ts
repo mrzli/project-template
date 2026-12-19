@@ -564,6 +564,47 @@ describe('run-sync', () => {
       expect(world.shown).toContain('out:   committed on the current branch');
     });
 
+    // The TypeScript layer's rules, and the tooling layer's stale copy of them.
+    const TYPESCRIPT: Readonly<Record<string, string>> = {
+      '/repo/layers/languages/typescript/sync.json': JSON.stringify({
+        description: 'TypeScript.',
+        requires: [],
+        owned: { files: [], folders: ['docs/conventions/shared/typescript'] },
+        starting: [],
+        merged: { json: [], text: [] },
+      }),
+      '/repo/layers/languages/typescript/docs/conventions/shared/typescript/a.md': 'new',
+      '/repo/layers/tooling/tools/docs/conventions/shared/typescript/a.md': 'old',
+      '/repo/tools/docs/conventions/shared/typescript/a.md': 'old',
+    };
+    const COPY = '/repo/layers/tooling/tools/docs/conventions/shared/typescript/a.md';
+
+    it('refreshes the layers copies from their sources and commits them before it syncs', async () => {
+      const world = worldOf({ ...self, files: { ...SOURCE_FILES, ...SELF, ...TYPESCRIPT } });
+      expect(await runSync(places, { ...sync, paths: ['/main'] }, world.effects)).toBe(0);
+      expect(world.files.get(COPY)).toBe('new');
+      expect(world.files.get('/repo/tools/docs/conventions/shared/typescript/a.md')).toBe('new');
+      expect(world.shown).toContain('out: == layer copies');
+      const commits = world.steps.filter((step) => step.startsWith('/repo: git commit'));
+      expect(commits).toHaveLength(2);
+      expect(commits[0]).toContain("Refresh the layers' copies");
+      expect(commits[1]).toContain('Sync with project-template');
+    });
+
+    it('writes no refresh in a check, and refuses one on the main branch', async () => {
+      const files = { ...SOURCE_FILES, ...SELF, ...TYPESCRIPT };
+      const checked = worldOf({ ...self, files });
+      await runSync(places, { ...check, paths: ['/main'] }, checked.effects);
+      expect(checked.files.get(COPY)).toBe('old');
+      const main = worldOf({
+        files,
+        stdout: { ...self.stdout, 'git branch --show-current': 'main\n' },
+        kinds: self.kinds,
+      });
+      expect(await runSync(places, { ...sync, paths: ['/main'] }, main.effects)).toBe(1);
+      expect(main.files.get(COPY)).toBe('old');
+    });
+
     it('refuses to commit on the main branch', async () => {
       for (const branch of ['main', 'master']) {
         const world = worldOf({
