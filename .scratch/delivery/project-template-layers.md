@@ -20,8 +20,10 @@ split between items. Session topic D.
 - **Footprint:** `template/` to `layers/`, `tools/src`, `tools/test`,
   `README.md`, `AGENTS.md`, `tools/AGENTS.md`, marker files.
 - **Depends on:** nothing.
-- **Status:** in progress.
-- **Times:** started 2026-12-19 17:23.
+- **Status:** integrated.
+- **Commits:** d16f8a9, 2f0ed63, 1659fd6, fef3f8e, 4123e3d, 781b2ed, c62f91c, 20cbb0f. 4123e3d pulls the language layers' `sync.json` (conventions folders only) forward from item 4, so item 2's files pass the layer check.
+- **Times:** started 2026-12-19 17:23, integrated 2026-12-19 17:49; implementer about 25 min with the rebase and fixes.
+- **Measurements:** Opus implementer, no restarts; its Opus review: 0 blocking, 1 major (fixed by the implementer, reviewed again on Opus: fixed), 4 minor (2 fixed, F4 to the user, F5 settled), 7 nits (5 fixed, F7 and F11 left); second review: 1 minor and 2 nits, applied as suggested; first verify on its commits failed by design until the marker moved; about 358,000 tokens. Missed footprint: items 1 and 2 ran in parallel, but item 2's files fail item 1's layer check without a `sync.json`.
 
 ## 2. The conventions split (D2)
 
@@ -47,7 +49,8 @@ split between items. Session topic D.
   listing command, purpose lines, fill marks and create's failure behavior.
 - **Model:** middle tier; the design is settled.
 - **Depends on:** 1.
-- **Status:** agreed.
+- **Status:** in progress.
+- **Times:** started 2026-12-19 17:49.
 
 ## 4. The language layers (D4)
 
