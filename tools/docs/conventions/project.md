@@ -42,7 +42,7 @@ layer's.
   2. The local project: the starting files with the placeholders filled in
      (fill marks stay), the owned files and the layers' parts of the merged
      files as a sync would write them, `.project-template.json` with the
-     template commit and the layers as given, `git init`, `bin/dev verify`
+     template commit and the layers as given, `git init --initial-branch=master`, `bin/dev verify`
      in the new project when the layers include `tooling` (its output stays
      on the terminal), `git add --all` and the first commit. Files get their
      modes as Git stores them. A failed step, or a thrown error, removes the

@@ -124,8 +124,8 @@ It works in three stages:
    check fails, it reports every problem it found and changes nothing.
 2. The local project: the layers' owned, starting and merged files, with
    `{{name}}`, `{{owner}}` and `{{description}}` filled in and the fill marks
-   left alone, `.project-template.json`, `git init` (Git's default branch,
-   `master`), the new project's `bin/dev verify` when it has the `tooling`
+   left alone, `.project-template.json`, `git init --initial-branch=master`
+   (the branch is `master`), the new project's `bin/dev verify` when it has the `tooling`
    layer, which installs the packages first, and the first commit.
    **When a step fails, it removes the unfinished folder**, so the same
    command can run again. The output of `verify` has been printed by then.

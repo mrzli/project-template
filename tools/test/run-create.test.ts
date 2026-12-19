@@ -29,7 +29,7 @@ describe('run-create', () => {
         'write /work/mrzli/my-app/bin/dev 755: dev',
         'write /work/mrzli/my-app/tools/src/bootstrap/index.ts 755: index',
         MARKER,
-        'run /work/mrzli/my-app: git init --quiet',
+        'run /work/mrzli/my-app: git init --quiet --initial-branch=master',
         'run /work/mrzli/my-app: /work/mrzli/my-app/bin/dev verify',
         'run /work/mrzli/my-app: git add --all',
         `run /work/mrzli/my-app: git commit --quiet --message ${FIRST_COMMIT_MESSAGE}`,

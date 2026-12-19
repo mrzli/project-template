@@ -176,7 +176,11 @@ async function makeLocalProject(
       argv: ['git', 'commit', '--quiet', '--message', FIRST_COMMIT_MESSAGE],
     };
     const steps: readonly Step[] = [
-      { name: 'git init', cwd: target, argv: ['git', 'init', '--quiet'] },
+      {
+        name: 'git init',
+        cwd: target,
+        argv: ['git', 'init', '--quiet', '--initial-branch=master'],
+      },
       ...(hasToolingLayer(args.layers) ? [verify] : []),
       { name: 'git add', cwd: target, argv: ['git', 'add', '--all'] },
       commit,
