@@ -16,3 +16,14 @@ renames a project. It:
 It can't run while a session is open in the folder. The model is
 `bin/dev libs rename` in `~/projects/personal/mrzli-jslib/.meta`
 (`tools/src/rename.ts`, `tools/src/repo.ts`).
+
+## 2. A `languages/python` layer
+
+Python's conventions, configuration, checks for `tools/checks.json`, and
+skeleton, built when the trading lab joins the template. The design is in
+`.scratch/design/project-template.md`.
+
+## 3. A `languages/cpp` layer
+
+C++'s conventions, configuration, checks for `tools/checks.json`, and
+skeleton, built when the trading app joins the template.

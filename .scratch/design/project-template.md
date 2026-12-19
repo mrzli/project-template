@@ -142,10 +142,43 @@ files, the marker listing layers and the template commit, the `create`,
   `sync-project-template-<commit>`, the sync commit message, and the restart
   variable.
 
-## Open
+## The first layers
 
-- `add` and `sync` details beyond the handoff's.
-- What goes into each first layer: `base`, `tooling`, `languages/rust`.
+### Agreed
+
+- `base`, `tooling`, `languages/typescript` and `languages/rust` are built
+  first. `languages/python` and `languages/cpp` wait in the backlog until
+  the lab or the trading app joins.
+
+### Listed choices, refined while building
+
+- `base`: owns `docs/conventions/shared/base/` and a `.gitignore` block
+  (`/.scratch/temp/`, `/.claude/worktrees/`); starts `AGENTS.md`,
+  `README.md` (`{{name}}`, `{{description}}`), `docs/architecture.md` and
+  `.scratch/backlog.md`, with fill marks for the skill.
+- `tooling`, requiring `base`: today's `template/`, `tools/checks.json`, a
+  `.gitignore` block, and the copy of the TypeScript rules in `tools/`.
+- `languages/typescript`, requiring `base`: owns
+  `docs/conventions/shared/typescript/`; the rest comes when a TypeScript
+  project needs it.
+- `languages/rust`, requiring `base` and `tooling`: owns
+  `docs/conventions/shared/rust/`, `rustfmt.toml` and
+  `rust-toolchain.toml`; starts `Cargo.toml` and `src/main.rs`; merges a
+  `.gitignore` block (`/target/`) and its `tools/checks.json` entry.
+
+## `add`, `sync` and `update-deps`
+
+### Listed choices
+
+- `add <path> <layers>`, the same comma-separated list as `create`: writes
+  the layers' owned and merged files and the marker; keeps a starting file
+  the project already has and reports it; refuses a layer the project has
+  or one whose requirements are missing; runs verify and commits nothing.
+  It replaces `init`.
+- `sync` works as today: it finds projects by `.project-template.json` and
+  syncs every layer the marker lists (owned files, JSON parts, text blocks),
+  never starting files.
+- `update-deps` stays, on the tooling layer's pins.
 
 ## For the implementation
 
