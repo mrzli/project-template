@@ -10,13 +10,16 @@ layer's.
 - `bin/dev verify` runs, in order:
   1. `sync --check` on this repository: every layer is sound (as "The
      layers" below says), its owned files, owned folders and merged parts
-     equal its layers' (with `tools/docs/conventions/shared/` compared to
-     `.meta`'s), and the tooling layer's own
-     `tools/docs/conventions/shared/` equals `.meta`'s. It does not need
-     `layers/` to be committed;
-  2. `git diff --check` on the worktree and the index, the format check,
+     equal its layers'. It does not need `layers/` to be committed;
+  2. the layer copies: each layer's folder that copies another layer's
+     folder equals its source, as `LAYER_COPIES` in `src/layer-copies.ts`
+     lists them. The only one is the tooling layer's
+     `tools/docs/conventions/shared/typescript/`, a copy of
+     `languages/typescript`'s `docs/conventions/shared/typescript/`. When it
+     differs, copy the source folder over the copy;
+  3. `git diff --check` on the worktree and the index, the format check,
      lint, the type check and the tests;
-  3. the template's own verify, in a new project copied from the `base` and
+  4. the template's own verify, in a new project copied from the `base` and
      `tooling` layers into `.scratch/temp/template-check/owner/project/`,
      beside a link `.scratch/temp/template-check/mrzli-jslib` to the owner
      folder, as `create` would set it up. It plans the copy as `create`
@@ -123,11 +126,7 @@ layer's.
     block, unless it is a starting file, which is a problem.
     Files are compared and copied as bytes with their modes as Git stores
     them: 0o755 when any execute bit is set, otherwise 0o644, so the umask
-    makes no difference. The tooling layer's
-    `tools/docs/conventions/shared/` is not the source of that folder:
-    `.meta`'s `templates/base/docs/conventions/shared/` is, found in the
-    owner folder, and sync fails with a message when it is missing. It never
-    touches starting files.
+    makes no difference. It never touches starting files.
   - The marker records the template commit: the newest commit of this
     repository that changed `layers/` (`git log -1 --format=%H --
     layers/`). Its layers equal the ones copied, because sync refuses, as
@@ -168,10 +167,6 @@ layer's.
     branch, with no new branch or worktree, and its own uncommitted work
     stays: only the paths that sync writes must be clean, ignored files
     included. It refuses to commit on `main`, `master` or a detached `HEAD`.
-    When the tooling layer's `tools/docs/conventions/shared/` differs from
-    `.meta`'s, sync first makes it equal and commits it on that branch, and
-    the projects record that commit. Sync refuses that case when this
-    repository is not among its projects.
   - `--check` writes nothing, runs only Git's reading steps and `arc
     projects local`, reports the projects that differ, and exits 1 when any
     differs. It predicts a sync: for every other project it reads the files
@@ -180,9 +175,7 @@ layer's.
     checkout, and fails the project that a sync would refuse (both main
     branches or neither, or an existing sync branch). It does not need
     `layers/` to be committed. This repository is checked in the checkout
-    that runs, as `verify` needs, and there the tooling layer's copy of the
-    shared conventions differing from `.meta`'s is a difference too. A
-    marker that is only behind the template commit is no difference; a
+    that runs, as `verify` needs. A marker that is only behind the template commit is no difference; a
     missing one, or the old one, is.
   - Choice taken: `.meta`'s `libs sync` neither branches, verifies nor
     commits, so the worktree, the branch name and what a failed verify
@@ -196,7 +189,7 @@ layer's.
      apply (`link:` entries stay);
   2. with `--check`, reports `pkg: old → new` and exits 1 when any is newer;
   3. otherwise, runs every check that can refuse the sync first: the
-     projects, the layers and `.meta`, `layers/` committed and clean, this
+     projects, the layers, `layers/` committed and clean, this
      repository on a branch other than `main` or `master`, and no
      uncommitted or ignored changes in the paths that this repository's sync
      of the new pins would write;
@@ -269,6 +262,8 @@ so run `bin/dev verify` after changing it.
 - `src/layers.ts`: the layers: reading a `sync.json`, grouping the files
   under `layers/`, the check that the layers are sound, their requirements,
   and combining a project's layers into what they give it.
+- `src/layer-copies.ts`: the layers' folders that copy another layer's
+  folder, and the check that each equals its source.
 - `src/template.ts`: reading the layers from `layers/`.
 - `src/marker.ts`: the marker file, the old one, and what a sync changes in
   them.

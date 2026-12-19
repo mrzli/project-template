@@ -41,7 +41,7 @@ description -->`, since it is given no description.
 ## Requirements
 
 - Bun and Git.
-- The `@mrzli-jslib` libraries and `.meta`, checked out at
+- The `@mrzli-jslib` libraries, checked out at
   `~/projects/personal/mrzli-jslib`. A project with the `tooling` layer
   finds them two folders above itself, as `<root>/mrzli-jslib` for a
   project at `<root>/<owner>/<name>`, so `create` with `tooling` fails in
@@ -209,7 +209,6 @@ What it changes in each project, for every layer its marker lists:
 - It overwrites the owned files and folders.
 - It writes the layers' parts of the merged files, and keeps the project's
   own.
-- It copies `tools/docs/conventions/shared/` from `.meta`'s base template.
 - It never touches the starting files.
 
 How it commits:

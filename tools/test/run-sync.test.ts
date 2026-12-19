@@ -40,7 +40,7 @@ const ownPackage = JSON.stringify({
   devDependencies: { oxlint: '2.0.0', own: '1.0.0' },
 });
 
-// The files of the template and of .meta, which every run reads.
+// The files of the template, which every run reads.
 const SOURCE_FILES: Readonly<Record<string, string>> = {
   '/repo/layers/tooling/sync.json': manifest,
   '/repo/layers/tooling/bin/dev': 'dev',
@@ -48,7 +48,6 @@ const SOURCE_FILES: Readonly<Record<string, string>> = {
   '/repo/layers/tooling/tools/src/run-dev.ts': 'run',
   '/repo/layers/tooling/tools/src/bootstrap/index.ts': 'index',
   '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'style',
-  '/owner/.meta/templates/base/docs/conventions/shared/code-style.md': 'style',
 };
 
 // A project that equals the template, with the marker of an old commit.
@@ -311,7 +310,7 @@ describe('run-sync', () => {
       expect(world.shown).toContain('out:   missing .project-template.json');
     });
 
-    it('checks the template with the shared conventions from .meta', async () => {
+    it('reports a file of an owned folder that differs', async () => {
       const world = worldOf({
         files: {
           ...SOURCE_FILES,
@@ -321,25 +320,6 @@ describe('run-sync', () => {
       });
       expect(await runSync(places, check, world.effects)).toBe(1);
       expect(world.shown).toContain('out:   differs tools/docs/conventions/shared/code-style.md');
-    });
-
-    it("reports this repository's template copy of the shared conventions when it differs from .meta's", async () => {
-      const world = worldOf({
-        files: {
-          ...SOURCE_FILES,
-          ...SELF,
-          '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'old style',
-          '/repo/layers/tooling/tools/docs/conventions/shared/gone.md': 'gone',
-        },
-        kinds: { '/repo': 'folder', '/repo/.git': 'folder' },
-      });
-      expect(await runSync(places, { ...check, paths: ['/repo'] }, world.effects)).toBe(1);
-      expect(world.shown).toEqual([
-        'out: == repo',
-        'out:   differs layers/tooling/tools/docs/conventions/shared/code-style.md',
-        'out:   extra layers/tooling/tools/docs/conventions/shared/gone.md',
-        'out: 1 of 1 project differs from the template.',
-      ]);
     });
 
     it('does not require the template to be committed', async () => {
@@ -536,19 +516,6 @@ describe('run-sync', () => {
       );
     });
 
-    it('stops before any project when .meta is missing', async () => {
-      const {
-        ['/owner/.meta/templates/base/docs/conventions/shared/code-style.md']: _style,
-        ...rest
-      } = SOURCE_FILES;
-      const world = worldOf({ files: { ...rest, ...SYNCED, '/p/proj/bin/dev': 'changed' } });
-      expect(await runSync(places, sync, world.effects)).toBe(1);
-      expect(world.shown.join('\n')).toContain(
-        'is missing or empty. sync copies tools/docs/conventions/shared/ from .meta',
-      );
-      expect(world.steps.join('\n')).not.toContain('git worktree');
-    });
-
     it('refuses when the template has uncommitted or ignored files', async () => {
       const world = worldOf({
         files: DRIFTED,
@@ -556,20 +523,6 @@ describe('run-sync', () => {
       });
       expect(await runSync(places, sync, world.effects)).toBe(1);
       expect(world.shown.join('\n')).toContain('uncommitted or ignored files under layers/');
-      expect(world.steps.join('\n')).not.toContain('git worktree');
-    });
-
-    it("refuses when the template's shared conventions need a refresh and this repository is not synced", async () => {
-      const world = worldOf({
-        files: {
-          ...DRIFTED,
-          '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'old style',
-        },
-      });
-      expect(await runSync(places, sync, world.effects)).toBe(1);
-      expect(world.shown.join('\n')).toContain(
-        "The tooling layer's tools/docs/conventions/shared/ differs from .meta's",
-      );
       expect(world.steps.join('\n')).not.toContain('git worktree');
     });
 
@@ -635,45 +588,6 @@ describe('run-sync', () => {
       expect(world.shown.join('\n')).toContain(
         'This repository has uncommitted or ignored changes in the paths that sync writes',
       );
-    });
-
-    it("first refreshes and commits the template's shared conventions, and records that commit", async () => {
-      const world = worldOf({
-        ...self,
-        files: {
-          ...SOURCE_FILES,
-          ...SELF,
-          '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'old style',
-          '/repo/layers/tooling/tools/docs/conventions/shared/gone.md': 'gone',
-          '/repo/.project-template.json': markerAt(COMMIT),
-        },
-      });
-      let logs = 0;
-      const effects: SyncEffects = {
-        ...world.effects,
-        runStepCaptured: async (step) => {
-          const end = await world.effects.runStepCaptured(step);
-          if (step.name !== 'git log of the layers') {
-            return end;
-          }
-          logs += 1;
-          return { ...end, stdout: `${logs === 1 ? COMMIT : OLD}\n` };
-        },
-      };
-      expect(await runSync(places, { ...sync, paths: ['/main'] }, effects)).toBe(0);
-      expect(
-        world.files.get('/repo/layers/tooling/tools/docs/conventions/shared/code-style.md'),
-      ).toBe('style');
-      expect(world.files.has('/repo/layers/tooling/tools/docs/conventions/shared/gone.md')).toBe(
-        false,
-      );
-      const shared =
-        'layers/tooling/tools/docs/conventions/shared/code-style.md layers/tooling/tools/docs/conventions/shared/gone.md';
-      expect(world.steps).toContain(`/repo: git add --all -- ${shared}`);
-      expect(world.steps.join('\n')).toContain(
-        "/repo: git commit --quiet -m Refresh the template's shared conventions from .meta",
-      );
-      expect(world.files.get('/repo/.project-template.json')).toBe(markerAt(OLD));
     });
   });
 

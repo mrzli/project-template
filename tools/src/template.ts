@@ -96,23 +96,6 @@ export async function readTemplate(
   return buildLayers(files);
 }
 
-// The layers with the files of a layer's folder, by path in a project,
-// replaced by files, which are relative to the folder.
-export function withFolderFiles(
-  layers: Layers,
-  layerPath: string,
-  folder: string,
-  files: ReadonlyMap<string, TemplateFile>,
-): Layers {
-  const layer = layers.get(layerPath);
-  if (layer === undefined) {
-    return layers;
-  }
-  const kept = [...layer.files].filter(([path]) => !path.startsWith(`${folder}/`));
-  const added = [...files].map(([path, file]) => [join(folder, path), file] as const);
-  return new Map([...layers, [layerPath, { ...layer, files: new Map([...kept, ...added]) }]]);
-}
-
 // The layers with one file of a layer, by its path in a project, replaced.
 export function withLayerFile(
   layers: Layers,

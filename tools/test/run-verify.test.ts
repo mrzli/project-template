@@ -87,11 +87,18 @@ const equal = {
   '/repo/layers/tooling/sync.json': manifest,
   '/repo/layers/tooling/bin/dev': 'dev',
   '/repo/layers/tooling/tools/package.json': packageText,
-  '/repo/layers/tooling/tools/docs/conventions/shared/a.md': 'a',
-  '/owner/.meta/templates/base/docs/conventions/shared/a.md': 'a',
+  '/repo/layers/tooling/tools/docs/conventions/shared/typescript/a.md': 'a',
+  '/repo/layers/languages/typescript/sync.json': JSON.stringify({
+    description: 'TypeScript.',
+    requires: [],
+    owned: { files: [], folders: ['docs/conventions/shared/typescript'] },
+    starting: [],
+    merged: { json: [], text: [] },
+  }),
+  '/repo/layers/languages/typescript/docs/conventions/shared/typescript/a.md': 'a',
   '/repo/bin/dev': 'dev',
   '/repo/tools/package.json': packageText,
-  '/repo/tools/docs/conventions/shared/a.md': 'a',
+  '/repo/tools/docs/conventions/shared/typescript/a.md': 'a',
   '/repo/.project-template.json': markerText({
     commit: '0123456789abcdef0123456789abcdef01234567',
     layers: ['tooling'],
@@ -115,6 +122,7 @@ describe('run-verify', () => {
       ]);
       expect(world.shown.filter((line) => line.startsWith('out: =='))).toEqual([
         'out: == sync --check',
+        'out: == layer copies',
         'out: == git diff --check',
         'out: == git diff --cached --check',
         'out: == format check',
@@ -134,6 +142,19 @@ describe('run-verify', () => {
         'out:   differs bin/dev',
         'out: 1 of 1 project differs from the template.',
         'err: sync --check failed',
+      ]);
+    });
+
+    it("stops before the steps when the tooling layer's TypeScript rules differ from their source", async () => {
+      const world = effectsOf({
+        ...equal,
+        '/repo/layers/languages/typescript/docs/conventions/shared/typescript/a.md': 'new',
+      });
+      expect(await runVerify(places, world.effects)).toBe(1);
+      expect(world.ran).toEqual([]);
+      expect(world.shown.slice(-2)).toEqual([
+        'out:   differs layers/tooling/tools/docs/conventions/shared/typescript/a.md',
+        'err: A layer copy differs from its source: copy the source folder over it, as tools/docs/conventions/project.md says.',
       ]);
     });
 

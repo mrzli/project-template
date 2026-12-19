@@ -16,7 +16,6 @@ import {
   projectReportLines,
   projectsOf,
   selectProjects,
-  sharedCommitMessage,
   shortCommit,
   summaryLine,
   syncBase,
@@ -115,16 +114,6 @@ describe('sync', () => {
         ]),
       ).toBe(
         'Sync with project-template at 0123456\n\nupdated bin/dev\nupdated tools/package.json (type)',
-      );
-    });
-
-    it('lists the changes in the message of a refresh of the shared conventions', () => {
-      expect(
-        sharedCommitMessage([
-          { kind: 'add', path: 'layers/tooling/tools/docs/conventions/shared/a.md', parts: [] },
-        ]),
-      ).toBe(
-        "Refresh the template's shared conventions from .meta\n\nadded layers/tooling/tools/docs/conventions/shared/a.md",
       );
     });
   });

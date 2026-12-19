@@ -237,16 +237,6 @@ export function commitMessage(commit: string, changes: readonly OwnedChange[]): 
   ].join('\n');
 }
 
-// The commit message of a refresh of the template's copy of the shared
-// conventions from .meta.
-export function sharedCommitMessage(changes: readonly OwnedChange[]): string {
-  return [
-    "Refresh the template's shared conventions from .meta",
-    '',
-    ...changeLines(changes, false).map((line) => line.trim()),
-  ].join('\n');
-}
-
 // The marker files' changes for an update of them. commit is the commit that
 // a sync records, or undefined for a check.
 export function markerChanges(update: MarkerUpdate, commit: string | undefined): OwnedChange[] {

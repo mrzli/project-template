@@ -96,14 +96,12 @@ export async function runUpdateDeps(
     return prepared.exitCode;
   }
   const newPackage = withPins(packageText, changes.changes);
-  const packageFile = prepared.prepared.source.layers
-    .get(TOOLING_LAYER)
-    ?.files.get(TOOLING_PACKAGE);
+  const packageFile = prepared.prepared.layers.get(TOOLING_LAYER)?.files.get(TOOLING_PACKAGE);
   if (packageFile === undefined) {
     effects.err(`The ${TOOLING_LAYER} layer has no ${TOOLING_PACKAGE}.`);
     return 1;
   }
-  const newLayers = withLayerFile(prepared.prepared.source.layers, TOOLING_LAYER, TOOLING_PACKAGE, {
+  const newLayers = withLayerFile(prepared.prepared.layers, TOOLING_LAYER, TOOLING_PACKAGE, {
     bytes: new TextEncoder().encode(newPackage),
     mode: packageFile.mode,
   });

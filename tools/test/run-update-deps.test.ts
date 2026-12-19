@@ -46,8 +46,6 @@ interface World {
   readonly newest: string;
   // Standard output of captured steps, by step name.
   readonly stdout?: Readonly<Record<string, string>>;
-  // Paths that are missing.
-  readonly missing?: readonly string[];
   // Whether the owner folder lacks the library cli, so that linking fails.
   readonly withoutLibrary?: boolean;
 }
@@ -59,13 +57,9 @@ function worldOf(world: World) {
     ['/repo/layers/tooling/tools/bunfig.toml', 'bunfig'],
     ['/repo/layers/tooling/tools/bun.lock', lockText],
     ['/repo/layers/tooling/tools/docs/conventions/shared/style.md', 'style'],
-    ['/owner/.meta/templates/base/docs/conventions/shared/style.md', 'style'],
     ...projectFiles('/repo', 'repo'),
     ...projectFiles('/p/proj', 'proj'),
   ]);
-  for (const path of world.missing ?? []) {
-    files.delete(path);
-  }
   const shown: string[] = [];
   const steps: string[] = [];
   const stdout: Readonly<Record<string, string>> = {
@@ -191,17 +185,6 @@ describe('run-update-deps', () => {
       expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(1);
       expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
       expect(world.shown.at(-1)).toContain('uncommitted or ignored files under layers/');
-    });
-
-    it('leaves the template as it is when .meta is missing', async () => {
-      const world = worldOf({
-        newest: '1.1.0',
-        missing: ['/owner/.meta/templates/base/docs/conventions/shared/style.md'],
-      });
-      expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(1);
-      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
-      expect(world.steps.join('\n')).not.toContain('git commit');
-      expect(world.shown.at(-1)).toContain('is missing or empty');
     });
 
     it('leaves the template as it is on the main branch', async () => {

@@ -6,7 +6,6 @@ import type { TemplateFile } from './files';
 import {
   combineLayers,
   type Layers,
-  LAYERS_FOLDER,
   missingRequirements,
   TOOLING_LAYER,
   TOOLING_PACKAGE,
@@ -22,13 +21,7 @@ import {
   markerUpdate,
   OLD_MARKER_PATH,
 } from './marker';
-import {
-  type FilesPlan,
-  type OwnedChange,
-  type OwnedPlan,
-  planFileCopies,
-  planOwnedCopies,
-} from './owned-copies';
+import { type FilesPlan, type OwnedChange, type OwnedPlan, planOwnedCopies } from './owned-copies';
 import { checkoutFiles, type FileSource, readProjectText, readSetFiles } from './project-source';
 import {
   type BaseRead,
@@ -49,18 +42,16 @@ import {
   projectsOf,
   requirementLines,
   selectProjects,
-  sharedCommitMessage,
   summaryLine,
   type SyncArgs,
   syncBase,
   unknownProjectMessage,
 } from './sync';
-import { readTemplate, type TemplateEffects, withFolderFiles } from './template';
+import { readTemplate, type TemplateEffects } from './template';
 import {
   changesProblem,
   readNewestTemplateCommit,
   readTemplateCommit,
-  type TemplateCommit,
   type TemplateCommitEffects,
 } from './template-commit';
 
@@ -72,13 +63,6 @@ import {
 // project too: it is synced in the checkout that runs, on its current branch.
 // With --check it writes nothing, and runs only Git's reading steps and `arc
 // projects local`.
-
-// The folder of the tooling layer's owned conventions that .meta, not the
-// template, is the source of, relative to a project and to the layer.
-export const SHARED_CONVENTIONS = 'tools/docs/conventions/shared';
-
-// The same folder in .meta, relative to the owner folder.
-const metaSharedConventions = '.meta/templates/base/docs/conventions/shared';
 
 // What sync uses of the outside world.
 export interface SyncEffects extends TemplateEffects, TemplateCommitEffects {
@@ -117,35 +101,6 @@ export interface SyncPlaces {
   readonly bun: string;
 }
 
-// What every project is synced to.
-export interface Source {
-  // The template's layers, with .meta's shared conventions in place of the
-  // tooling layer's copy of them.
-  readonly layers: Layers;
-  // What makes the tooling layer's copy of the shared conventions equal to
-  // .meta's, by path relative to this repository.
-  readonly templateShared: FilesPlan;
-}
-
-export const SOURCE_KINDS = ['source', 'problems'] as const;
-export type SourceKind = (typeof SOURCE_KINDS)[number];
-
-interface SourceReadBase {
-  readonly kind: SourceKind;
-}
-
-interface SourceReadSource extends SourceReadBase {
-  readonly kind: 'source';
-  readonly source: Source;
-}
-
-interface SourceReadProblems extends SourceReadBase {
-  readonly kind: 'problems';
-  readonly problems: readonly string[];
-}
-
-type SourceRead = SourceReadSource | SourceReadProblems;
-
 // What syncing one project came to.
 export const PROJECT_RESULT_KINDS = ['same', 'changed', 'failed'] as const;
 export type ProjectResultKind = (typeof PROJECT_RESULT_KINDS)[number];
@@ -169,12 +124,12 @@ interface ProjectResultFailed extends ProjectResultBase {
 
 type ProjectResult = ProjectResultSame | ProjectResultChanged | ProjectResultFailed;
 
-// A run that may start: its projects, what they are synced to, and the
-// template commit, which a sync records in the markers and which names the
-// sync branches.
+// A run that may start: its projects, the template's layers they are synced
+// to, and the template commit, which a sync records in the markers and which
+// names the sync branches.
 export interface Prepared {
   readonly projects: readonly Project[];
-  readonly source: Source;
+  readonly layers: Layers;
   readonly commit: string;
 }
 
@@ -213,9 +168,7 @@ export function runSync(places: SyncPlaces, args: SyncArgs, effects: SyncEffects
 // Syncs the projects of the query, or with check, reports those that differ.
 // Returns the exit code: 1 when any failed, or for a check, when any differs.
 // A failure does not stop the rest. Nothing is written before every check of
-// prepareSync has passed. When the tooling layer's copy of the shared
-// conventions differs from .meta's, a sync first refreshes and commits it, so
-// that the commit the markers record describes what they get.
+// prepareSync has passed.
 export async function syncProjects(
   places: SyncPlaces,
   query: ProjectQuery,
@@ -227,22 +180,13 @@ export async function syncProjects(
     read.problems.forEach(effects.err);
     return read.exitCode;
   }
-  const { projects, source } = read.prepared;
-  let { commit } = read.prepared;
-  if (!check && source.templateShared.changes.length > 0) {
-    const refreshed = await refreshTemplateShared(places, source.templateShared, effects);
-    if (refreshed.kind === 'problem') {
-      effects.err(refreshed.message);
-      return 1;
-    }
-    ({ commit } = refreshed);
-  }
+  const { projects, layers, commit } = read.prepared;
   const failures: ProjectFailure[] = [];
   let changed = 0;
   for (const project of projects) {
     let result: ProjectResult;
     try {
-      result = await syncProject(project, source, check, commit, places, effects);
+      result = await syncProject(project, layers, check, commit, places, effects);
     } catch (error) {
       result = { kind: 'failed', reason: errorMessage(error) };
     }
@@ -261,9 +205,8 @@ export async function syncProjects(
 }
 
 // Runs every check that can refuse a run before it writes anything: the
-// layers, the projects, .meta, the template commit, and for a sync, that the
-// layers are committed, and that this repository is among the projects when
-// the tooling layer's copy of the shared conventions needs a refresh.
+// layers, the projects, the template commit, and for a sync, that the layers
+// are committed.
 export async function prepareSync(
   places: SyncPlaces,
   query: ProjectQuery,
@@ -278,11 +221,6 @@ export async function prepareSync(
   if (found.kind === 'problem') {
     return { kind: 'problem', problems: [found.message], exitCode: found.exitCode };
   }
-  const sourceRead = await readSource(places, template.layers, effects);
-  if (sourceRead.kind === 'problems') {
-    return prepareProblem(sourceRead.problems);
-  }
-  const { source } = sourceRead;
   // A check does not need the layers committed: it only names the branch
   // that a sync would make.
   const templateCommit = check
@@ -291,16 +229,10 @@ export async function prepareSync(
   if (templateCommit.kind === 'problem') {
     return prepareProblem([templateCommit.message]);
   }
-  const prepared = { projects: found.projects, source, commit: templateCommit.commit };
-  if (check) {
-    return { kind: 'prepared', prepared };
-  }
-  if (source.templateShared.changes.length > 0 && !found.projects.some(({ self }) => self)) {
-    return prepareProblem([
-      `The ${TOOLING_LAYER} layer's ${SHARED_CONVENTIONS}/ differs from .meta's, so a sync must refresh it, which happens only when this repository is among the projects. Sync it too, such as with bin/dev sync ${places.repositoryFolder}.`,
-    ]);
-  }
-  return { kind: 'prepared', prepared };
+  return {
+    kind: 'prepared',
+    prepared: { projects: found.projects, layers: template.layers, commit: templateCommit.commit },
+  };
 }
 
 function prepareProblem(problems: readonly string[]): PreparedReadProblem {
@@ -326,8 +258,7 @@ export async function selfSyncProblem(
   if (branch !== undefined) {
     return branch;
   }
-  const source = { ...prepared.source, layers };
-  const read = await planProject(checkoutFiles(self.folder, effects), source, undefined);
+  const read = await planProject(checkoutFiles(self.folder, effects), layers, undefined);
   if (read.kind === 'problem') {
     return read.message;
   }
@@ -506,68 +437,6 @@ async function arcFolders(places: SyncPlaces, effects: SyncEffects): Promise<Fol
   return { kind: 'folders', folders };
 }
 
-// Reads what every project is synced to: the layers, with .meta's shared
-// conventions in place of the tooling layer's copy, and compares that copy
-// with .meta's. A missing .meta ends the run before any project.
-async function readSource(
-  places: SyncPlaces,
-  layers: Layers,
-  effects: SyncEffects,
-): Promise<SourceRead> {
-  const tooling = layers.get(TOOLING_LAYER);
-  if (tooling?.manifest.owned.folders.includes(SHARED_CONVENTIONS) !== true) {
-    return {
-      kind: 'problems',
-      problems: [
-        `${LAYERS_FOLDER}/${TOOLING_LAYER}/sync.json does not own the folder ${SHARED_CONVENTIONS}`,
-      ],
-    };
-  }
-  const meta = join(places.ownerFolder, metaSharedConventions);
-  const shared = await readSharedConventions(meta, effects);
-  if (shared === undefined) {
-    return {
-      kind: 'problems',
-      problems: [
-        `${meta} is missing or empty. sync copies ${SHARED_CONVENTIONS}/ from .meta, the meta repository in the owner folder ${places.ownerFolder}; check it out there.`,
-      ],
-    };
-  }
-  const layerFolder = join(LAYERS_FOLDER, TOOLING_LAYER, SHARED_CONVENTIONS);
-  const templateCopy = new Map(
-    [...tooling.files]
-      .filter(([path]) => path.startsWith(`${SHARED_CONVENTIONS}/`))
-      .map(([path, file]) => [join(LAYERS_FOLDER, TOOLING_LAYER, path), file] as const),
-  );
-  const metaCopy = new Map(
-    [...shared].map(([path, file]) => [join(layerFolder, path), file] as const),
-  );
-  return {
-    kind: 'source',
-    source: {
-      layers: withFolderFiles(layers, TOOLING_LAYER, SHARED_CONVENTIONS, shared),
-      templateShared: planFileCopies(metaCopy, templateCopy),
-    },
-  };
-}
-
-// The files of .meta's shared conventions, relative to their folder, or
-// undefined when the folder is missing or empty.
-async function readSharedConventions(
-  folder: string,
-  effects: SyncEffects,
-): Promise<ReadonlyMap<string, TemplateFile> | undefined> {
-  const paths = await effects.listFiles(folder);
-  const files = new Map<string, TemplateFile>();
-  for (const path of paths) {
-    const file = await effects.readTemplateFile(join(folder, path));
-    if (file !== undefined) {
-      files.set(path, file);
-    }
-  }
-  return files.size === 0 ? undefined : files;
-}
-
 export const FILE_SOURCE_READ_KINDS = ['files', 'problem'] as const;
 export type FileSourceReadKind = (typeof FILE_SOURCE_READ_KINDS)[number];
 
@@ -663,7 +532,7 @@ type ProjectPlanRead = ProjectPlanReadPlan | ProjectPlanReadProblem;
 // has the tooling layer.
 async function planProject(
   files: FileSource,
-  source: Source,
+  template: Layers,
   commit: string | undefined,
 ): Promise<ProjectPlanRead> {
   const state = markerState(
@@ -677,14 +546,14 @@ async function planProject(
     };
   }
   const layers = markerLayers(state);
-  const unknown = unknownLayers(source.layers, layers);
+  const unknown = unknownLayers(template, layers);
   if (unknown.length > 0) {
     return {
       kind: 'problem',
       message: `Its ${MARKER_PATH} lists layers that the template lacks: ${unknown.join(', ')}.`,
     };
   }
-  const set = combineLayers(source.layers, layers);
+  const set = combineLayers(template, layers);
   const planned = planOwnedCopies(set, await readSetFiles(files, set, []));
   if (planned.kind === 'problems') {
     return { kind: 'problem', message: planned.problems.join(' ') };
@@ -697,7 +566,7 @@ async function planProject(
       changes: [...planned.plan.changes, ...markerChanges(update, commit)],
       marker: { ...update, layers },
       tooling: layers.includes(TOOLING_LAYER),
-      notes: requirementLines(missingRequirements(source.layers, layers)),
+      notes: requirementLines(missingRequirements(template, layers)),
     },
   };
 }
@@ -729,7 +598,7 @@ function lockfilePath(): string {
 // Syncs one project to commit, or with check, reports its differences.
 function syncProject(
   project: Project,
-  source: Source,
+  layers: Layers,
   check: boolean,
   commit: string,
   places: SyncPlaces,
@@ -737,39 +606,33 @@ function syncProject(
 ): Promise<ProjectResult> {
   if (check) {
     return project.self
-      ? checkSelf(project, source, effects)
-      : checkOther(project, source, commit, effects);
+      ? checkSelf(project, layers, effects)
+      : checkOther(project, layers, commit, effects);
   }
   return project.self
-    ? syncSelf(project, source, commit, places, effects)
-    : syncOther(project, source, commit, places, effects);
+    ? syncSelf(project, layers, commit, places, effects)
+    : syncOther(project, layers, commit, places, effects);
 }
 
 // Reports the differences of this repository in the checkout that runs, as
-// verify needs, with the tooling layer's copy of the shared conventions when
-// it differs from .meta's.
+// verify needs.
 async function checkSelf(
   project: Project,
-  source: Source,
+  layers: Layers,
   effects: SyncEffects,
 ): Promise<ProjectResult> {
-  const read = await planProject(checkoutFiles(project.folder, effects), source, undefined);
+  const read = await planProject(checkoutFiles(project.folder, effects), layers, undefined);
   if (read.kind === 'problem') {
     return { kind: 'failed', reason: read.message };
   }
-  return reportCheck(
-    project,
-    [...source.templateShared.changes, ...read.plan.changes],
-    read.plan.notes,
-    effects,
-  );
+  return reportCheck(project, read.plan.changes, read.plan.notes, effects);
 }
 
 // Reports the differences of another project as a sync would find them: on
 // its main branch's commit, with the same refusals as a sync.
 async function checkOther(
   project: Project,
-  source: Source,
+  layers: Layers,
   commit: string,
   effects: SyncEffects,
 ): Promise<ProjectResult> {
@@ -781,7 +644,7 @@ async function checkOther(
   if (files.kind === 'problem') {
     return { kind: 'failed', reason: files.message };
   }
-  const read = await planProject(files.files, source, undefined);
+  const read = await planProject(files.files, layers, undefined);
   if (read.kind === 'problem') {
     return { kind: 'failed', reason: read.message };
   }
@@ -816,12 +679,12 @@ async function findBase(project: Project, branch: string, effects: SyncEffects):
 // paths that the sync writes must be clean, ignored files included.
 async function syncSelf(
   project: Project,
-  source: Source,
+  layers: Layers,
   commit: string,
   places: SyncPlaces,
   effects: SyncEffects,
 ): Promise<ProjectResult> {
-  const read = await planProject(checkoutFiles(project.folder, effects), source, commit);
+  const read = await planProject(checkoutFiles(project.folder, effects), layers, commit);
   if (read.kind === 'problem') {
     return { kind: 'failed', reason: read.message };
   }
@@ -853,7 +716,7 @@ async function syncSelf(
 // branch keeps the worktree, with whatever the sync wrote, for someone to fix.
 async function syncOther(
   project: Project,
-  source: Source,
+  layers: Layers,
   commit: string,
   places: SyncPlaces,
   effects: SyncEffects,
@@ -876,7 +739,7 @@ async function syncOther(
   }
   let branchMade = false;
   try {
-    const read = await planProject(checkoutFiles(worktree, effects), source, commit);
+    const read = await planProject(checkoutFiles(worktree, effects), layers, commit);
     if (read.kind === 'problem') {
       return failedAfter(read.message, await removeWorktree(project, worktree, temporary, effects));
     }
@@ -1029,37 +892,6 @@ async function checkTooling(
     argv: [join(folder, 'bin/dev'), 'verify'],
   });
   return verify.problem === undefined ? undefined : `verify failed: ${verify.problem}`;
-}
-
-// Makes the tooling layer's copy of the shared conventions equal to .meta's,
-// and commits it on this repository's current branch. Returns the newest
-// commit of the layers then, which the markers record.
-async function refreshTemplateShared(
-  places: SyncPlaces,
-  plan: FilesPlan,
-  effects: SyncEffects,
-): Promise<TemplateCommit> {
-  const branch = await selfBranchProblem(places.repositoryFolder, effects);
-  if (branch !== undefined) {
-    return { kind: 'problem', message: branch };
-  }
-  effects.out(`== ${LAYERS_FOLDER}/${TOOLING_LAYER}/${SHARED_CONVENTIONS}/, from .meta`);
-  await writeFiles(places.repositoryFolder, plan, effects);
-  changeLines(plan.changes, false).forEach(effects.out);
-  const committed = await commitPaths(
-    places.repositoryFolder,
-    [...plan.writes.map(({ path }) => path), ...plan.removals],
-    sharedCommitMessage(plan.changes),
-    effects,
-  );
-  if (committed !== undefined) {
-    return {
-      kind: 'problem',
-      message: `${committed}. The refreshed files stay uncommitted under ${LAYERS_FOLDER}/.`,
-    };
-  }
-  effects.out('  committed on the current branch');
-  return readTemplateCommit(places.repositoryFolder, 'sync', effects);
 }
 
 // Writes and removes the files of a plan in folder.
