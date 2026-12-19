@@ -35,42 +35,42 @@
       {
         "object": "Math",
         "property": "random",
-        "message": "Do not read Math.random directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read Math.random directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "Date",
         "property": "now",
-        "message": "Do not read Date.now directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read Date.now directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "performance",
         "property": "now",
-        "message": "Do not read performance.now directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read performance.now directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "crypto",
         "property": "randomUUID",
-        "message": "Do not read crypto.randomUUID directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read crypto.randomUUID directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "crypto",
         "property": "getRandomValues",
-        "message": "Do not read crypto.getRandomValues directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read crypto.getRandomValues directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "process",
         "property": "env",
-        "message": "Do not read process.env directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read process.env directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "process",
         "property": "argv",
-        "message": "Do not read process.argv directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read process.argv directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       },
       {
         "object": "process",
         "property": "cwd",
-        "message": "Do not read process.cwd directly. Effects come from the caller: see docs/conventions/shared/code-style.md."
+        "message": "Do not read process.cwd directly. Effects come from the caller: see docs/conventions/shared/typescript/code-style.md."
       }
     ],
     "typescript/consistent-type-definitions": ["error", "interface"],
