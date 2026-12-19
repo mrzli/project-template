@@ -96,11 +96,12 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
     }
     case 'create': {
       const list = parseLayerList(given.options.layers);
-      const problem =
-        descriptionProblem(given.options.description) ??
-        (list.kind === 'problem' ? list.message : undefined);
-      if (problem !== undefined || list.kind === 'problem') {
-        return Promise.resolve(reportUsage(input, effects, create, [], problem ?? ''));
+      if (list.kind === 'problem') {
+        return Promise.resolve(reportUsage(input, effects, create, [], list.message));
+      }
+      const problem = descriptionProblem(given.options.description);
+      if (problem !== undefined) {
+        return Promise.resolve(reportUsage(input, effects, create, [], problem));
       }
       return runCreate(
         input.projectFolder,

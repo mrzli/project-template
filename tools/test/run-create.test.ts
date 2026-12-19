@@ -65,7 +65,7 @@ describe('run-create', () => {
       expect(world.shown[0]).toBe('err: nope is no layer of the template (--layers)');
     });
 
-    it('refuses a path that exists, a missing owner folder and a bad name, all at once', async () => {
+    it('reports a path that exists and a bad name together, and refuses a missing owner folder', async () => {
       const world = worldOf({
         kinds: { '/work/mrzli': 'folder', '/work/mrzli/Bad': 'folder' },
       });
@@ -73,7 +73,7 @@ describe('run-create', () => {
         1,
       );
       expect(world.done).toEqual([]);
-      expect(world.shown.filter((line) => line.startsWith('err:'))).toHaveLength(3);
+      expect(world.shown.filter((line) => line.startsWith('err:'))).toHaveLength(3); // bad name, exists, summary
       expect(world.shown.join('\n')).toContain('/work/mrzli/Bad exists already');
 
       const noOwner = worldOf();
@@ -167,8 +167,18 @@ describe('run-create', () => {
         expect(await runCreate('/repo', '/work', withRepo, world.effects)).toBe(1);
         expect(world.done.some((line) => line.startsWith('remove'))).toBe(false);
         expect(world.shown.at(-1)).toBe(
-          'err: The local project /work/mrzli/my-app is kept. Run bin/dev repo create mrzli/my-app --visibility private --description <text> to create the GitHub repository.',
+          'err: The local project /work/mrzli/my-app is kept. Run bin/dev repo create mrzli/my-app --visibility private --description "My app." to create the GitHub repository.',
         );
+      });
+
+      it('does not say to run repo create when the repository exists but origin failed', async () => {
+        const world = worldOf({
+          kinds: KINDS,
+          ends: { 'set origin remote': { status: 2, problem: 'exit status 2' } },
+        });
+        expect(await runCreate('/repo', '/work', withRepo, world.effects)).toBe(2);
+        expect(world.shown.join('\n')).toContain('was created, but origin is not set');
+        expect(world.shown.join('\n')).not.toContain('Run bin/dev repo create');
       });
 
       it('does not create the repository when the local project failed', async () => {

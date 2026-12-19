@@ -139,7 +139,8 @@ Creates the GitHub repository `<owner>/<name>` of the local project at
 (`gh`), and sets the project's `origin` to its SSH address. It clones and
 pushes nothing, and ends with how to push. It checks first and changes
 nothing when a check fails: the folder is a Git repository with no `origin`
-yet, `gh` is logged in, and the owner has no repository of that name. The
+yet and a folder name that fits `create`'s name rules, `gh` is logged in, and
+the owner has no repository of that name. The
 description is given again, since a project has no file to read it from.
 
 ### `bin/dev add <path> <layers>`
@@ -148,11 +149,15 @@ Adds layers to an existing Git repository, which may have layers already.
 `<layers>` is the same comma-separated list as `create`'s, and lists only the
 layers to add. It:
 
-1. Refuses a layer the project has already (the marker lists the project's
-   layers; a repository with no marker has none, and one with the old marker
-   has `tooling`), a layer whose requirements the project's layers and the
-   list lack, and uncommitted changes in the paths it writes. It writes
-   nothing then.
+1. Refuses, and writes nothing: a path that is no existing Git repository
+   folder or whose name does not fit `create`'s name rules; an invalid marker;
+   a layer the project has already (the marker lists the project's layers; a
+   repository with no marker has none, and one with the old marker has
+   `tooling`); a layer, the project's or given, that the template lacks; a
+   layer whose requirements the project's layers and the list lack; a
+   starting file that cannot be filled; this repository having uncommitted or
+   ignored files under `layers/`; and uncommitted changes in the paths it
+   writes.
 2. Writes the owned files and the layers' parts of the merged files of all the
    project's layers, as a sync would, and the starting files of the added
    layers that the project lacks, with `{{name}}` and `{{owner}}` filled in
@@ -234,14 +239,16 @@ that its three-day `minimumReleaseAge` allows. It:
 In the project:
 
 1. Fill the marks in the starting files (`bin/dev unfilled <path>` lists
-   them), and commit the result on a branch.
+   them), and commit the result as the second commit, on `master`, so that
+   the first commit stays the plain template that passed `verify`.
 2. Add the project's own commands.
 3. Write the project's specifics in `tools/docs/conventions/project.md`.
 4. Make `bin/dev verify` the project's required check.
 5. If the project runs Oxlint or oxfmt from its root, leave `tools/` out of
    those runs. Add that rule to the project's root `AGENTS.md`, where an agent
    that changes the root's lint or format configuration reads it.
-6. Push it, with `git push -u origin master`.
+6. Push it, with `git push -u origin master`, once the marks are filled and
+   committed.
 
 A project moved onto the template by hand, or taken with `add`, follows steps
 1 to 5.

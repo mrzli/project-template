@@ -20,7 +20,7 @@ describe('run-repo-create', () => {
         'run /work/mrzli/my-app: git remote add origin git@github.com:mrzli/my-app.git',
       ]);
       expect(world.shown.at(-1)).toBe(
-        'out: To push, once the starting files are filled in: git push -u origin master',
+        'out: To push, once the starting files are filled in: git -C /work/mrzli/my-app push -u origin master',
       );
     });
 

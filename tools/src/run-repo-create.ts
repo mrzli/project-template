@@ -8,7 +8,7 @@ import {
   listRemotesStep,
   listRepositoriesStep,
   loginStep,
-  PUSH_COMMAND,
+  pushCommand,
   remoteUrl,
   repoCreateSteps,
   repositoryExists,
@@ -83,12 +83,21 @@ export async function githubProblems(
     : [];
 }
 
+// How createRepository ended.
+export interface RepositoryEnd {
+  // The exit code, 0 when the repository is created and origin is set.
+  readonly status: number;
+  // Whether the GitHub repository exists now, so that running repo create
+  // again would be refused.
+  readonly created: boolean;
+}
+
 // Creates the repository and sets the origin remote, reporting each step.
-// Checks nothing. Returns the exit code.
+// Checks nothing.
 export async function createRepository(
   target: RepoTarget,
   effects: Pick<RepoEffects, 'out' | 'err' | 'runStep'>,
-): Promise<number> {
+): Promise<RepositoryEnd> {
   const owner = targetOwner(target.path);
   const name = targetName(target.path);
   const full = repositoryName(owner, name);
@@ -100,7 +109,7 @@ export async function createRepository(
       `${steps.create.name} failed: ${created.problem}\n` +
         `Nothing was connected. Check whether ${full} exists on GitHub before you run this again.`,
     );
-    return created.status;
+    return { status: created.status, created: false };
   }
   effects.out(`== ${steps.connect.name}`);
   const connected = await effects.runStep(steps.connect);
@@ -110,11 +119,11 @@ export async function createRepository(
         `${full} was created, but origin is not set. ` +
         `Set it with: git -C ${target.path} remote add origin ${remoteUrl(owner, name)}`,
     );
-    return connected.status;
+    return { status: connected.status, created: true };
   }
   effects.out(`Created ${full} and set origin to ${remoteUrl(owner, name)}. Nothing was pushed.`);
-  effects.out(`To push, once the starting files are filled in: ${PUSH_COMMAND}`);
-  return 0;
+  effects.out(`To push, once the starting files are filled in: ${pushCommand(target.path)}`);
+  return { status: 0, created: true };
 }
 
 // Creates the GitHub repository of the project at args.path, which is relative
@@ -136,10 +145,11 @@ export async function runRepoCreate(
     effects.err('repo create failed; nothing was changed');
     return 1;
   }
-  return createRepository(
+  const end = await createRepository(
     { path, visibility: args.visibility, description: args.description },
     effects,
   );
+  return end.status;
 }
 
 async function checkProblems(

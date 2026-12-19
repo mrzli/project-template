@@ -49,7 +49,7 @@ layer's.
      whole new folder and exits with the step's status (1 for an error).
   3. With `--repo`, `createRepository` (below). A failure keeps the project,
      says to run `repo create`, and exits with the step's status.
-     Choice taken: the first commit's message is "Create the project from the
+     The first commit's message is "Create the project from the
      project template", with no trailer.
 
 - `bin/dev repo create <path> --visibility private|public --description

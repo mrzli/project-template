@@ -82,12 +82,12 @@ export async function runCreate(
     { path: target, visibility: args.visibility, description: args.description },
     effects,
   );
-  if (created !== 0) {
+  if (created.status !== 0 && !created.created) {
     effects.err(
-      `The local project ${target} is kept. Run bin/dev repo create ${args.path} --visibility ${args.visibility} --description <text> to create the GitHub repository.`,
+      `The local project ${target} is kept. Run bin/dev repo create ${args.path} --visibility ${args.visibility} --description ${JSON.stringify(args.description)} to create the GitHub repository.`,
     );
   }
-  return created;
+  return created.status;
 }
 
 // What the checks found that the local project needs.

@@ -138,5 +138,8 @@ export function repoCreateSteps(
   };
 }
 
-// How to push the project once its starting files are filled in.
-export const PUSH_COMMAND = `git push -u ${REMOTE_NAME} master`;
+// How to push the project once its starting files are filled in, from any
+// folder.
+export function pushCommand(projectFolder: string): string {
+  return `git -C ${projectFolder} push -u ${REMOTE_NAME} master`;
+}
