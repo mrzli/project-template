@@ -62,3 +62,10 @@ files, the marker listing layers and the template commit, the `create`,
 - Layer format: `sync.json` per layer, merged files, layer requirements.
 - Marker file: path and format, and moving from `tools/project-tooling.json`.
 - `add` and `sync` details, the sync branch name and commit message.
+
+## For the implementation
+
+- The README documents `create`, `repo create`, the layers with the listing
+  command, purpose lines and fill marks, and `create`'s failure behavior.
+  The `create-project` skill treats the README as the authority and is
+  checked against it and the real command before it merges.
