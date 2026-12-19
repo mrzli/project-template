@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path';
 
 import { isRecord } from './bootstrap';
 import { comparePaths, decodeUtf8, type TemplateFile } from './files';
-import { isBlockBegin, isBlockEnd } from './merge';
+import { blockLines, isBlockBegin, isBlockEnd } from './merge';
 
 // The template's layers: each folder under layers/ that holds a sync.json is a
 // layer, named by its path below layers/, such as base or languages/rust, and
@@ -62,7 +62,8 @@ export interface LayerManifest {
   readonly starting: readonly string[];
   // Merged files: sync keeps the layer's parts of them current. The layer's
   // file at a JSON merge's path holds its values, and may also be its
-  // starting file; its file at a text merge's path holds its lines.
+  // starting file; its file at a text merge's path holds its lines, or when
+  // it is also its starting file, holds them in its block.
   readonly merged: {
     readonly json: readonly JsonMerge[];
     readonly text: readonly TextMerge[];
@@ -247,13 +248,13 @@ function folderFiles(layer: Layer): string[] {
   );
 }
 
-// Whether two roles of one path go together: a JSON file that a layer merges
-// into may be a layer's starting file, and several layers may merge into one
-// file of the same kind.
+// Whether two roles of one path go together: a file that a layer merges into
+// may be a layer's starting file, and several layers may merge into one file
+// of the same kind.
 function rolesFit(left: Role, right: Role, sameLayer: boolean): boolean {
   const pair = new Set([left, right]);
   if (pair.size === 2) {
-    return pair.has('json') && pair.has('starting');
+    return pair.has('starting') && (pair.has('json') || pair.has('text'));
   }
   return !sameLayer && (left === 'json' || left === 'text');
 }
@@ -435,7 +436,9 @@ function fieldObjectProblems(layers: Layers): string[] {
 }
 
 // The problems with a layer's lines for a text file's block: a file that is
-// not UTF-8 text, and a line that a sync would take for a mark of the block.
+// not UTF-8 text, a starting file without one block, a line that a sync would
+// take for a mark of the block, and a placeholder, which a sync would not
+// fill.
 function textSourceProblems(layer: Layer, merge: TextMerge): string[] {
   const prefix = `${LAYERS_FOLDER}/${layer.path}/${merge.path}`;
   const file = layer.files.get(merge.path);
@@ -443,11 +446,34 @@ function textSourceProblems(layer: Layer, merge: TextMerge): string[] {
   if (text === undefined) {
     return [`${prefix} is missing or not UTF-8 text`];
   }
-  return textLines(text).some(
-    (line) => isBlockBegin(line, merge.comment) || isBlockEnd(line, merge.comment),
-  )
-    ? [`${prefix} has a line that marks the begin or the end of a block`]
-    : [];
+  const lines = textSourceLines(layer.manifest, merge, text, prefix);
+  if (typeof lines === 'string') {
+    return [lines];
+  }
+  if (lines.some((line) => isBlockBegin(line, merge.comment) || isBlockEnd(line, merge.comment))) {
+    return [`${prefix} has a line that marks the begin or the end of a block`];
+  }
+  const placeholder = placeholderIn(lines);
+  return placeholder === undefined
+    ? []
+    : [
+        `${prefix} has a placeholder in its lines for the block, which sync does not fill: ${placeholder}`,
+      ];
+}
+
+// The lines that a layer merges into a text file's block, from the text of its
+// file at the merge's path: the whole text, or when the layer also starts the
+// file, the lines inside the file's block. Or the problem with that block, for
+// the file named name.
+function textSourceLines(
+  manifest: LayerManifest,
+  merge: TextMerge,
+  text: string,
+  name: string,
+): string[] | string {
+  return manifest.starting.includes(merge.path)
+    ? blockLines(text, merge.comment, name)
+    : textLines(text);
 }
 
 // The first placeholder, such as {{name}}, in a JSON value, or undefined when
@@ -637,8 +663,15 @@ export function combineLayers(layers: Layers, names: readonly string[]): LayerSe
       if (file === undefined) {
         continue;
       }
+      const lines = textSourceLines(
+        manifest,
+        { path, comment },
+        new TextDecoder().decode(file.bytes),
+        path,
+      );
       const target = text.get(path) ?? { comment, lines: [], mode: file.mode };
-      target.lines.push(...textLines(new TextDecoder().decode(file.bytes)));
+      // The layer check refuses a starting file without its block.
+      target.lines.push(...(typeof lines === 'string' ? [] : lines));
       text.set(path, target);
     }
   }

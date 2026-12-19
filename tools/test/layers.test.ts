@@ -230,6 +230,44 @@ describe('layers', () => {
       expect(layerProblems(layersOf(base, tooling, other))).toEqual([]);
     });
 
+    it('lets a layer merge a block into its own starting text file, which holds the block', () => {
+      const rust = layerOf(
+        'rust',
+        {
+          starting: ['Cargo.toml'],
+          merged: { json: [], text: [{ path: 'Cargo.toml', comment: '#' }] },
+        },
+        {
+          'Cargo.toml': '[package]\n\n# project-template begin\n[lints]\n# project-template end\n',
+        },
+      );
+      expect(layerProblems(layersOf(rust))).toEqual([]);
+      expect(combineLayers(layersOf(rust), ['rust']).text).toEqual([
+        { path: 'Cargo.toml', comment: '#', lines: ['[lints]'], mode: 0o644 },
+      ]);
+    });
+
+    it('reports a starting text file without its block, and a placeholder in the lines of a block', () => {
+      const rust = layerOf(
+        'rust',
+        {
+          starting: ['Cargo.toml'],
+          merged: {
+            json: [],
+            text: [
+              { path: 'Cargo.toml', comment: '#' },
+              { path: '.gitignore', comment: '#' },
+            ],
+          },
+        },
+        { 'Cargo.toml': '[package]\n', '.gitignore': '/{{name}}/\n' },
+      );
+      expect(layerProblems(layersOf(rust))).toEqual([
+        'layers/rust/Cargo.toml has no block between "# project-template begin" and "# project-template end" lines.',
+        'layers/rust/.gitignore has a placeholder in its lines for the block, which sync does not fill: {{name}}',
+      ]);
+    });
+
     it('reports two layers that own one JSON part, a JSON file without it, and different comments', () => {
       const other = layerOf(
         'other',

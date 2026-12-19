@@ -76,7 +76,9 @@ A layer's files come in three kinds:
   - in a text file, such as `.gitignore`, the block between a
     `# project-template begin` line and a `# project-template end` line, in
     the file's comment syntax. The begin line says that edits inside the
-    block are overwritten. The project's lines outside it stay.
+    block are overwritten. The project's lines outside it stay. A layer may
+    also start such a file, such as `Cargo.toml`, which then holds the
+    block from the start.
 
   Several layers may merge into one file. Their parts come in `requires`
   order.

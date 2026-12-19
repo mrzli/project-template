@@ -184,6 +184,52 @@ describe('owned-copies', () => {
       ]);
     });
 
+    it('keeps the fields that layers merge into one JSON file in requires order', () => {
+      const checks = layersOf(
+        layerOf(
+          'tooling',
+          { merged: { json: [{ path: 'c.json', fields: [], objects: [] }], text: [] } },
+          { 'c.json': '{}\n' },
+        ),
+        layerOf(
+          'one',
+          { merged: { json: [{ path: 'c.json', fields: ['one'], objects: [] }], text: [] } },
+          { 'c.json': '{ "one": [] }\n' },
+        ),
+        layerOf(
+          'two',
+          {
+            requires: ['one'],
+            merged: { json: [{ path: 'c.json', fields: ['two'], objects: [] }], text: [] },
+          },
+          { 'c.json': '{ "two": [] }\n' },
+        ),
+      );
+      const actual = planOwnedCopies(combineLayers(checks, ['two', 'tooling', 'one']), new Map());
+      const written = actual.kind === 'plan' ? actual.plan.writes[0] : undefined;
+      expect(Object.keys(JSON.parse(textOf(written?.bytes ?? bytesOf('{}'))))).toEqual([
+        'one',
+        'two',
+      ]);
+    });
+
+    it('reports a missing starting text file that a layer merges a block into', () => {
+      const cargo = layersOf(
+        layerOf(
+          'rust',
+          {
+            starting: ['Cargo.toml'],
+            merged: { json: [], text: [{ path: 'Cargo.toml', comment: '#' }] },
+          },
+          { 'Cargo.toml': `[package]\n\n${block}` },
+        ),
+      );
+      expect(planOwnedCopies(combineLayers(cargo, ['rust']), new Map())).toEqual({
+        kind: 'problems',
+        problems: ['Cargo.toml is missing'],
+      });
+    });
+
     it('reports a missing starting JSON file, and files that cannot be merged', () => {
       expect(planOwnedCopies(set, withFiles(['tools/package.json', undefined]))).toEqual({
         kind: 'problems',

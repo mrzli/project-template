@@ -1,4 +1,4 @@
-import { isRecord } from './bootstrap';
+import { ensureNever, isRecord } from './bootstrap';
 import type { JsonSource } from './layers';
 
 // How a project's merged files take the layers' parts and keep the project's
@@ -38,11 +38,16 @@ type JsonObject = Readonly<Record<string, unknown>>;
 // Gives a project's JSON file at path the layer's value for each owned field
 // and each entry of each owned object, and leaves the rest. Both texts are
 // JSON objects. The result is written with two spaces and a final newline,
-// and keeps the project's key order.
+// and keeps the project's key order. earlier lists the fields and objects
+// that the layers before this one, in requires order, own in the file: a
+// field that the project lacks and the layer's file has no earlier key for
+// goes after the last of them in the project, so that the layers' parts keep
+// requires order, as tools/checks.json's entries need.
 export function mergeJson(
   templateText: string,
   projectText: string,
   owned: Pick<JsonSource, 'fields' | 'objects'>,
+  earlier: readonly string[],
   path: string,
 ): Merge {
   const template = parseObject(templateText, `The layer's ${path}`);
@@ -73,7 +78,7 @@ export function mergeJson(
     if (!isRecord(projectEntries)) {
       return problem(`${field} in ${path} is not an object.`);
     }
-    const keys = mergedKeys(Object.keys(projectEntries), Object.keys(templateEntries));
+    const keys = mergedKeys(Object.keys(projectEntries), Object.keys(templateEntries), []);
     merged[field] = Object.fromEntries(
       keys.map((key) => [key, key in templateEntries ? templateEntries[key] : projectEntries[key]]),
     );
@@ -86,7 +91,7 @@ export function mergeJson(
   if (changed.length === 0) {
     return { kind: 'merged', text: projectText, changed };
   }
-  const ordered = mergedKeys(Object.keys(project), Object.keys(template));
+  const ordered = mergedKeys(Object.keys(project), Object.keys(template), earlier);
   const text = `${JSON.stringify(
     Object.fromEntries(ordered.filter((key) => key in merged).map((key) => [key, merged[key]])),
     undefined,
@@ -110,16 +115,25 @@ function parseObject(text: string, name: string): JsonObject | string {
 }
 
 // The keys of the project, with the template's other keys inserted after the
-// template key that comes before them, or first when none does, so that a
-// project keeps its own order and a new key lands where the template has it.
-function mergedKeys(own: readonly string[], template: readonly string[]): string[] {
+// template key that comes before them, or when none does, after the last of
+// the anchors in the project, or first, so that a project keeps its own order
+// and a new key lands where the template has it.
+function mergedKeys(
+  own: readonly string[],
+  template: readonly string[],
+  anchors: readonly string[],
+): string[] {
   const keys = [...own];
   for (const [index, key] of template.entries()) {
     if (keys.includes(key)) {
       continue;
     }
     const before = template.slice(0, index).findLast((earlier) => keys.includes(earlier));
-    keys.splice(before === undefined ? 0 : keys.indexOf(before) + 1, 0, key);
+    const at =
+      before === undefined
+        ? Math.max(-1, ...anchors.map((anchor) => keys.indexOf(anchor))) + 1
+        : keys.indexOf(before) + 1;
+    keys.splice(at, 0, key);
   }
   return keys;
 }
@@ -152,13 +166,85 @@ export function textBlock(comment: string, lines: readonly string[]): string[] {
   ];
 }
 
+export const BLOCK_PLACE_KINDS = ['none', 'block', 'problem'] as const;
+export type BlockPlaceKind = (typeof BLOCK_PLACE_KINDS)[number];
+
+interface BlockPlaceBase {
+  readonly kind: BlockPlaceKind;
+}
+
+interface BlockPlaceNone extends BlockPlaceBase {
+  readonly kind: 'none';
+}
+
+// The block's begin and end lines, by index.
+interface BlockPlaceBlock extends BlockPlaceBase {
+  readonly kind: 'block';
+  readonly begin: number;
+  readonly end: number;
+}
+
+// Another number of marks, or the end before the begin.
+interface BlockPlaceProblem extends BlockPlaceBase {
+  readonly kind: 'problem';
+  readonly message: string;
+}
+
+// Where a text's block is: nowhere, at its lines, or the problem with its
+// marks.
+type BlockPlace = BlockPlaceNone | BlockPlaceBlock | BlockPlaceProblem;
+
+// Finds the block of a file at path: the lines from the one line that starts
+// with the comment and the begin words to the one line after it that is the
+// comment and the end words.
+function findBlock(lines: readonly string[], comment: string, path: string): BlockPlace {
+  const begins = lines.flatMap((line, index) => (isBlockBegin(line, comment) ? [index] : []));
+  const ends = lines.flatMap((line, index) => (isBlockEnd(line, comment) ? [index] : []));
+  if (begins.length === 0 && ends.length === 0) {
+    return { kind: 'none' };
+  }
+  const [begin] = begins;
+  const [end] = ends;
+  if (begins.length !== 1 || ends.length !== 1 || begin === undefined || end === undefined) {
+    return {
+      kind: 'problem',
+      message: `${path} must have one line that starts with "${comment} ${blockBegin}" and one "${comment} ${blockEnd}" line, or neither.`,
+    };
+  }
+  if (end < begin) {
+    return {
+      kind: 'problem',
+      message: `${path} has its "${comment} ${blockEnd}" line before its begin line.`,
+    };
+  }
+  return { kind: 'block', begin, end };
+}
+
+// The lines inside the block of a text at path, between its marks, or the
+// problem: a text without a block, or one that findBlock refuses.
+export function blockLines(text: string, comment: string, path: string): string[] | string {
+  const lines = text.split('\n');
+  const place = findBlock(lines, comment, path);
+  switch (place.kind) {
+    case 'none': {
+      return `${path} has no block between "${comment} ${blockBegin}" and "${comment} ${blockEnd}" lines.`;
+    }
+    case 'problem': {
+      return place.message;
+    }
+    case 'block': {
+      return lines.slice(place.begin + 1, place.end);
+    }
+    default: {
+      return ensureNever(place);
+    }
+  }
+}
+
 // Gives a project's text file at path the layers' lines in its block, and
 // leaves the lines outside the block. A file without a block gets one at its
 // end, after an empty line, and a missing file, projectText undefined, is only
-// the block. A block is the lines from the one line that starts with the
-// comment and the begin words to the one line after it that is the comment
-// and the end words. A file with another number of marks, or with the end
-// before the begin, is a problem.
+// the block. A file whose block findBlock refuses is a problem.
 export function mergeTextBlock(
   projectText: string | undefined,
   comment: string,
@@ -168,24 +254,26 @@ export function mergeTextBlock(
   const block = textBlock(comment, lines);
   const own = projectText ?? '';
   const ownLines = own.split('\n');
-  const begins = ownLines.flatMap((line, index) => (isBlockBegin(line, comment) ? [index] : []));
-  const ends = ownLines.flatMap((line, index) => (isBlockEnd(line, comment) ? [index] : []));
+  const place = findBlock(ownLines, comment, path);
   let text: string;
-  if (begins.length === 0 && ends.length === 0) {
-    const kept = own === '' || own.endsWith('\n') ? own : `${own}\n`;
-    text = `${kept === '' ? '' : `${kept}\n`}${block.join('\n')}\n`;
-  } else {
-    const [begin] = begins;
-    const [end] = ends;
-    if (begins.length !== 1 || ends.length !== 1 || begin === undefined || end === undefined) {
-      return problem(
-        `${path} must have one line that starts with "${comment} ${blockBegin}" and one "${comment} ${blockEnd}" line, or neither.`,
+  switch (place.kind) {
+    case 'none': {
+      const kept = own === '' || own.endsWith('\n') ? own : `${own}\n`;
+      text = `${kept === '' ? '' : `${kept}\n`}${block.join('\n')}\n`;
+      break;
+    }
+    case 'problem': {
+      return problem(place.message);
+    }
+    case 'block': {
+      text = [...ownLines.slice(0, place.begin), ...block, ...ownLines.slice(place.end + 1)].join(
+        '\n',
       );
+      break;
     }
-    if (end < begin) {
-      return problem(`${path} has its "${comment} ${blockEnd}" line before its begin line.`);
+    default: {
+      return ensureNever(place);
     }
-    text = [...ownLines.slice(0, begin), ...block, ...ownLines.slice(end + 1)].join('\n');
   }
   return text === projectText
     ? { kind: 'merged', text, changed: [] }

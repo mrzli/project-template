@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { mergeJson, mergeTextBlock } from '../src/merge';
+import { blockLines, mergeJson, mergeTextBlock } from '../src/merge';
 
 const owned = { fields: ['private', 'type'], objects: ['scripts', 'devDependencies'] };
 
@@ -16,7 +16,7 @@ describe('merge', () => {
   describe('mergeJson()', () => {
     it('keeps the project own text when nothing owned differs', () => {
       const project = `{"name":"mine","private":true,"type":"module","scripts":{"test":"bun test"},"devDependencies":{"oxlint":"2.0.0","typescript":"7.0.2"}}`;
-      expect(mergeJson(template, project, owned, 'package.json')).toEqual({
+      expect(mergeJson(template, project, owned, [], 'package.json')).toEqual({
         kind: 'merged',
         text: project,
         changed: [],
@@ -30,7 +30,7 @@ describe('merge', () => {
         scripts: { custom: 'x', test: 'old' },
         devDependencies: { oxlint: '1.0.0', zod: '1.0.0' },
       });
-      const merged = mergeJson(template, project, owned, 'package.json');
+      const merged = mergeJson(template, project, owned, [], 'package.json');
       expect(merged.kind).toBe('merged');
       if (merged.kind !== 'merged') {
         return;
@@ -53,35 +53,75 @@ describe('merge', () => {
       expect(merged.text.endsWith('}\n')).toBe(true);
     });
 
+    it('puts a new field after the fields of the layers before, or first without them', () => {
+      const own = '{"own":1,"base":[],"mine":2}';
+      const rust = '{"languages/rust":[]}';
+      const fields = { fields: ['languages/rust'], objects: [] };
+      const after = mergeJson(rust, own, fields, ['base', 'tooling'], 'checks.json');
+      expect(after.kind === 'merged' ? Object.keys(JSON.parse(after.text)) : []).toEqual([
+        'own',
+        'base',
+        'languages/rust',
+        'mine',
+      ]);
+      const first = mergeJson(rust, own, fields, ['other'], 'checks.json');
+      expect(first.kind === 'merged' ? Object.keys(JSON.parse(first.text)) : []).toEqual([
+        'languages/rust',
+        'own',
+        'base',
+        'mine',
+      ]);
+    });
+
     it('adds an owned object that the project lacks', () => {
-      const merged = mergeJson(template, '{"name":"mine"}', owned, 'package.json');
+      const merged = mergeJson(template, '{"name":"mine"}', owned, [], 'package.json');
       expect(merged.kind === 'merged' ? merged.changed : []).toContain('scripts.test');
     });
 
     it('reports a text that is not JSON or not an object', () => {
-      expect(mergeJson('[', '{}', owned, 'package.json')).toEqual({
+      expect(mergeJson('[', '{}', owned, [], 'package.json')).toEqual({
         kind: 'problem',
         message: "The layer's package.json is not valid JSON.",
       });
-      expect(mergeJson(template, '[]', owned, 'package.json')).toEqual({
+      expect(mergeJson(template, '[]', owned, [], 'package.json')).toEqual({
         kind: 'problem',
         message: 'package.json is not a JSON object.',
       });
     });
 
     it('reports a template without an owned field or object, and a project object that is not one', () => {
-      expect(mergeJson('{}', '{}', owned, 'package.json')).toEqual({
+      expect(mergeJson('{}', '{}', owned, [], 'package.json')).toEqual({
         kind: 'problem',
         message: "The layer's package.json has no private.",
       });
-      expect(mergeJson('{"private":true,"type":"module"}', '{}', owned, 'package.json')).toEqual({
+      expect(
+        mergeJson('{"private":true,"type":"module"}', '{}', owned, [], 'package.json'),
+      ).toEqual({
         kind: 'problem',
         message: "The layer's package.json has no scripts object.",
       });
-      expect(mergeJson(template, '{"scripts":[]}', owned, 'package.json')).toEqual({
+      expect(mergeJson(template, '{"scripts":[]}', owned, [], 'package.json')).toEqual({
         kind: 'problem',
         message: 'scripts in package.json is not an object.',
       });
+    });
+  });
+
+  describe('blockLines()', () => {
+    const begin = '# project-template begin: words';
+
+    it('gives the lines inside the block', () => {
+      const text = `[package]\n\n${begin}\na = 1\nb = 2\n# project-template end\n`;
+      expect(blockLines(text, '#', 'Cargo.toml')).toEqual(['a = 1', 'b = 2']);
+    });
+
+    it('reports a text without one block', () => {
+      expect(blockLines('[package]\n', '#', 'Cargo.toml')).toBe(
+        'Cargo.toml has no block between "# project-template begin" and "# project-template end" lines.',
+      );
+      expect(blockLines(`${begin}\n`, '#', 'Cargo.toml')).toBe(
+        'Cargo.toml must have one line that starts with "# project-template begin" and one "# project-template end" line, or neither.',
+      );
     });
   });
 

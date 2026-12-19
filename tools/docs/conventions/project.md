@@ -115,9 +115,12 @@ layer's.
     and the layers' parts of the merged files. A merged JSON file takes each
     layer's owned fields and object entries, in `requires` order, merged
     into the project's own as `.meta`'s `libs sync` merges a
-    `package.json`; one that is missing is made from the layers' parts,
-    unless it is a starting file, which is a problem. A merged text file
-    takes the layers' lines in its block, and keeps the lines outside it.
+    `package.json`; a field that the project lacks goes after the fields of
+    the layers before it, so the layers' fields keep `requires` order; one
+    that is missing is made from the layers' parts, unless it is a starting
+    file, which is a problem. A merged text file takes the layers' lines in
+    its block, and keeps the lines outside it; a missing one is made of the
+    block, unless it is a starting file, which is a problem.
     Files are compared and copied as bytes with their modes as Git stores
     them: 0o755 when any execute bit is set, otherwise 0o644, so the umask
     makes no difference. The tooling layer's
@@ -218,8 +221,8 @@ The template is sound when:
   that form no cycle;
 - each layer's `sync.json` lists exactly its files: no file unlisted, no
   listed file or owned folder missing, no path listed in two roles (a
-  merged JSON file may be a starting file), and no listed path inside one
-  of its owned folders;
+  merged file may be a starting file), and no listed path inside one of its
+  owned folders;
 - no two layers own or start the same path, and no layer has a path inside
   another layer's owned folder;
 - each merged JSON file of a layer has the fields and objects it names, and
@@ -227,8 +230,10 @@ The template is sound when:
   object entry of one file, and no layer owns a field whose entries another
   layer owns as an object;
 - each layer's lines for a text file's block are UTF-8 text with no line
-  that marks a block, and the layers that merge into one text file mark its
-  block with the same comment.
+  that marks a block and no placeholder, and the layers that merge into one
+  text file mark its block with the same comment. A layer's file at a text
+  merge's path is its lines, or when the layer also starts that file, holds
+  them in one block, so that the starting file has the block already.
 
 ## Changing an owned file
 

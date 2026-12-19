@@ -98,9 +98,9 @@ export function planFileCopies(
 type MergedFile = { readonly change: OwnedChange; readonly write: OwnedWrite } | string;
 
 // The changes that make the project's copies equal to what the layer set gives
-// it, or the problems: a merged file that cannot be merged, and a merged JSON
-// file that is a starting file and is missing, since sync never makes a
-// starting file. project holds the project's files at the owned paths, below
+// it, or the problems: a merged file that cannot be merged, and a merged file
+// that is a starting file and is missing, since sync never makes a starting
+// file. project holds the project's files at the owned paths, below
 // the owned folders, and at the merged paths.
 export function planOwnedCopies(
   set: LayerSet,
@@ -119,18 +119,23 @@ export function planOwnedCopies(
       const own = found === undefined ? undefined : new TextDecoder().decode(found.bytes);
       let text = own ?? '{}\n';
       const changed: string[] = [];
+      const earlier: string[] = [];
       for (const source of target.sources) {
-        const result = mergeJson(source.text, text, source, target.path);
+        const result = mergeJson(source.text, text, source, earlier, target.path);
         if (result.kind === 'problem') {
           return result.message;
         }
         ({ text } = result);
         changed.push(...result.changed);
+        earlier.push(...source.fields, ...source.objects);
       }
       return mergedChange(target.path, own, text, changed, found?.mode ?? target.mode);
     }),
     ...set.text.map((target): MergedFile | undefined => {
       const found = project.get(target.path);
+      if (found === undefined && set.starting.has(target.path)) {
+        return `${target.path} is missing`;
+      }
       const own = found === undefined ? undefined : new TextDecoder().decode(found.bytes);
       const result = mergeTextBlock(own, target.comment, target.lines, target.path);
       return result.kind === 'problem'
