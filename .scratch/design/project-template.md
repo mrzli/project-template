@@ -53,6 +53,34 @@ files, the marker listing layers and the template commit, the `create`,
      says to run `repo create`.
   The README documents this.
 
+## Layers
+
+### Agreed
+
+- **Place:** a layer's files sit under `layers/<path>/` at their project
+  paths, beside its `sync.json`. Two layers may not own or start the same
+  path; the template's own check refuses it.
+- **`sync.json`:** `description` (one line, the layer's purpose),
+  `requires` (layer paths), `owned` (`files`, `folders`), `starting`, and
+  `merged`.
+- **Listing:** `bin/dev layers` prints each layer's path, description,
+  requirements and starting files.
+- **Placeholders:** `create` fills `{{name}}`, `{{owner}}` and
+  `{{description}}`. Starting files the `create-project` skill writes carry
+  marks such as `<!-- fill: the project's purpose -->`, which `create`
+  leaves for the skill to find and replace.
+- **Merged files,** of two kinds, kept up to date by `sync`:
+  - JSON: the fields and object entries a layer owns, as `tools/package.json`
+    today, with several layers allowed to own parts of one file.
+  - Text with a marked block: the layers' lines sit between marker comments
+    in the file's comment syntax, such as `# project-template begin` and
+    `# project-template end`, combined in `requires` order. `sync` rewrites
+    only the block; the project's lines outside it stay. The opening
+    comment says that edits inside are overwritten. A text format without
+    comments cannot be merged; its layer owns the whole file.
+  - Reason over copying text files once: later layer changes then reach
+    every project, which is what `sync` is for.
+
 ## Open
 
 - What the skill needs from the layer format: a purpose line per layer and
