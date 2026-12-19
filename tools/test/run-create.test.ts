@@ -73,8 +73,11 @@ describe('run-create', () => {
         1,
       );
       expect(world.done).toEqual([]);
-      expect(world.shown.filter((line) => line.startsWith('err:'))).toHaveLength(3); // bad name, exists, summary
-      expect(world.shown.join('\n')).toContain('/work/mrzli/Bad exists already');
+      expect(world.shown.filter((line) => line.startsWith('err:'))).toEqual([
+        "err: The project's folder name must be lowercase letters, digits, dots, hyphens and underscores, starting with a letter or digit, because the package is named <folder>-tooling: Bad",
+        'err: /work/mrzli/Bad exists already',
+        'err: create failed; nothing was written',
+      ]);
 
       const noOwner = worldOf();
       expect(await runCreate('/repo', '/work', ARGS, noOwner.effects)).toBe(1);
@@ -167,7 +170,19 @@ describe('run-create', () => {
         expect(await runCreate('/repo', '/work', withRepo, world.effects)).toBe(1);
         expect(world.done.some((line) => line.startsWith('remove'))).toBe(false);
         expect(world.shown.at(-1)).toBe(
-          'err: The local project /work/mrzli/my-app is kept. Run bin/dev repo create mrzli/my-app --visibility private --description "My app." to create the GitHub repository.',
+          "err: The local project /work/mrzli/my-app is kept. Run bin/dev repo create mrzli/my-app --visibility private --description 'My app.' to create the GitHub repository.",
+        );
+      });
+
+      it('quotes the description in the repo create hint for a POSIX shell', async () => {
+        const world = worldOf({
+          kinds: KINDS,
+          ends: { 'create GitHub repository': { status: 1, problem: 'exit status 1' } },
+        });
+        const args: CreateArgs = { ...withRepo, description: "Bob's $HOME app." };
+        expect(await runCreate('/repo', '/work', args, world.effects)).toBe(1);
+        expect(world.shown.at(-1)).toContain(
+          String.raw`--description 'Bob'\''s $HOME app.' to create`,
         );
       });
 

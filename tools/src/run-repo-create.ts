@@ -16,6 +16,7 @@ import {
   repositoryNames,
   type Visibility,
 } from './repo';
+import { shellWord } from './shell';
 
 // bin/dev repo create <path> --visibility private|public --description <text>:
 // creates the GitHub repository <owner>/<name> of an existing local project,
@@ -117,7 +118,7 @@ export async function createRepository(
     effects.err(
       `${steps.connect.name} failed: ${connected.problem}\n` +
         `${full} was created, but origin is not set. ` +
-        `Set it with: git -C ${target.path} remote add origin ${remoteUrl(owner, name)}`,
+        `Set it with: git -C ${shellWord(target.path)} remote add origin ${remoteUrl(owner, name)}`,
     );
     return { status: connected.status, created: true };
   }

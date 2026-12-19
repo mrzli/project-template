@@ -1,4 +1,5 @@
 import type { Step } from './bootstrap';
+import { shellWord } from './shell';
 
 // The policy of bin/dev repo create, and of the last stage of create: the
 // programs that check GitHub, create the repository and connect the project
@@ -141,5 +142,5 @@ export function repoCreateSteps(
 // How to push the project once its starting files are filled in, from any
 // folder.
 export function pushCommand(projectFolder: string): string {
-  return `git -C ${projectFolder} push -u ${REMOTE_NAME} master`;
+  return `git -C ${shellWord(projectFolder)} push -u ${REMOTE_NAME} master`;
 }

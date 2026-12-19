@@ -124,13 +124,14 @@ It works in three stages:
    check fails, it reports every problem it found and changes nothing.
 2. The local project: the layers' owned, starting and merged files, with
    `{{name}}`, `{{owner}}` and `{{description}}` filled in and the fill marks
-   left alone, `.project-template.json`, `git init --initial-branch=master`
-   (the branch is `master`), the new project's `bin/dev verify` when it has the `tooling`
-   layer, which installs the packages first, and the first commit.
+   left alone, `.project-template.json`, `git init` on the branch `master`,
+   the new project's `bin/dev verify` when it has the `tooling` layer, which
+   installs the packages first, and the first commit.
    **When a step fails, it removes the unfinished folder**, so the same
    command can run again. The output of `verify` has been printed by then.
 3. With `--repo`, the same code as `repo create`. **When it fails, it keeps
-   the local project** and says to run `repo create`.
+   the local project** and says to run `repo create` when the GitHub
+   repository was not created, or how to set `origin` when only that failed.
 
 ### `bin/dev repo create <path> --visibility private|public --description <text>`
 
@@ -239,8 +240,9 @@ that its three-day `minimumReleaseAge` allows. It:
 In the project:
 
 1. Fill the marks in the starting files (`bin/dev unfilled <path>` lists
-   them), and commit the result as the second commit, on `master`, so that
-   the first commit stays the plain template that passed `verify`.
+   them), and commit the result (after `create`, as the second commit, on
+   `master`, so that the first commit stays the plain template that passed
+   `verify`).
 2. Add the project's own commands.
 3. Write the project's specifics in `tools/docs/conventions/project.md`.
 4. Make `bin/dev verify` the project's required check.

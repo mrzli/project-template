@@ -42,13 +42,16 @@ layer's.
   2. The local project: the starting files with the placeholders filled in
      (fill marks stay), the owned files and the layers' parts of the merged
      files as a sync would write them, `.project-template.json` with the
-     template commit and the layers as given, `git init --initial-branch=master`, `bin/dev verify`
-     in the new project when the layers include `tooling` (its output stays
-     on the terminal), `git add --all` and the first commit. Files get their
+     template commit and the layers as given,
+     `git init --initial-branch=master`, `bin/dev verify` in the new project
+     when the layers include `tooling` (its output stays on the terminal),
+     `git add --all` and the first commit. Files get their
      modes as Git stores them. A failed step, or a thrown error, removes the
      whole new folder and exits with the step's status (1 for an error).
   3. With `--repo`, `createRepository` (below). A failure keeps the project,
-     says to run `repo create`, and exits with the step's status.
+     says to run `repo create` when the GitHub repository was not created,
+     or how to set `origin` when only that failed, and exits with the step's
+     status.
      The first commit's message is "Create the project from the
      project template", with no trailer.
 

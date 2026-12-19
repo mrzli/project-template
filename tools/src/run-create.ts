@@ -14,6 +14,7 @@ import {
 } from './project-target';
 import type { Visibility } from './repo';
 import { createRepository, githubProblems, type RepoEffects } from './run-repo-create';
+import { shellWord } from './shell';
 import { readTemplate, type TemplateEffects } from './template';
 import { readTemplateCommit, type TemplateCommitEffects } from './template-commit';
 
@@ -84,7 +85,7 @@ export async function runCreate(
   );
   if (created.status !== 0 && !created.created) {
     effects.err(
-      `The local project ${target} is kept. Run bin/dev repo create ${args.path} --visibility ${args.visibility} --description ${JSON.stringify(args.description)} to create the GitHub repository.`,
+      `The local project ${target} is kept. Run bin/dev repo create ${shellWord(args.path)} --visibility ${args.visibility} --description ${shellWord(args.description)} to create the GitHub repository.`,
     );
   }
   return created.status;
