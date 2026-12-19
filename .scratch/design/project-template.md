@@ -80,6 +80,15 @@ files, the marker listing layers and the template commit, the `create`,
     comments cannot be merged; its layer owns the whole file.
   - Reason over copying text files once: later layer changes then reach
     every project, which is what `sync` is for.
+- **Checks:** a layer lists its checks as data in the merged JSON file
+  `tools/checks.json`, one entry per layer that it owns, such as
+  `"languages/rust"` with `cargo fmt --check`, `cargo clippy` and
+  `cargo test`. Each check is a step: a name, a folder and a command. The
+  tooling layer's `verify` runs its own checks, then each layer's entry in
+  `requires` order, then the project's. `sync` keeps the entries current.
+  A check that must be computed stays in the project's own `verify`.
+  Existing projects add the run of `tools/checks.json` to their `verify`
+  when they adopt the template.
 
 ## Open
 
