@@ -136,7 +136,7 @@ export async function withScratchFolder<Result>(
   temporaryFolder: string,
   use: (folder: string) => Promise<Result>,
 ): Promise<Result> {
-  const folder = await makeTemporaryFolder(temporaryFolder, 'project-tooling-');
+  const folder = await makeTemporaryFolder(temporaryFolder, 'project-template-');
   try {
     return await use(folder);
   } finally {

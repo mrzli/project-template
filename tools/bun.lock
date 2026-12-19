@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "project-tooling-tooling",
+      "name": "project-template-tooling",
       "dependencies": {
         "@mrzli-jslib/cli": "link:.links/mrzli-jslib/cli",
       },

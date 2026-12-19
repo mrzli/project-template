@@ -5,7 +5,7 @@ import { isRecord, TEMPLATE_FOLDER } from './manifest';
 // the checks that make the commit describe what init and sync copy. Pure,
 // apart from readTemplateCommit, which runs the Git steps it is given.
 
-// The marker file that records the project-tooling commit, relative to a
+// The marker file that records the project-template commit, relative to a
 // project.
 export const MARKER_PATH = 'tools/project-tooling.json';
 
