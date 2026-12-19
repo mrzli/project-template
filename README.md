@@ -42,7 +42,10 @@ description -->`, since it is given no description.
 
 - Bun and Git.
 - The `@mrzli-jslib` libraries and `.meta`, checked out at
-  `~/projects/personal/mrzli-jslib`.
+  `~/projects/personal/mrzli-jslib`. A project with the `tooling` layer
+  finds them two folders above itself, as `<root>/mrzli-jslib` for a
+  project at `<root>/<owner>/<name>`, so `create` with `tooling` fails in
+  its local stage for a project outside `~/projects/personal/<owner>/`.
 - `gh` (the GitHub CLI), logged in, for `--repo` and `repo create` only.
 - `arc` (Archon's command), for `sync` and `update-deps` only.
 
