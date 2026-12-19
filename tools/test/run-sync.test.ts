@@ -47,7 +47,7 @@ const SOURCE_FILES: Readonly<Record<string, string>> = {
   '/repo/layers/tooling/tools/package.json': templatePackage,
   '/repo/layers/tooling/tools/src/run-dev.ts': 'run',
   '/repo/layers/tooling/tools/src/bootstrap/index.ts': 'index',
-  '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'style',
+  '/repo/layers/tooling/tools/docs/conventions/shared/typescript/code-style.md': 'style',
 };
 
 // A project that equals the template, with the marker of an old commit.
@@ -56,7 +56,7 @@ const SYNCED: Readonly<Record<string, string>> = {
   '/p/proj/tools/package.json': ownPackage,
   '/p/proj/tools/src/run-dev.ts': 'own program',
   '/p/proj/tools/src/bootstrap/index.ts': 'index',
-  '/p/proj/tools/docs/conventions/shared/code-style.md': 'style',
+  '/p/proj/tools/docs/conventions/shared/typescript/code-style.md': 'style',
   '/p/proj/.project-template.json': markerAt(OLD),
 };
 
@@ -219,7 +219,7 @@ const DRIFTED: Readonly<Record<string, string>> = {
   ...SYNCED,
   '/p/proj/bin/dev': 'changed',
   '/p/proj/tools/src/bootstrap/extra.ts': 'extra',
-  '/p/proj/tools/docs/conventions/shared/code-style.md': 'old style',
+  '/p/proj/tools/docs/conventions/shared/typescript/code-style.md': 'old style',
   '/p/proj/tools/package.json': JSON.stringify({
     name: 'proj-tooling',
     type: 'module',
@@ -269,7 +269,7 @@ describe('run-sync', () => {
         '/p/proj: git ls-tree -r -z --full-tree refs/heads/main',
         '/p/proj: git show refs/heads/main:.project-template.json',
         '/p/proj: git show refs/heads/main:bin/dev',
-        '/p/proj: git show refs/heads/main:tools/docs/conventions/shared/code-style.md',
+        '/p/proj: git show refs/heads/main:tools/docs/conventions/shared/typescript/code-style.md',
         '/p/proj: git show refs/heads/main:tools/package.json',
         '/p/proj: git show refs/heads/main:tools/src/bootstrap/extra.ts',
         '/p/proj: git show refs/heads/main:tools/src/bootstrap/index.ts',
@@ -315,11 +315,13 @@ describe('run-sync', () => {
         files: {
           ...SOURCE_FILES,
           ...SYNCED,
-          '/p/proj/tools/docs/conventions/shared/code-style.md': 'old style',
+          '/p/proj/tools/docs/conventions/shared/typescript/code-style.md': 'old style',
         },
       });
       expect(await runSync(places, check, world.effects)).toBe(1);
-      expect(world.shown).toContain('out:   differs tools/docs/conventions/shared/code-style.md');
+      expect(world.shown).toContain(
+        'out:   differs tools/docs/conventions/shared/typescript/code-style.md',
+      );
     });
 
     it('does not require the template to be committed', async () => {
@@ -337,7 +339,7 @@ describe('run-sync', () => {
       const synced = world.filesOf(WORKTREE);
       expect(synced['/bin/dev']).toBe('dev');
       expect(synced['/tools/src/bootstrap/extra.ts']).toBeUndefined();
-      expect(synced['/tools/docs/conventions/shared/code-style.md']).toBe('style');
+      expect(synced['/tools/docs/conventions/shared/typescript/code-style.md']).toBe('style');
       expect(synced['/tools/src/run-dev.ts']).toBe('own program');
       expect(synced['/.project-template.json']).toBe(markerAt(COMMIT));
       expect(JSON.parse(synced['/tools/package.json'] ?? '').devDependencies).toEqual({
@@ -345,7 +347,7 @@ describe('run-sync', () => {
         own: '1.0.0',
       });
       const touched =
-        'bin/dev tools/docs/conventions/shared/code-style.md tools/package.json tools/src/bootstrap/extra.ts .project-template.json tools/bun.lock';
+        'bin/dev tools/docs/conventions/shared/typescript/code-style.md tools/package.json tools/src/bootstrap/extra.ts .project-template.json tools/bun.lock';
       expect(
         world.steps.filter((step) => !step.startsWith('/repo') && !step.startsWith('/work')),
       ).toEqual([
@@ -356,7 +358,7 @@ describe('run-sync', () => {
         `${WORKTREE}/tools: /runtime/bun install`,
         `${WORKTREE}: ${WORKTREE}/bin/dev verify`,
         `${WORKTREE}: git add --all -- ${touched}`,
-        `${WORKTREE}: git commit --quiet -m Sync with project-template at 0123456\n\nupdated bin/dev\nupdated tools/docs/conventions/shared/code-style.md\nupdated tools/package.json (devDependencies.oxlint)\nremoved tools/src/bootstrap/extra.ts\nupdated .project-template.json (records 0123456) -- ${touched}`,
+        `${WORKTREE}: git commit --quiet -m Sync with project-template at 0123456\n\nupdated bin/dev\nupdated tools/docs/conventions/shared/typescript/code-style.md\nupdated tools/package.json (devDependencies.oxlint)\nremoved tools/src/bootstrap/extra.ts\nupdated .project-template.json (records 0123456) -- ${touched}`,
         `/p/proj: git worktree remove --force ${WORKTREE}`,
         'remove /tmp/sync-proj-1',
       ]);
