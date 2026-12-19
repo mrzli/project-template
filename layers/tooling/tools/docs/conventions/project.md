@@ -7,8 +7,9 @@ reason stated.
 ## Commands
 
 - `bin/dev verify` runs `git diff --check` on the worktree and the index, the
-  format check, lint, the type check and the tests. It stops at the first
-  that fails and exits with its status.
+  format check, lint, the type check and the tests, then the checks of the
+  project's layers in `tools/checks.json`. It stops at the first that fails
+  and exits with its status.
 
 ## Modules
 

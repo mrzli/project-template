@@ -18,9 +18,33 @@ What each layer gives a project:
   ignored temporary folders into `.gitignore`.
 - `tooling`: `bin/dev` and `tools/`. The commands are declared once with
   `@mrzli-jslib/cli`, which reads them, writes their help, and completes them
-  in the shell through Archon.
+  in the shell through Archon. It owns a copy of the TypeScript rules in
+  `tools/docs/conventions/shared/typescript/`, since `tools/` is TypeScript,
+  and makes `tools/checks.json`, the layers' checks, which `bin/dev verify`
+  runs (see "Checks").
 - `languages/typescript` and `languages/rust`: each language's shared
   conventions in `docs/conventions/shared/<language>/`.
+
+## Checks
+
+A layer lists its checks as data in `tools/checks.json`, a merged JSON file:
+each layer with checks owns one entry, named by its path, that lists steps.
+A step has a `name`, a `folder` relative to the project's root, and a
+`command`, the program first:
+
+```json
+{
+  "languages/rust": [
+    { "name": "format check", "folder": ".", "command": ["cargo", "fmt", "--check"] }
+  ]
+}
+```
+
+A project's `bin/dev verify` runs the tooling's own checks, then each
+entry's steps in the order of the layers' requirements, then the project's
+own checks. `sync` keeps the entries current. A check that must be computed
+stays in the project's own `tools/src/verify.ts`. A project moved onto the
+template by hand adds the run of `tools/checks.json` to its `verify`.
 
 ## Fill marks
 

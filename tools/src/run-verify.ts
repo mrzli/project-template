@@ -3,15 +3,15 @@ import { runSync, type SyncEffects, type SyncPlaces } from './run-sync';
 import { changeLines } from './sync';
 import { readTemplate } from './template';
 import { checkTemplateCopy, type TemplateCopyEffects } from './template-copy';
-import { runSteps, type StepEffects, verifySteps } from './verify';
+import { type ProjectVerifyEffects, verifyProject } from './verify';
 
 // bin/dev verify in this repository: sync --check on itself, which is a
 // project of the template, the check that each layer's copy of another
-// layer's folder equals its source, then the steps that the template's verify
-// runs, then the template's verify in a copy of the base and tooling layers.
+// layer's folder equals its source, then the template's verify of a project,
+// then the template's verify in a copy of the base and tooling layers.
 
 // What verify uses of the outside world.
-export interface VerifyEffects extends StepEffects, SyncEffects, TemplateCopyEffects {}
+export interface VerifyEffects extends ProjectVerifyEffects, SyncEffects, TemplateCopyEffects {}
 
 // Runs the checks in order, and stops at the first that fails. Returns the
 // exit code: 0 when all passed.
@@ -41,7 +41,7 @@ export async function runVerify(places: SyncPlaces, effects: VerifyEffects): Pro
     );
     return 1;
   }
-  const status = await runSteps(verifySteps(places.repositoryFolder, places.bun), effects);
+  const status = await verifyProject(places.repositoryFolder, places.bun, effects);
   if (status !== 0) {
     return status;
   }

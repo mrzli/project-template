@@ -214,7 +214,8 @@ async function fileFailure(path: string): Promise<StartFailure | undefined> {
   }
 }
 
-async function readText(path: string): Promise<string | undefined> {
+// Reads a text file as UTF-8, or returns undefined when it is missing.
+export async function readText(path: string): Promise<string | undefined> {
   try {
     return await readFile(path, 'utf8');
   } catch (error) {

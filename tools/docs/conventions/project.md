@@ -18,7 +18,8 @@ layer's.
      `languages/typescript`'s `docs/conventions/shared/typescript/`. When it
      differs, copy the source folder over the copy;
   3. `git diff --check` on the worktree and the index, the format check,
-     lint, the type check and the tests;
+     lint, the type check and the tests, then the steps of `tools/checks.json`,
+     as the template's verify runs them (this repository's has no entries);
   4. the template's own verify, in a new project copied from the `base` and
      `tooling` layers into `.scratch/temp/template-check/owner/project/`,
      beside a link `.scratch/temp/template-check/mrzli-jslib` to the owner

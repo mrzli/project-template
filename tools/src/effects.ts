@@ -64,18 +64,6 @@ export async function readCommittedFile(
   return new Uint8Array(bytes);
 }
 
-// Reads a text file, or returns undefined when it is missing.
-export async function readText(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, 'utf8');
-  } catch (error) {
-    if (hasCode(error, 'ENOENT')) {
-      return undefined;
-    }
-    throw error;
-  }
-}
-
 // Writes a file, with the folders it needs.
 export async function writeText(path: string, content: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });

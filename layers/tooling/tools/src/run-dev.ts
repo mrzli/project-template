@@ -1,6 +1,6 @@
 import { read } from '@mrzli-jslib/cli';
 
-import { type DevInput, ensureNever } from './bootstrap';
+import { type DevInput, ensureNever, readText } from './bootstrap';
 import { devProgram, loggedCommands } from './commands';
 import { type DevEffects, runParsed } from './dispatch';
 import { runStep } from './effects';
@@ -18,6 +18,7 @@ export async function runDev(input: DevInput): Promise<number> {
   const effects: DevEffects = {
     ...input.output,
     runStep: (step) => runStep(step, input.environment),
+    readText,
   };
   const result = await read(devProgram, input.words, input.width);
   switch (result.outcome) {

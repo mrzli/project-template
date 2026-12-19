@@ -11,8 +11,9 @@ The template in `mrzli/project-template` owns some of the files in `tools/`
 and `../bin/dev`: those that the `sync.json` of its tooling layer,
 `layers/tooling/sync.json`, lists as owned files and folders, and the
 `package.json` fields and entries it merges. They include this file,
-`../bin/dev`, the configuration files, `src/dev.ts`, `src/bootstrap/`,
-`src/logged-runs/` and `docs/conventions/shared/`. A sync from
+`../bin/dev`, the configuration files, `src/dev.ts`, `src/checks.ts`,
+`src/bootstrap/`, `src/logged-runs/` and `docs/conventions/shared/`, and the
+template's layers' entries in `checks.json`. A sync from
 `project-template` overwrites them. Do not edit them here. Change them in
 `project-template` and sync.
 
@@ -80,6 +81,21 @@ checks this.
   the program with `withLoggedRuns(program, loggedCommands, { full: true })`
   to give each logged command a `--full` flag, which shows the whole output
   on the terminal too, and `runParsed` passes its value on.
+
+## The layers' checks
+
+`checks.json` holds the checks of the project's layers, as data. Each layer
+with checks, such as `languages/rust`, owns an entry by its path: a list of
+steps, each with a `name`, a `folder` relative to the project's root, and a
+`command`, the program first, such as
+`{ "name": "tests", "folder": ".", "command": ["cargo", "test"] }`. The
+template's sync keeps the entries current, in the order of the layers'
+requirements. `bin/dev verify` runs the tooling's own checks, then every
+entry's steps in the file's order, named `<entry>: <name>`, then the
+project's own checks, which `src/verify.ts` adds after them.
+`src/checks.ts` reads the file, and refuses a step with another field, an
+empty name or command, or a folder outside the project. A check that must be
+computed goes in `src/verify.ts`, not in `checks.json`.
 
 ## Rules
 

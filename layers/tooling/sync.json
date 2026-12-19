@@ -9,7 +9,9 @@
       "tools/.oxlintrc.json",
       "tools/AGENTS.md",
       "tools/bunfig.toml",
+      "tools/src/checks.ts",
       "tools/src/dev.ts",
+      "tools/test/checks.test.ts",
       "tools/test/dev.test.ts",
       "tools/tsconfig.json"
     ],
@@ -42,7 +44,8 @@
         "path": "tools/package.json",
         "fields": ["private", "type"],
         "objects": ["scripts", "devDependencies"]
-      }
+      },
+      { "path": "tools/checks.json", "fields": [], "objects": [] }
     ],
     "text": []
   }

@@ -7,7 +7,8 @@ import type { DevInput } from '../src/bootstrap';
 import { type DevEffects, runParsed } from '../src/dispatch';
 import { fakeInput } from './fake-input';
 
-// Effects whose runStep records the steps and ends each with a success.
+// Effects whose runStep records the steps and ends each with a success, and
+// whose tools/checks.json has no entries.
 function effectsOf(input: DevInput) {
   const steps: string[] = [];
   const effects: DevEffects = {
@@ -16,6 +17,7 @@ function effectsOf(input: DevInput) {
       steps.push(step.name);
       return { status: 0, problem: undefined };
     },
+    readText: async () => '{}\n',
   };
   return { effects, steps };
 }

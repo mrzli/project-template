@@ -7,6 +7,7 @@ export type { DevInput, DevOutput, ProcessEvents, StopSignal } from './dev-input
 export {
   installEffects,
   linkEffects,
+  readText,
   runInherited,
   runStepCaptured,
   startProgram,

@@ -98,6 +98,7 @@ const equal = {
   '/repo/layers/languages/typescript/docs/conventions/shared/typescript/a.md': 'a',
   '/repo/bin/dev': 'dev',
   '/repo/tools/package.json': packageText,
+  '/repo/tools/checks.json': '{}\n',
   '/repo/tools/docs/conventions/shared/typescript/a.md': 'a',
   '/repo/.project-template.json': markerText({
     commit: '0123456789abcdef0123456789abcdef01234567',

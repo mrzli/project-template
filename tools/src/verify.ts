@@ -1,10 +1,11 @@
 import { join } from 'node:path';
 
 import type { ProgramEnd, Step } from './bootstrap';
+import { CHECKS_FILE, readChecks } from './checks';
 
 // The policy of bin/dev verify: the programs it runs, in order. The policy is
-// pure, and runSteps runs steps through the effects it is given: effects.ts
-// has the real ones.
+// pure, and verifyProject and runSteps run steps through the effects they are
+// given: effects.ts has the real ones.
 
 // The export condition through which the tools read the linked libraries'
 // TypeScript source, which bun test needs as bin/dev does.
@@ -16,6 +17,32 @@ export interface StepEffects {
   readonly err: (line: string) => void;
   // Runs a step with its output on the terminal.
   readonly runStep: (step: Step) => Promise<ProgramEnd>;
+}
+
+// What verify uses of the outside world.
+export interface ProjectVerifyEffects extends StepEffects {
+  // Reads a text file, or returns undefined when it is missing.
+  readonly readText: (path: string) => Promise<string | undefined>;
+}
+
+// Runs bin/dev verify on the project in projectFolder: reads the layers'
+// checks from tools/checks.json, then runs the steps. Returns the exit code:
+// 0 when all succeeded, 1 when the checks cannot be read, or the failed
+// step's status.
+export async function verifyProject(
+  projectFolder: string,
+  bun: string,
+  effects: ProjectVerifyEffects,
+): Promise<number> {
+  const checks = readChecks(
+    await effects.readText(join(projectFolder, CHECKS_FILE)),
+    projectFolder,
+  );
+  if (checks.kind === 'problems') {
+    checks.problems.forEach(effects.err);
+    return 1;
+  }
+  return runSteps(verifySteps(projectFolder, bun, checks.steps), effects);
 }
 
 // Runs the steps in order, and stops at the first that fails. Returns the exit
@@ -35,10 +62,16 @@ export async function runSteps(steps: readonly Step[], effects: StepEffects): Pr
   return 0;
 }
 
-// The steps of bin/dev verify, in order: the whitespace checks of Git on the
-// worktree and the index, the format check, lint, the type check and the
-// tests, which run with bun, the path of the Bun that runs bin/dev.
-export function verifySteps(projectFolder: string, bun: string): Step[] {
+// The steps of bin/dev verify, in order: the tooling's own checks, then the
+// layers' checks from tools/checks.json. The project's own checks go after
+// them. The tooling's checks are the whitespace checks of Git on the worktree
+// and the index, the format check, lint, the type check and the tests, which
+// run with bun, the path of the Bun that runs bin/dev.
+export function verifySteps(
+  projectFolder: string,
+  bun: string,
+  layerChecks: readonly Step[],
+): Step[] {
   const tools = join(projectFolder, 'tools');
   return [
     { name: 'git diff --check', cwd: projectFolder, argv: ['git', 'diff', '--check'] },
@@ -51,6 +84,7 @@ export function verifySteps(projectFolder: string, bun: string): Step[] {
     { name: 'lint', cwd: tools, argv: [packageProgram(tools, 'oxlint'), '--deny-warnings'] },
     { name: 'type check', cwd: tools, argv: [packageProgram(tools, 'tsc'), '--noEmit'] },
     { name: 'tests', cwd: tools, argv: [bun, 'test', `--conditions=${sourceCondition}`] },
+    ...layerChecks,
   ];
 }
 

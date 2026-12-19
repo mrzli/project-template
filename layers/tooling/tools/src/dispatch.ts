@@ -3,7 +3,7 @@ import type { Values } from '@mrzli-jslib/cli';
 import { type DevInput, type DevOutput, ensureNever } from './bootstrap';
 import type { devProgram } from './commands';
 import { isLoggedRun, reporter, runLogged } from './logged-runs';
-import { runSteps, type StepEffects, verifySteps } from './verify';
+import { verifyProject, type ProjectVerifyEffects } from './verify';
 
 // Each command that bin/dev's words name, mapped to the code that runs it.
 // runDev in run-dev.ts calls runParsed once the words are read.
@@ -12,7 +12,7 @@ import { runSteps, type StepEffects, verifySteps } from './verify';
 type Given = Values<typeof devProgram>['subcommand'];
 
 // What the commands use of the outside world.
-export type DevEffects = DevOutput & StepEffects;
+export type DevEffects = DevOutput & ProjectVerifyEffects;
 
 // Runs a command of the names in logged, outside a logged run, as a logged
 // run, and any other command itself.
@@ -35,7 +35,7 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
       // A command's messages go through the reporter, which sends them to the
       // parent bin/dev in a logged run.
       const { out, err } = reporter(effects, input.sendToParent);
-      return runSteps(verifySteps(input.projectFolder, input.bun), { ...effects, out, err });
+      return verifyProject(input.projectFolder, input.bun, { ...effects, out, err });
     }
     default: {
       return ensureNever(given.name);

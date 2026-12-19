@@ -1,6 +1,6 @@
 import { type Command, read, usageError, type Values } from '@mrzli-jslib/cli';
 
-import { type DevInput, ensureNever, linkEffects, runStepCaptured } from './bootstrap';
+import { type DevInput, ensureNever, linkEffects, readText, runStepCaptured } from './bootstrap';
 import { add, create, devProgram, repo, repoCreate, sync, updateDeps } from './commands';
 import {
   listFiles,
@@ -9,7 +9,6 @@ import {
   pathKind,
   readCommittedFile,
   readTemplateFile,
-  readText,
   removeFile,
   removeFolder,
   runStep,
