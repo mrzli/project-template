@@ -101,9 +101,11 @@ export function markerState(text: string | undefined, oldText: string | undefine
     : { kind: 'marker', marker, old: oldText !== undefined };
 }
 
-// The layers that a project has by its marker, or undefined when its marker
-// is invalid and so does not say.
-export function markerLayers(state: MarkerState): readonly string[] | undefined {
+// What a project's marker files say, when it is not an invalid marker.
+export type ValidMarkerState = MarkerStateMarker | MarkerStateOld | MarkerStateMissing;
+
+// The layers that a project has by its marker.
+export function markerLayers(state: ValidMarkerState): readonly string[] {
   switch (state.kind) {
     case 'marker': {
       return state.marker.layers;
@@ -111,9 +113,6 @@ export function markerLayers(state: MarkerState): readonly string[] | undefined 
     case 'old':
     case 'missing': {
       return UNNAMED_LAYERS;
-    }
-    case 'invalid': {
-      return undefined;
     }
     default: {
       return ensureNever(state);
@@ -133,7 +132,7 @@ export interface MarkerUpdate {
 // commit undefined, what it would change apart from moving the commit, which a
 // check does not know. A marker only behind the commit is no difference to a
 // check.
-export function markerUpdate(state: MarkerState, commit: string | undefined): MarkerUpdate {
+export function markerUpdate(state: ValidMarkerState, commit: string | undefined): MarkerUpdate {
   switch (state.kind) {
     case 'marker': {
       const behind = commit !== undefined && state.marker.commit !== commit;
@@ -144,9 +143,6 @@ export function markerUpdate(state: MarkerState, commit: string | undefined): Ma
     }
     case 'missing': {
       return { write: 'add', removeOld: false };
-    }
-    case 'invalid': {
-      return { write: 'update', removeOld: false };
     }
     default: {
       return ensureNever(state);

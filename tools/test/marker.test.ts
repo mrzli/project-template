@@ -53,7 +53,6 @@ describe('marker', () => {
       expect(markerLayers({ kind: 'marker', marker, old: false })).toEqual(['base', 'tooling']);
       expect(markerLayers({ kind: 'old' })).toEqual(['tooling']);
       expect(markerLayers({ kind: 'missing' })).toEqual(['tooling']);
-      expect(markerLayers({ kind: 'invalid' })).toBeUndefined();
     });
   });
 

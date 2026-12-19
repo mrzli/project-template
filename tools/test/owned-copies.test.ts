@@ -166,6 +166,8 @@ describe('owned-copies', () => {
         { kind: 'add', path: '.gitignore', parts: ['block'] },
         { kind: 'add', path: 'tools/package.json', parts: ['devDependencies.extra'] },
       ]);
+      const written = actual.kind === 'plan' ? actual.plan.writes.at(-1) : undefined;
+      expect(textOf(written?.bytes ?? new Uint8Array()).endsWith('}\n')).toBe(true);
     });
 
     it('writes the layers lines in the block of a text file, keeping the project lines', () => {

@@ -132,6 +132,16 @@ function sameValue(left: unknown, right: unknown): boolean {
 const blockBegin = 'project-template begin';
 const blockEnd = 'project-template end';
 
+// Whether a line opens a block in the comment syntax that comment starts.
+export function isBlockBegin(line: string, comment: string): boolean {
+  return line.startsWith(`${comment} ${blockBegin}`);
+}
+
+// Whether a line closes a block in the comment syntax that comment starts.
+export function isBlockEnd(line: string, comment: string): boolean {
+  return line.trimEnd() === `${comment} ${blockEnd}`;
+}
+
 // The lines of a text file's block that holds lines, between its marks in
 // the comment syntax that comment starts.
 export function textBlock(comment: string, lines: readonly string[]): string[] {
@@ -158,12 +168,8 @@ export function mergeTextBlock(
   const block = textBlock(comment, lines);
   const own = projectText ?? '';
   const ownLines = own.split('\n');
-  const begins = ownLines.flatMap((line, index) =>
-    line.startsWith(`${comment} ${blockBegin}`) ? [index] : [],
-  );
-  const ends = ownLines.flatMap((line, index) =>
-    line.trimEnd() === `${comment} ${blockEnd}` ? [index] : [],
-  );
+  const begins = ownLines.flatMap((line, index) => (isBlockBegin(line, comment) ? [index] : []));
+  const ends = ownLines.flatMap((line, index) => (isBlockEnd(line, comment) ? [index] : []));
   let text: string;
   if (begins.length === 0 && ends.length === 0) {
     const kept = own === '' || own.endsWith('\n') ? own : `${own}\n`;

@@ -99,9 +99,13 @@ export async function runUpdateDeps(
   const packageFile = prepared.prepared.source.layers
     .get(TOOLING_LAYER)
     ?.files.get(TOOLING_PACKAGE);
+  if (packageFile === undefined) {
+    effects.err(`The ${TOOLING_LAYER} layer has no ${TOOLING_PACKAGE}.`);
+    return 1;
+  }
   const newLayers = withLayerFile(prepared.prepared.source.layers, TOOLING_LAYER, TOOLING_PACKAGE, {
     bytes: new TextEncoder().encode(newPackage),
-    mode: packageFile?.mode ?? 0o644,
+    mode: packageFile.mode,
   });
   const self = await selfSyncProblem(places, prepared.prepared, newLayers, effects);
   if (self !== undefined) {

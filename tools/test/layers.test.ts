@@ -255,6 +255,23 @@ describe('layers', () => {
         'The layers mark the block of .gitignore with different comments',
       ]);
     });
+
+    it('reports a placeholder in an owned JSON part, and a block mark among a layer lines', () => {
+      const other = layerOf(
+        'other',
+        {
+          merged: {
+            json: [{ path: 'x.json', fields: ['f'], objects: [] }],
+            text: [{ path: 'y.txt', comment: '#' }],
+          },
+        },
+        { 'x.json': '{ "f": "{{name}}" }', 'y.txt': '/a/\n# project-template end\n' },
+      );
+      expect(layerProblems(layersOf(other))).toEqual([
+        'layers/other/x.json has a placeholder in a part it owns, which sync does not fill: {{name}}',
+        'layers/other/y.txt has a line that marks the begin or the end of a block',
+      ]);
+    });
   });
 
   describe('requirements', () => {

@@ -121,10 +121,10 @@ describe('sync', () => {
     it('lists the changes in the message of a refresh of the shared conventions', () => {
       expect(
         sharedCommitMessage([
-          { kind: 'add', path: 'template/tools/docs/conventions/shared/a.md', parts: [] },
+          { kind: 'add', path: 'layers/tooling/tools/docs/conventions/shared/a.md', parts: [] },
         ]),
       ).toBe(
-        "Refresh the template's shared conventions from .meta\n\nadded template/tools/docs/conventions/shared/a.md",
+        "Refresh the template's shared conventions from .meta\n\nadded layers/tooling/tools/docs/conventions/shared/a.md",
       );
     });
   });

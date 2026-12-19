@@ -21,11 +21,13 @@ export interface Placeholders {
 }
 
 // The text of a starting file with the placeholders filled in.
+// It fills them in one pass, so that a value which holds a placeholder's text
+// stays as it is.
 export function fillPlaceholders(text: string, values: Placeholders): string {
-  return text
-    .replaceAll('{{name}}', values.name)
-    .replaceAll('{{owner}}', values.owner)
-    .replaceAll('{{description}}', values.description);
+  return text.replaceAll(
+    /\{\{(name|owner|description)\}\}/g,
+    (_match, key: keyof Placeholders) => values[key],
+  );
 }
 
 // What planProjectFiles takes.

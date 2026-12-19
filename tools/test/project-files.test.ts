@@ -132,6 +132,12 @@ describe('project-files', () => {
       );
     });
 
+    it('keeps placeholder text in a value as it is', () => {
+      expect(fillPlaceholders('{{description}}', { ...values, description: '{{name}}' })).toBe(
+        '{{name}}',
+      );
+    });
+
     it('leaves the fill marks for the skill', () => {
       const mark = "<!-- fill: the project's purpose -->";
       expect(fillPlaceholders(mark, values)).toBe(mark);

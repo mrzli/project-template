@@ -670,13 +670,13 @@ async function planProject(
     await readProjectText(files, MARKER_PATH),
     await readProjectText(files, OLD_MARKER_PATH),
   );
-  const layers = markerLayers(state);
-  if (layers === undefined) {
+  if (state.kind === 'invalid') {
     return {
       kind: 'problem',
       message: `Its ${MARKER_PATH} is not valid: it needs a commit and a list of layers.`,
     };
   }
+  const layers = markerLayers(state);
   const unknown = unknownLayers(source.layers, layers);
   if (unknown.length > 0) {
     return {

@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path';
 
 import { isRecord } from './bootstrap';
 import { comparePaths, decodeUtf8, type TemplateFile } from './files';
+import { isBlockBegin, isBlockEnd } from './merge';
 
 // The template's layers: each folder under layers/ that holds a sync.json is a
 // layer, named by its path below layers/, such as base or languages/rust, and
@@ -395,6 +396,7 @@ function mergeProblems(layers: Layers): string[] {
       }
     }
     for (const merge of layer.manifest.merged.text) {
+      problems.push(...textSourceProblems(layer, merge));
       const comment = comments.get(merge.path);
       if (comment === undefined) {
         comments.set(merge.path, merge.comment);
@@ -406,8 +408,31 @@ function mergeProblems(layers: Layers): string[] {
   return problems;
 }
 
+// The problems with a layer's lines for a text file's block: a file that is
+// not UTF-8 text, and a line that a sync would take for a mark of the block.
+function textSourceProblems(layer: Layer, merge: TextMerge): string[] {
+  const prefix = `${LAYERS_FOLDER}/${layer.path}/${merge.path}`;
+  const file = layer.files.get(merge.path);
+  const text = file === undefined ? undefined : decodeUtf8(file.bytes);
+  if (text === undefined) {
+    return [`${prefix} is missing or not UTF-8 text`];
+  }
+  return textLines(text).some(
+    (line) => isBlockBegin(line, merge.comment) || isBlockEnd(line, merge.comment),
+  )
+    ? [`${prefix} has a line that marks the begin or the end of a block`]
+    : [];
+}
+
+// The first placeholder, such as {{name}}, in a JSON value, or undefined when
+// it holds none.
+function placeholderIn(value: unknown): string | undefined {
+  return /\{\{[^{}]*\}\}/.exec(JSON.stringify(value) ?? '')?.[0];
+}
+
 // The parts of a JSON file that a layer owns, as names such as type or
-// scripts.test, or the problem with its file.
+// scripts.test, or the problem with its file, such as a placeholder in an
+// owned value, which a sync would not fill.
 function jsonParts(layer: Layer, merge: JsonMerge): string[] | string {
   const prefix = `${LAYERS_FOLDER}/${layer.path}/${merge.path}`;
   const file = layer.files.get(merge.path);
@@ -429,14 +454,19 @@ function jsonParts(layer: Layer, merge: JsonMerge): string[] | string {
     return `${prefix} has no ${lacking}`;
   }
   const parts = [...merge.fields];
+  const values = merge.fields.map((field) => json[field]);
   for (const object of merge.objects) {
     const entries = json[object];
     if (!isRecord(entries)) {
       return `${prefix} has no ${object} object`;
     }
     parts.push(...Object.keys(entries).map((key) => `${object}.${key}`));
+    values.push(entries);
   }
-  return parts;
+  const placeholder = values.map(placeholderIn).find((found) => found !== undefined);
+  return placeholder === undefined
+    ? parts
+    : `${prefix} has a placeholder in a part it owns, which sync does not fill: ${placeholder}`;
 }
 
 // The problems with layers whose requirements form a cycle.

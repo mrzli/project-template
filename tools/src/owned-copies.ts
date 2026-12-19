@@ -117,7 +117,7 @@ export function planOwnedCopies(
         return `${target.path} is missing`;
       }
       const own = found === undefined ? undefined : new TextDecoder().decode(found.bytes);
-      let text = own ?? '{}';
+      let text = own ?? '{}\n';
       const changed: string[] = [];
       for (const source of target.sources) {
         const result = mergeJson(source.text, text, source, target.path);
