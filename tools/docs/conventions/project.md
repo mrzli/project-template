@@ -45,9 +45,9 @@ layer's.
      template commit and the layers as given,
      `git init --initial-branch=master`, `bin/dev verify` in the new project
      when the layers include `tooling` (its output stays on the terminal),
-     `git add --all` and the first commit. Files get their
-     modes as Git stores them. A failed step, or a thrown error, removes the
-     whole new folder and exits with the step's status (1 for an error).
+     `git add --all` and the first commit. Files get their modes as Git
+     stores them. A failed step, or a thrown error, removes the whole new
+     folder and exits with the step's status (1 for an error).
   3. With `--repo`, `createRepository` (below). A failure keeps the project,
      says to run `repo create` when the GitHub repository was not created,
      or how to set `origin` when only that failed, and exits with the step's
