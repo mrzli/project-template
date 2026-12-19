@@ -10,7 +10,7 @@ files, the marker listing layers and the template commit, the `create`,
 ### Agreed
 
 - **Arguments:** `create <path> --layers <layers> --description <text>
-  [--repo private|public] [--push]`, modeled on `.meta`'s `libs create`.
+  [--repo private|public]`, modeled on `.meta`'s `libs create`.
   - The GitHub owner and the name come from the path's last two folders
     (`~/projects/personal/<owner>/<name>`). It refuses a path that does not
     fit. This replaces the handoff's `create <path> <owner>/<name>`, which
@@ -22,7 +22,11 @@ files, the marker listing layers and the template commit, the `create`,
   - `--repo private|public` then runs `repo create`. The value carries the
     visibility, since the user's repositories are both private and public,
     unlike the libraries, which are all public.
-  - `--push` then pushes `master` and sets its upstream. It needs `--repo`.
+  - No `--push`, unlike `libs create`: right after `create` the starting
+    files are still unfilled, so pushing then is the wrong order. The
+    project is pushed with `git push -u origin master` once they are filled.
+    A library's template is complete after `libs create`, so its `--push`
+    stays.
   - The `create-project` skill commits its filled starting files as a second
     commit, so the first commit is the plain template that passed verify.
 - **`repo create <path> --visibility private|public --description <text>`:**
@@ -47,14 +51,10 @@ files, the marker listing layers and the template commit, the `create`,
      output stays printed.
   3. With `--repo`, `repo create`. A failure keeps the local project and
      says to run `repo create`.
-  4. With `--push`, if it stays: a failure keeps everything and says how to
-     push.
   The README documents this.
 
 ## Open
 
-- Whether `create` keeps `--push`: the `create-project` skill never passes
-  it, since it pushes after its own reviewed second commit.
 - What the skill needs from the layer format: a purpose line per layer and
   a way to list layers, and a way to find each layer's starting files with
   a placeholder mark to check that none is left unfilled.
