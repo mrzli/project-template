@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 // The programs that the start-up and the commands run, and how they ended.
 // Types, and the kinds of their unions.
 

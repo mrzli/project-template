@@ -1,4 +1,4 @@
-# project-tooling
+# project-template
 
 The template for a project's development tooling: `bin/dev`, one command for
 the project's tasks, and `tools/`, the Bun package that implements it with

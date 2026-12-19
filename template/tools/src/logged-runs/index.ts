@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 // Logged runs: a command whose full output goes to a log in
 // .scratch/temp/logs/<command>/. bin/dev runs it as a child process, and the
 // terminal shows only what the command reports, then the log's path. The

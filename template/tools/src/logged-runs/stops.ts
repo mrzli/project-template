@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 import type { ProcessEvents, StopSignal } from '../bootstrap';
 
 // How a logged run's parent handles the stop signals while it waits for its

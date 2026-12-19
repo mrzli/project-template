@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 // Ignoring Ctrl+C while bin/dev waits for the programs it runs.
 
 import type { ProcessEvents } from './dev-input';

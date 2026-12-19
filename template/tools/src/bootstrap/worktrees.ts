@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 
 // The worktrees of a repository, as `git worktree list --porcelain -z` lists
 // them. Pure: running Git is the project's.

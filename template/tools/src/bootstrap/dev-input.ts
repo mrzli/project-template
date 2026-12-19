@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 // What src/dev.ts passes to the project's runDev in src/run-dev.ts. Types
 // only.
 import type { Environment } from './steps';

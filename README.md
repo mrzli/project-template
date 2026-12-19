@@ -1,4 +1,4 @@
-# Project Tooling
+# Project Template
 
 A template for a project's development tooling. A project that uses it gets:
 

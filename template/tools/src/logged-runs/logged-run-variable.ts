@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 import type { Environment } from '../bootstrap';
 
 // The environment variable that marks a logged run's child process. The

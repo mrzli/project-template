@@ -7,20 +7,20 @@ below.
 
 ## Owned files
 
-The template in `mrzli/project-tooling` owns some of the files in `tools/`
-and `../bin/dev`: those that `project-tooling`'s `template/sync.json` lists
+The template in `mrzli/project-template` owns some of the files in `tools/`
+and `../bin/dev`: those that `project-template`'s `template/sync.json` lists
 as owned files and folders, and the `package.json` fields and entries it
 names. They include
 this file, `../bin/dev`, the configuration files, `src/dev.ts`,
 `src/bootstrap/`, `src/logged-runs/` and `docs/conventions/shared/`. A sync from
-`project-tooling` overwrites them. Do not edit them here. Change them in
-`project-tooling` and sync.
+`project-template` overwrites them. Do not edit them here. Change them in
+`project-template` and sync.
 
 Everything else is the project's own, such as `package.json`'s `name` and
 `dependencies`, `bun.lock`, the program in `src/`, its tests, and
 `docs/conventions/project.md`. `project-tooling.json` records the
-`project-tooling` commit that the tools were set up or last synced from. Only
-`project-tooling` writes it.
+`project-template` commit that the tools were set up or last synced from. Only
+`project-template` writes it.
 
 ## How bin/dev starts
 

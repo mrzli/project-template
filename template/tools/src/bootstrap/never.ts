@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 
 // For the default case of a switch over a union, where every member is
 // handled. It is local, not the one in @mrzli-jslib/assert, because the
