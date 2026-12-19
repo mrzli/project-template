@@ -1,24 +1,49 @@
 # Project Template
 
-A template for projects, in layers that a project takes and keeps up to date:
+A template for projects, in layers that a project takes and keeps up to date.
+`bin/dev layers` lists them. Each layer's purpose line is the `description` in
+its `sync.json`:
 
-- `base`: what every project has: `README.md`, `AGENTS.md`,
-  `docs/architecture.md`, `.scratch/backlog.md`, the general conventions in
-  `docs/conventions/shared/base/`, and the ignored temporary folders in
-  `.gitignore`.
-- `tooling`, which requires `base`: `bin/dev`, one command for the project's
-  development tasks, and `tools/`, the Bun package behind it. The commands
-  are declared once with `@mrzli-jslib/cli`. It reads them, writes their
-  help, and completes them in the shell through Archon.
-- `languages/typescript`, which requires `base`, and `languages/rust`, which
-  requires `base` and `tooling`: each language's shared conventions in
-  `docs/conventions/shared/<language>/`.
+| Layer | Requires | Purpose |
+| --- | --- | --- |
+| `base` | none | What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions and ignored temporary folders. |
+| `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
+| `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code. |
+| `languages/rust` | `base`, `tooling` | Rust: the shared rules for writing, documenting and testing Rust code. |
+
+What each layer gives a project:
+
+- `base`: starts `README.md`, `AGENTS.md`, `docs/architecture.md` and
+  `.scratch/backlog.md`, owns `docs/conventions/shared/base/`, and merges the
+  ignored temporary folders into `.gitignore`.
+- `tooling`: `bin/dev` and `tools/`. The commands are declared once with
+  `@mrzli-jslib/cli`, which reads them, writes their help, and completes them
+  in the shell through Archon.
+- `languages/typescript` and `languages/rust`: each language's shared
+  conventions in `docs/conventions/shared/<language>/`.
+
+## Fill marks
+
+A starting file holds fill marks where the project's own text belongs. `create`
+and `add` leave them, the `create-project` skill replaces them, and
+`bin/dev unfilled <path>` lists those left. A Markdown file's mark is
+`<!-- fill: what goes here -->` on one line. The starting files that hold
+them:
+
+- `base`: `README.md` (what the project does and for whom, what it needs to
+  build and run, how to build, run and use it), `AGENTS.md` (what the project
+  is, its top folders, its own rules, its checks), and `docs/architecture.md`
+  (its parts and how they depend on each other).
+
+`add` gives `{{description}}` a mark of its own, `<!-- fill: the project's
+description -->`, since it is given no description.
 
 ## Requirements
 
 - Bun and Git.
 - The `@mrzli-jslib` libraries and `.meta`, checked out at
   `~/projects/personal/mrzli-jslib`.
+- `gh` (the GitHub CLI), logged in, for `--repo` and `repo create` only.
 - `arc` (Archon's command), for `sync` and `update-deps` only.
 
 ## Repository layout
@@ -68,24 +93,93 @@ A project from before the layers has the old marker
 
 ## Commands
 
-### `bin/dev init <path> --description <text>`
+### `bin/dev create <path> --layers <layers> --description <text> [--repo private|public]`
 
-Sets up the `base` and `tooling` layers in an existing Git repository. It:
+Makes a new project from the layers, such as
+`bin/dev create ~/projects/personal/<owner>/<name> --layers base,tooling
+--description "One sentence."`.
 
-1. Copies the layers' starting files that the repository lacks, with the
-   placeholders filled in: the folder name, the folder above it as the
-   owner, and the description. It keeps the starting files the repository
-   has, such as its own `README.md`, and reports them.
-2. Writes the owned files and the layers' parts of the merged files, such as
-   the block in `.gitignore`.
+- `<path>` must not exist. Its last two folders are the project's owner and
+  name, as in `~/projects/personal/<owner>/<name>`: the owner folder must
+  exist, and the name is lowercase letters, digits, dots, hyphens and
+  underscores, starting with a letter or digit, at most 206 characters.
+- `--layers` is comma-separated layer paths, such as
+  `base,tooling,languages/rust`, and names every layer, also those that
+  another requires: a list that lacks a required layer is refused, naming
+  it. The marker lists exactly these layers.
+- `--description` is one line of text, for `{{description}}` and the GitHub
+  description.
+- `--repo private|public` also creates the GitHub repository, as `repo
+  create` does. There is no `--push`: right after `create` the starting files
+  hold their fill marks, so push once they are filled in, with
+  `git push -u origin master`.
+
+It works in three stages:
+
+1. The checks, which write nothing: the path does not exist, its owner folder
+   does, the name fits, the layers exist and their requirements are met, the
+   starting files plan without an unknown placeholder, this repository has no
+   uncommitted or ignored files under `layers/`, and with `--repo`, `gh` is
+   logged in and the owner has no GitHub repository of that name. When a
+   check fails, it reports every problem it found and changes nothing.
+2. The local project: the layers' owned, starting and merged files, with
+   `{{name}}`, `{{owner}}` and `{{description}}` filled in and the fill marks
+   left alone, `.project-template.json`, `git init` (Git's default branch,
+   `master`), the new project's `bin/dev verify` when it has the `tooling`
+   layer, which installs the packages first, and the first commit.
+   **When a step fails, it removes the unfinished folder**, so the same
+   command can run again. The output of `verify` has been printed by then.
+3. With `--repo`, the same code as `repo create`. **When it fails, it keeps
+   the local project** and says to run `repo create`.
+
+### `bin/dev repo create <path> --visibility private|public --description <text>`
+
+Creates the GitHub repository `<owner>/<name>` of the local project at
+`<path>`, owner and name from its last two folders, with the GitHub CLI
+(`gh`), and sets the project's `origin` to its SSH address. It clones and
+pushes nothing, and ends with how to push. It checks first and changes
+nothing when a check fails: the folder is a Git repository with no `origin`
+yet, `gh` is logged in, and the owner has no repository of that name. The
+description is given again, since a project has no file to read it from.
+
+### `bin/dev add <path> <layers>`
+
+Adds layers to an existing Git repository, which may have layers already.
+`<layers>` is the same comma-separated list as `create`'s, and lists only the
+layers to add. It:
+
+1. Refuses a layer the project has already (the marker lists the project's
+   layers; a repository with no marker has none, and one with the old marker
+   has `tooling`), a layer whose requirements the project's layers and the
+   list lack, and uncommitted changes in the paths it writes. It writes
+   nothing then.
+2. Writes the owned files and the layers' parts of the merged files of all the
+   project's layers, as a sync would, and the starting files of the added
+   layers that the project lacks, with `{{name}}` and `{{owner}}` filled in
+   and `{{description}}` filled with a fill mark for the description. It
+   keeps the starting files the project has, such as its own `README.md`,
+   and reports them.
 3. Writes `.project-template.json` with the newest commit of this repository
-   that changed `layers/`, and the two layers.
-4. Runs the new project's `bin/dev verify`, which installs the packages
-   first.
+   that changed `layers/`, and the project's layers, and removes the old
+   marker.
+4. Runs the project's `bin/dev verify` when it has the `tooling` layer, which
+   installs the packages first.
 
-It commits nothing. It refuses a repository that has `bin/dev`, `tools/` or
-`.project-template.json`, or that has uncommitted changes in the paths it
-writes.
+It commits nothing.
+
+### `bin/dev layers`
+
+Lists each layer: its path, its purpose, the layers it requires and its
+starting files.
+
+### `bin/dev unfilled <path>`
+
+Lists the fill marks that the starting files of the project at `<path>` still
+hold, as `file:line: mark`, and exits 1 when any is left. It reads the layers
+from the project's marker, and looks in each layer's starting files for the
+mark of the file's format. Only Markdown has one so far: `<!-- fill: … -->`
+on one line. Other formats are added to the table in `tools/src/fill-marks.ts`.
+The `create-project` skill runs it to find what is left to fill in.
 
 ### `bin/dev sync [paths...] [--only <names>] [--check]`
 
@@ -135,19 +229,22 @@ that its three-day `minimumReleaseAge` allows. It:
 4. Syncs the projects, always including this repository, so each one takes
    the new pins.
 
-## After `init`
+## After `create`
 
 In the project:
 
-1. Fill the marks in the starting files, and commit the result on a branch.
+1. Fill the marks in the starting files (`bin/dev unfilled <path>` lists
+   them), and commit the result on a branch.
 2. Add the project's own commands.
 3. Write the project's specifics in `tools/docs/conventions/project.md`.
 4. Make `bin/dev verify` the project's required check.
 5. If the project runs Oxlint or oxfmt from its root, leave `tools/` out of
    those runs. Add that rule to the project's root `AGENTS.md`, where an agent
    that changes the root's lint or format configuration reads it.
+6. Push it, with `git push -u origin master`.
 
-A project moved onto the template by hand follows the same steps.
+A project moved onto the template by hand, or taken with `add`, follows steps
+1 to 5.
 
 Why `tools/` stays out of root runs:
 
