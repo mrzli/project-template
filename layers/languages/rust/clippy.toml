@@ -1,0 +1,3 @@
+# The template in mrzli/project-template owns this file, and its sync copies it here. Edit it there, in `layers/languages/rust/`, not in this project.
+# min_ident_chars allows no one-letter name, not even Clippy's default i, j, x, y, z, w and n.
+allowed-idents-below-min-chars = []

@@ -9,7 +9,7 @@ its `sync.json`:
 | `base` | none | What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions and ignored temporary folders. |
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
 | `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code. |
-| `languages/rust` | `base`, `tooling` | Rust: the shared rules for writing, documenting and testing Rust code. |
+| `languages/rust` | `base`, `tooling` | Rust: a crate with a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
 
 What each layer gives a project:
 
@@ -22,8 +22,20 @@ What each layer gives a project:
   `tools/docs/conventions/shared/typescript/`, since `tools/` is TypeScript,
   and makes `tools/checks.json`, the layers' checks, which `bin/dev verify`
   runs (see "Checks").
-- `languages/typescript` and `languages/rust`: each language's shared
-  conventions in `docs/conventions/shared/<language>/`.
+- `languages/typescript`: owns the TypeScript rules in
+  `docs/conventions/shared/typescript/`. The rest comes when a TypeScript
+  project needs it.
+- `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
+  `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
+  `rustfmt.toml` and `clippy.toml`; starts `Cargo.toml`, with the newest
+  edition and `rstest` as a dev dependency, and `src/main.rs`, a small
+  program that passes the checks; and merges `/target/` into `.gitignore`,
+  the `[lints]` tables into a block at the end of `Cargo.toml`, and its
+  checks into `tools/checks.json`: `cargo fmt --check`,
+  `cargo clippy --all-targets -- -D warnings` and `cargo test`. `Cargo.toml`
+  takes the name and the description as they are, so the name must also
+  suit Cargo, without dots, and the description must hold no `"` or `\`;
+  otherwise the new project's checks fail.
 
 ## Checks
 
@@ -70,6 +82,8 @@ description -->`, since it is given no description.
   finds them two folders above itself, as `<root>/mrzli-jslib` for a
   project at `<root>/<owner>/<name>`, so `create` with `tooling` fails in
   its local stage for a project outside `~/projects/personal/<owner>/`.
+- `rustup`, for a project with the `languages/rust` layer, whose checks
+  run Cargo with the pinned toolchain.
 - `gh` (the GitHub CLI), logged in, for `--repo` and `repo create` only.
 - `arc` (Archon's command), for `sync` and `update-deps` only.
 

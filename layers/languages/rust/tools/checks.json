@@ -1,0 +1,11 @@
+{
+  "languages/rust": [
+    { "name": "format check", "folder": ".", "command": ["cargo", "fmt", "--check"] },
+    {
+      "name": "lint",
+      "folder": ".",
+      "command": ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"]
+    },
+    { "name": "tests", "folder": ".", "command": ["cargo", "test"] }
+  ]
+}

@@ -1,0 +1,5 @@
+# The template in mrzli/project-template owns this file, and its sync copies it here. Edit it there, in `layers/languages/rust/`, not in this project.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

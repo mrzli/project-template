@@ -1,0 +1,5 @@
+# The template in mrzli/project-template owns this file, and its sync copies it here. Edit it there, in `layers/languages/rust/`, not in this project.
+style_edition = "2024"
+newline_style = "Unix"
+use_field_init_shorthand = true
+use_try_shorthand = true
