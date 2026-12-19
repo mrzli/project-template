@@ -30,12 +30,14 @@ files, the marker listing layers and the template commit, the `create`,
   `origin`, as `libs repo create` does. It pushes nothing. `create --repo`
   runs the same code. The description is passed again, since a project has
   no file to read it from.
+- **`--layers`:** comma-separated layer paths under `layers/`, such as
+  `base,tooling,languages/rust`. Each layer's `sync.json` lists the layers
+  it requires, and the list names every layer: `create` refuses a list that
+  lacks a required layer, and names it. Nothing is implicit, so a project
+  has one spelling, and the marker lists exactly the layers given.
 
 ### Proposed, not agreed
 
-- **`--layers`:** comma-separated layer paths under `layers/`, such as
-  `base,tooling,languages/rust`. Whether `base` and `tooling` are implicit is
-  open.
 - **Order and failures:** check everything first (the path does not exist,
   the name is valid, the layers exist, the template is clean, and with
   `--repo` the GitHub repository does not exist), then make the local
@@ -44,6 +46,12 @@ files, the marker listing layers and the template commit, the `create`,
   a later step keeps what the earlier ones made.
 
 ## Open
+
+- Whether `create` keeps `--push`: the `create-project` skill never passes
+  it, since it pushes after its own reviewed second commit.
+- What the skill needs from the layer format: a purpose line per layer and
+  a way to list layers, and a way to find each layer's starting files with
+  a placeholder mark to check that none is left unfilled.
 
 - Layer format: `sync.json` per layer, merged files, layer requirements.
 - Marker file: path and format, and moving from `tools/project-tooling.json`.
