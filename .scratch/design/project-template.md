@@ -112,6 +112,14 @@ files, the marker listing layers and the template commit, the `create`,
   `tools/docs/conventions/shared/typescript/`. The template keeps one
   source, and its verify checks that the copy equals it.
 - The user reviews the split and the Rust rules on a branch.
+- Rust rules, from the split's review: a table of test cases gives each case
+  its own test through `rstest`'s `#[case]`, a dev dependency of the Rust
+  layer; type parameters take descriptive names without a `T` prefix, such
+  as `Item`, as Rust's idiom outranks the base rule; and the layer's lint
+  settings enforce the written rules where a lint exists (`unsafe_code`
+  forbidden, `clippy::allow_attributes_without_reason`,
+  `clippy::mod_module_files`, `clippy::min_ident_chars`, `pedantic` as
+  warnings, warnings denied in verify).
 
 ## `unfilled`
 

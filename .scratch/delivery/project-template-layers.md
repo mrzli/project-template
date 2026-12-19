@@ -62,5 +62,7 @@ split between items. Session topic D.
   owns `shared/base/`; the tooling layer's copy of the TypeScript rules
   replaces its copy of `.meta`'s files, and the check against `.meta` goes.
 - **Model:** most capable.
+- **Also:** the Rust rules from the split's review (design, "Conventions"), and the Oxlint messages that point to the old conventions path.
 - **Depends on:** 1, 2.
-- **Status:** agreed.
+- **Status:** in progress.
+- **Times:** started 2026-12-19 18:19.
