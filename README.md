@@ -27,15 +27,16 @@ What each layer gives a project:
   project needs it.
 - `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
   `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
-  `rustfmt.toml` and `clippy.toml`; starts `Cargo.toml`, with the newest
-  edition and `rstest` as a dev dependency, and `src/main.rs`, a small
-  program that passes the checks; and merges `/target/` into `.gitignore`,
-  the `[lints]` tables into a block at the end of `Cargo.toml`, and its
-  checks into `tools/checks.json`: `cargo fmt --check`,
-  `cargo clippy --all-targets -- -D warnings` and `cargo test`. `Cargo.toml`
-  takes the name and the description as they are, so the name must also
-  suit Cargo, without dots, and the description must hold no `"` or `\`;
-  otherwise the new project's checks fail.
+  and `rustfmt.toml`; starts `Cargo.toml`, with the newest edition and
+  `rstest` as a dev dependency, and `src/main.rs`, a small program that
+  passes the checks; and merges `/target/` into `.gitignore`, the `[lints]`
+  tables into a block at the end of `Cargo.toml`, its Clippy settings into a
+  block in `clippy.toml`, and its checks into `tools/checks.json`:
+  `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
+  `cargo test`. `Cargo.toml` takes the name and the description as they
+  are, so the name must also suit Cargo, without dots and not starting with a
+  digit, and the description must hold no `"` or `\`; otherwise the new
+  project's checks fail.
 
 ## Checks
 

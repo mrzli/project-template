@@ -2,7 +2,7 @@
   "description": "Rust: a crate with a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code.",
   "requires": ["base", "tooling"],
   "owned": {
-    "files": ["clippy.toml", "rust-toolchain.toml", "rustfmt.toml"],
+    "files": ["rust-toolchain.toml", "rustfmt.toml"],
     "folders": ["docs/conventions/shared/rust"]
   },
   "starting": ["Cargo.toml", "src/main.rs"],
@@ -10,7 +10,8 @@
     "json": [{ "path": "tools/checks.json", "fields": ["languages/rust"], "objects": [] }],
     "text": [
       { "path": ".gitignore", "comment": "#" },
-      { "path": "Cargo.toml", "comment": "#" }
+      { "path": "Cargo.toml", "comment": "#" },
+      { "path": "clippy.toml", "comment": "#" }
     ]
   }
 }

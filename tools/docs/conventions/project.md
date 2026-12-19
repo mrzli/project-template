@@ -176,8 +176,8 @@ layer's.
     checkout, and fails the project that a sync would refuse (both main
     branches or neither, or an existing sync branch). It does not need
     `layers/` to be committed. This repository is checked in the checkout
-    that runs, as `verify` needs. A marker that is only behind the template commit is no difference; a
-    missing one, or the old one, is.
+    that runs, as `verify` needs. A marker that is only behind the template
+    commit is no difference; a missing one, or the old one, is.
   - Choice taken: `.meta`'s `libs sync` neither branches, verifies nor
     commits, so the worktree, the branch name and what a failed verify
     leaves behind are this repository's own.

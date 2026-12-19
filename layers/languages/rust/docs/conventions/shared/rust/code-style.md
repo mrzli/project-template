@@ -18,8 +18,8 @@ section says. The rest are review checks.
   tables sit in the template's block at the end of `Cargo.toml`, which the
   template's sync keeps current: they forbid `unsafe_code`, turn on Clippy's
   `pedantic` group as warnings, and warn on `allow_attributes_without_reason`,
-  `mod_module_files` and `min_ident_chars`. `clippy.toml` gives
-  `min_ident_chars` no names that it allows.
+  `mod_module_files` and `min_ident_chars`. The template's block in
+  `clippy.toml` gives `min_ident_chars` no names that it allows.
 - Silence a lint only on the smallest item that needs it, with
   `#[expect(lint, reason = "…")]`, never with `#[allow]` or for the whole
   crate. `expect` reports when the lint no longer fires, so a stale exception
