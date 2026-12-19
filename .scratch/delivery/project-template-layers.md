@@ -64,8 +64,9 @@ split between items. Session topic D.
 - **Model:** most capable.
 - **Also:** the Rust rules from the split's review (design, "Conventions"), and the Oxlint messages that point to the old conventions path.
 - **Depends on:** 1, 2.
-- **Status:** in progress.
-- **Times:** started 2026-12-19 18:19.
+- **Status:** integrated; rebased onto 090b700 (only `.scratch/` had moved), verify rerun and passed. The rebase rewrote the commit this repository's marker records; item 6's `add . base` writes a new one.
+- **Times:** started 2026-12-19 18:19, integrated ; implementer about 20 min.
+- **Measurements:** Opus implementer, no restarts; its Opus review: 0 blocking, 1 major (tooling-only projects lose the general rules; to item 6), 5 minor (2 fixed as suggested, the rest to item 6, the backlog or a question), 3 nits (1 fixed); first verify passed, first real create failed on oxfmt and was fixed; about 317,000 tokens.
 
 ## 5. Explicit sources for merged text files (D1d1)
 
@@ -79,4 +80,20 @@ split between items. Session topic D.
   the layers' `.gitignore` sources, `README.md`,
   `tools/docs/conventions/project.md`.
 - **Depends on:** 4.
+- **Status:** agreed.
+
+## 6. Follow-ups from the language layers (D4)
+
+- **Decision:** this repository runs `bin/dev add . base` and fills its new
+  `docs/architecture.md` (and any other fill marks `unfilled` lists), so
+  `tools/` finds the general rules; enable `clippy::allow_attributes` in
+  the Rust layer's lints; `bin/dev sync .` refreshes the tooling layer's copy
+  of the TypeScript rules from their source instead of a copy by hand; the
+  owned `.oxfmtrc.json` ignores only `tools/checks.json`, not nested files of
+  that name; `run-sync` test fixtures use the new conventions paths. Backlog:
+  the trading app and the lab add `base` at their next sync; `create` and
+  `add` refusing names Cargo rejects with `languages/rust`; an automatic
+  check of the Rust layer in verify. `unsafe_code`'s level waits on the user.
+- **Model:** middle tier, chained after item 5 in one agent.
+- **Depends on:** 5 (both change the layers and the engine's checks).
 - **Status:** agreed.
