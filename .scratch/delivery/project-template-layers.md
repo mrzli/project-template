@@ -65,7 +65,7 @@ split between items. Session topic D.
 - **Also:** the Rust rules from the split's review (design, "Conventions"), and the Oxlint messages that point to the old conventions path.
 - **Depends on:** 1, 2.
 - **Status:** integrated; rebased onto 090b700 (only `.scratch/` had moved), verify rerun and passed. The rebase rewrote the commit this repository's marker records; item 6's `add . base` writes a new one.
-- **Times:** started 2026-12-19 18:19, integrated ; implementer about 20 min.
+- **Times:** started 2026-12-19 18:19, integrated 2026-12-19 18:41, 22 min; implementer about 20 min.
 - **Measurements:** Opus implementer, no restarts; its Opus review: 0 blocking, 1 major (tooling-only projects lose the general rules; to item 6), 5 minor (2 fixed as suggested, the rest to item 6, the backlog or a question), 3 nits (1 fixed); first verify passed, first real create failed on oxfmt and was fixed; about 317,000 tokens.
 
 ## 5. Explicit sources for merged text files (D1d1)
