@@ -256,6 +256,22 @@ describe('layers', () => {
       ]);
     });
 
+    it('reports a field that one layer owns whole and another owns the entries of', () => {
+      const other = layerOf(
+        'other',
+        {
+          merged: {
+            json: [{ path: 'tools/package.json', fields: ['scripts'], objects: [] }],
+            text: [],
+          },
+        },
+        { 'tools/package.json': '{ "scripts": { "lint": "l" } }' },
+      );
+      expect(layerProblems(layersOf(base, tooling, other))).toEqual([
+        'The layer other owns the field scripts of tools/package.json, whose entries tooling owns',
+      ]);
+    });
+
     it('reports a placeholder in an owned JSON part, and a block mark among a layer lines', () => {
       const other = layerOf(
         'other',

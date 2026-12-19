@@ -372,8 +372,9 @@ function overlapProblems(layers: Layers): string[] {
 }
 
 // The problems with merged files: a layer's JSON parts that its file lacks,
-// two layers that own the same field or entry of one JSON file, and layers
-// that mark one text file's block with different comments.
+// two layers that own the same field or entry of one JSON file, or one the
+// field and the other its entries, and layers that mark one text file's
+// block with different comments.
 function mergeProblems(layers: Layers): string[] {
   const problems: string[] = [];
   const owners = new Map<string, string>();
@@ -405,7 +406,31 @@ function mergeProblems(layers: Layers): string[] {
       }
     }
   }
-  return problems;
+  return [...problems, ...fieldObjectProblems(layers)];
+}
+
+// The problems with a field of a JSON file whose whole value one layer owns
+// and whose entries another layer owns as an object, which would break the
+// first layer's ownership.
+function fieldObjectProblems(layers: Layers): string[] {
+  const merges = [...layers.values()].flatMap((layer) =>
+    layer.manifest.merged.json.map((merge) => ({ layer: layer.path, merge })),
+  );
+  return merges.flatMap(({ layer, merge }) =>
+    merge.fields.flatMap((field) =>
+      merges
+        .filter(
+          (other) =>
+            other.layer !== layer &&
+            other.merge.path === merge.path &&
+            other.merge.objects.includes(field),
+        )
+        .map(
+          (other) =>
+            `The layer ${layer} owns the field ${field} of ${merge.path}, whose entries ${other.layer} owns`,
+        ),
+    ),
+  );
 }
 
 // The problems with a layer's lines for a text file's block: a file that is

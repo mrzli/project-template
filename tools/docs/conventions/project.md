@@ -178,9 +178,13 @@ The template is sound when:
   of its owned folders;
 - no two layers own or start the same path, and no layer has a path inside
   another layer's owned folder;
-- each merged JSON file of a layer has the fields and objects it names, no
-  two layers own the same field or object entry of one file, and the layers
-  that merge into one text file mark its block with the same comment.
+- each merged JSON file of a layer has the fields and objects it names, and
+  its owned parts hold no placeholder; no two layers own the same field or
+  object entry of one file, and no layer owns a field whose entries another
+  layer owns as an object;
+- each layer's lines for a text file's block are UTF-8 text with no line
+  that marks a block, and the layers that merge into one text file mark its
+  block with the same comment.
 
 ## Changing an owned file
 
