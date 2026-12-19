@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 import type { ArgumentsSubcommands, Command, FlagOption } from '@mrzli-jslib/cli';
 
 // The --full flag of the logged commands, added to the program's declaration.

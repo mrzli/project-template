@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 import type { Installed } from './install';
 import { ensureNever } from './never';
 import type { Environment } from './steps';

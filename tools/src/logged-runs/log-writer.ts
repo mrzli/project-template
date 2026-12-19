@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 
 // A log file that is created only once it is opened, so that a run that could
 // not start the child leaves none. Its writes stay in order, and a failed

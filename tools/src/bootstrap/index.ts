@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 // The start-up of bin/dev, which src/dev.ts runs before the project's
 // commands: it finds the owner folder, links the libraries, installs the tools'
 // packages, and starts again after an install. It imports nothing from the

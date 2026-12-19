@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 

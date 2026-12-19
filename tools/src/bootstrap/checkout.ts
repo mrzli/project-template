@@ -1,4 +1,4 @@
-// Copied from mrzli/project-tooling by its sync. Edit it there.
+// Copied from mrzli/project-template by its sync. Edit it there.
 import { dirname, join } from 'node:path';
 
 import type { Step, StepEnd } from './steps';
