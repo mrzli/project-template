@@ -95,7 +95,8 @@ entry's steps in the file's order, named `<entry>: <name>`, then the
 project's own checks, which `src/verify.ts` adds after them.
 `src/checks.ts` reads the file, and refuses a step with another field, an
 empty name or command, or a folder outside the project. A check that must be
-computed goes in `src/verify.ts`, not in `checks.json`.
+computed goes in `src/verify.ts`, not in `checks.json`. The format check
+leaves `checks.json` out, since the sync writes it in its own layout.
 
 ## Rules
 
