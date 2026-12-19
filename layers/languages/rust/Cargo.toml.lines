@@ -3,6 +3,7 @@ unsafe_code = "forbid"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
 mod_module_files = "warn"
 min_ident_chars = "warn"

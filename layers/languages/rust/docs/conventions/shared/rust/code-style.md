@@ -17,8 +17,9 @@ section says. The rest are review checks.
   denied, so a warning fails them as an error does. The crate's `[lints]`
   tables sit in the template's block at the end of `Cargo.toml`, which the
   template's sync keeps current: they forbid `unsafe_code`, turn on Clippy's
-  `pedantic` group as warnings, and warn on `allow_attributes_without_reason`,
-  `mod_module_files` and `min_ident_chars`. The template's block in
+  `pedantic` group as warnings, and warn on `allow_attributes`,
+  `allow_attributes_without_reason`, `mod_module_files` and
+  `min_ident_chars`. The template's block in
   `clippy.toml` gives `min_ident_chars` no names that it allows.
 - Silence a lint only on the smallest item that needs it, with
   `#[expect(lint, reason = "…")]`, never with `#[allow]` or for the whole
@@ -28,10 +29,10 @@ section says. The rest are review checks.
   conventions, keeps each `unsafe` block small, and gives it a `// SAFETY:`
   comment on why it is sound.
 
-The `unsafe_code` lint forbids `unsafe` code, and
-`allow_attributes_without_reason` reports an `#[allow]` or `#[expect]`
-without a `reason`. That an exception uses `#[expect]` on the smallest item
-is a review check.
+The `unsafe_code` lint forbids `unsafe` code, `allow_attributes` reports an
+`#[allow]`, and `allow_attributes_without_reason` reports an `#[expect]`
+without a `reason`. That an exception sits on the smallest item is a review
+check.
 
 ## Errors
 
