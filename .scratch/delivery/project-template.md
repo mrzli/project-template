@@ -26,7 +26,10 @@ to `project-template` (GitHub `mrzli/project-template` and the folder).
 - **Footprint:** `README.md`, `AGENTS.md`, `bin/dev`, `tools/**`,
   `template/**`.
 - **Depends on:** nothing.
-- **Status:** agreed.
+- **Status:** integrated.
+- **Commits:** c8c3b21, 32272e8, 1e623a0.
+- **Times:** started 2026-12-19 16:42, integrated 2026-12-19 16:46, 4 min; implementer 182 s.
+- **Measurements:** Haiku implementer, no restarts or takeovers; Sonnet review: none; Opus review-code: 1 minor (commit message described the prefix wrongly), missed by Sonnet, fixed by rewording; first verify failed one test (a wrong fixture edit, reverted); 95,880 implementer tokens, 61,092 Opus review tokens.
 
 ## 2. Backlog item for a rename command
 
