@@ -1,2 +1,4 @@
-/.claude/worktrees/
+# project-template begin: the template's sync overwrites edits from here to the end line
 /.scratch/temp/
+/.claude/worktrees/
+# project-template end

@@ -1,6 +1,7 @@
 {
   "commit": "a78014d4ef50bf37d730f4936a5b021345159bdf",
   "layers": [
-    "tooling"
+    "tooling",
+    "base"
   ]
 }
