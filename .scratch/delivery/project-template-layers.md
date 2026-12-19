@@ -49,8 +49,10 @@ split between items. Session topic D.
   listing command, purpose lines, fill marks and create's failure behavior.
 - **Model:** middle tier; the design is settled.
 - **Depends on:** 1.
-- **Status:** in progress.
-- **Times:** started 2026-12-19 17:49.
+- **Status:** integrated.
+- **Commits:** c74097e, 0ab3add, a94bb1f, 856df5c, 3b0359d, and the rewrap after it.
+- **Times:** started 2026-12-19 17:49, integrated 2026-12-19 18:05; implementer about 12 min.
+- **Measurements:** Sonnet implementer, no restarts; its Opus review: 0 blocking, 1 major, 4 minor, 5 nits, one fix round; Opus review of the fixes: 1 major (docs not matching a changed hint), 2 minor, 2 nits, fixed on Opus; final Opus review: 2 nits (one rewrap applied, one test left); first verify passed; about 226,000 implementer tokens.
 
 ## 4. The language layers (D4)
 
