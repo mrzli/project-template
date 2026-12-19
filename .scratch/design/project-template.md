@@ -90,6 +90,16 @@ files, the marker listing layers and the template commit, the `create`,
   Existing projects add the run of `tools/checks.json` to their `verify`
   when they adopt the template.
 
+## `unfilled`
+
+### Agreed
+
+- `bin/dev unfilled <path>` reads the project's marker for its layers, finds
+  each layer's starting files, looks for that format's fill mark in each,
+  lists the marks left, and exits 1 when any is. The `create-project` skill
+  runs it instead of searching itself, so the template owns both the marks
+  and the check. The marks sit in the Markdown starting files in practice.
+
 ## The marker file
 
 ### Agreed
@@ -111,9 +121,6 @@ files, the marker listing layers and the template commit, the `create`,
 
 ## Open
 
-- How the `create-project` skill checks that no fill mark is left: a
-  command `bin/dev unfilled <path>` that knows each format's mark
-  (recommended), or one mark form a text search finds.
 - `add` and `sync` details beyond the handoff's.
 - What goes into each first layer: `base`, `tooling`, `languages/rust`.
 
