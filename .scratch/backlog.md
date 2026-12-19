@@ -32,7 +32,9 @@ skeleton, built when the trading app joins the template.
 
 The trading app and the trading lab add the `base` layer at their next sync
 (`bin/dev add <path> base`). Until then their `tools/` point to the general
-rules in `docs/conventions/shared/base/`, which they lack.
+rules in `docs/conventions/shared/base/`, which they lack. After their next
+sync, each also drops the lines of `tools/.gitignore` and `.gitignore` that
+the template's block now holds, outside the block.
 
 ## 5. `create` and `add` refuse a project name Cargo rejects
 

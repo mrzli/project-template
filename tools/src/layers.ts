@@ -468,9 +468,13 @@ function fieldObjectProblems(layers: Layers): string[] {
 function textSourceProblems(layer: Layer, merge: TextMerge): string[] {
   const prefix = `${LAYERS_FOLDER}/${layer.path}/${merge.source}`;
   const file = layer.files.get(merge.source);
-  const text = file === undefined ? undefined : decodeUtf8(file.bytes);
+  if (file === undefined) {
+    // The coverage check reports a missing source.
+    return [];
+  }
+  const text = decodeUtf8(file.bytes);
   if (text === undefined) {
-    return [`${prefix} is missing or not UTF-8 text`];
+    return [`${prefix} is not UTF-8 text`];
   }
   const lines = textLines(text);
   if (lines.some((line) => isBlockBegin(line, merge.comment) || isBlockEnd(line, merge.comment))) {

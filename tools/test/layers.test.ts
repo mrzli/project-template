@@ -280,7 +280,6 @@ describe('layers', () => {
         'layers/bad/sync.json: the source f/c.lines is also a file of the project',
         'layers/bad/sub/.gitignore is not in its sync.json',
         'layers/bad/a.lines is in its sync.json but missing',
-        'layers/bad/a.lines is missing or not UTF-8 text',
       ]);
     });
 
