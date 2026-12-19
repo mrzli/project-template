@@ -76,6 +76,13 @@ describe('run-dev', () => {
       }
     });
 
+    it('reports a blank init description with the usage and exit code 2', async () => {
+      const actual = await run(['init', 'app', '--description', ' ']);
+      expect(actual.code).toBe(2);
+      expect(actual.errLines.join('\n')).toContain('--description needs one line of text.');
+      expect(actual.errLines.join('\n')).toContain('Usage: bin/dev init');
+    });
+
     it('writes the completion as it is', async () => {
       const actual = await run(['__complete', 've']);
       expect(actual).toEqual({

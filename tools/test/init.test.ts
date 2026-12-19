@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 
-import { targetName, type TargetFacts, targetProblems } from '../src/init';
+import {
+  descriptionProblem,
+  targetName,
+  type TargetFacts,
+  targetProblems,
+  targetValues,
+} from '../src/init';
 
 const accepted: TargetFacts = {
   path: '/work/my-app',
@@ -13,6 +19,24 @@ describe('init', () => {
   describe('targetName()', () => {
     it('is the folder name', () => {
       expect(targetName('/work/my-app')).toBe('my-app');
+    });
+  });
+
+  describe('targetValues()', () => {
+    it('takes the name and the owner from the folders, and the description given', () => {
+      expect(targetValues('/projects/me/my-app', 'An app.')).toEqual({
+        name: 'my-app',
+        owner: 'me',
+        description: 'An app.',
+      });
+    });
+  });
+
+  describe('descriptionProblem()', () => {
+    it('accepts one line of text, and refuses an empty or multi-line one', () => {
+      expect(descriptionProblem('An app.')).toBeUndefined();
+      expect(descriptionProblem(' ')).toBe('--description needs one line of text.');
+      expect(descriptionProblem('a\nb')).toBe('--description needs one line of text.');
     });
   });
 

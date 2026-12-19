@@ -1,4 +1,4 @@
-import { isRecord } from './manifest';
+import { isRecord } from './bootstrap';
 
 // The policy of bin/dev update-deps, as .meta's libs update-deps has it for
 // the template's pins: which dependencies are resolved, what changed, how the

@@ -1,8 +1,9 @@
 import { basename } from 'node:path';
 
+import { normalMode } from './files';
+import type { MissingRequirement } from './layers';
+import { MARKER_PATH, type MarkerUpdate, OLD_MARKER_PATH } from './marker';
 import type { OwnedChange } from './owned-copies';
-import { normalMode } from './project-files';
-import { MARKER_PATH, type MarkerProblem } from './template-commit';
 
 // The policy of bin/dev sync, as .meta's libs sync has it: which projects it
 // runs on, which branches it starts from and commits on, how a project's
@@ -224,13 +225,13 @@ export function shortCommit(commit: string): string {
 
 // The branch that a sync of a project makes, from the commit it syncs from.
 export function branchName(commit: string): string {
-  return `sync-project-tooling-${shortCommit(commit)}`;
+  return `sync-project-template-${shortCommit(commit)}`;
 }
 
 // The commit message of a sync.
 export function commitMessage(commit: string, changes: readonly OwnedChange[]): string {
   return [
-    `Sync the tooling with project-tooling at ${shortCommit(commit)}`,
+    `Sync with project-template at ${shortCommit(commit)}`,
     '',
     ...changeLines(changes, false).map((line) => line.trim()),
   ].join('\n');
@@ -246,22 +247,30 @@ export function sharedCommitMessage(changes: readonly OwnedChange[]): string {
   ].join('\n');
 }
 
-// The marker file's change for a marker problem, or none when it has none.
-// commit is the commit that a sync records, or undefined for a check.
-export function markerChanges(
-  problem: MarkerProblem | undefined,
-  commit: string | undefined,
-): OwnedChange[] {
-  if (problem === undefined) {
-    return [];
-  }
+// The marker files' changes for an update of them. commit is the commit that
+// a sync records, or undefined for a check.
+export function markerChanges(update: MarkerUpdate, commit: string | undefined): OwnedChange[] {
   return [
-    {
-      kind: problem === 'missing' ? 'add' : 'update',
-      path: MARKER_PATH,
-      parts: commit === undefined ? [] : [`records ${shortCommit(commit)}`],
-    },
+    ...(update.write === 'none'
+      ? []
+      : [
+          {
+            kind: update.write,
+            path: MARKER_PATH,
+            parts: commit === undefined ? [] : [`records ${shortCommit(commit)}`],
+          },
+        ]),
+    ...(update.removeOld ? [{ kind: 'remove' as const, path: OLD_MARKER_PATH, parts: [] }] : []),
   ];
+}
+
+// The lines that report the layers a project lacks, which its layers
+// require. The sync goes on with the layers it has.
+export function requirementLines(missing: readonly MissingRequirement[]): string[] {
+  return missing.map(
+    ({ layer, missing: required }) =>
+      `  note: ${layer} requires ${required.join(', ')}, which the project lacks; its other layers are synced`,
+  );
 }
 
 const changeWords = {
@@ -280,17 +289,21 @@ export function changeLines(changes: readonly OwnedChange[], check: boolean): st
   });
 }
 
-// The lines that report one project: its name and its changes, or that it is
-// up to date. A check shows only the projects that differ.
+// The lines that report one project: its name, its notes, and its changes or
+// that it is up to date. A check shows only the projects that differ or have
+// notes.
 export function projectReportLines(
   name: string,
   changes: readonly OwnedChange[],
+  notes: readonly string[],
   check: boolean,
 ): string[] {
   if (changes.length === 0) {
-    return check ? [] : [`== ${name}`, '  up to date'];
+    return check && notes.length === 0
+      ? []
+      : [`== ${name}`, ...notes, ...(check ? [] : ['  up to date'])];
   }
-  return [`== ${name}`, ...changeLines(changes, check)];
+  return [`== ${name}`, ...notes, ...changeLines(changes, check)];
 }
 
 // The line that sums up a run over total projects, of which changed differed

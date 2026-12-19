@@ -1,59 +1,15 @@
 import type { Step } from './bootstrap';
-import { isRecord, TEMPLATE_FOLDER } from './manifest';
+import { LAYERS_FOLDER } from './layers';
 
 // The commit of this repository that a project records in its marker file, and
 // the checks that make the commit describe what init and sync copy. Pure,
 // apart from readTemplateCommit, which runs the Git steps it is given.
-
-// The marker file that records the project-template commit, relative to a
-// project.
-export const MARKER_PATH = 'tools/project-tooling.json';
 
 // The commit that a Git step printed, or undefined when it is not a full
 // commit hash.
 export function parseCommit(stdout: string): string | undefined {
   const commit = stdout.trim();
   return /^[0-9a-f]{40}$/.test(commit) ? commit : undefined;
-}
-
-// The text of the marker file for a commit.
-export function markerText(commit: string): string {
-  return `{ "commit": "${commit}" }\n`;
-}
-
-// The commit that a marker file's text records, or undefined when the text is
-// not a JSON object with a full commit hash in its commit field.
-export function markerCommit(text: string): string | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  return isRecord(parsed) && typeof parsed['commit'] === 'string'
-    ? parseCommit(parsed['commit'])
-    : undefined;
-}
-
-export const MARKER_PROBLEMS = ['missing', 'invalid', 'behind'] as const;
-export type MarkerProblem = (typeof MARKER_PROBLEMS)[number];
-
-// What is wrong with a project's marker file, or undefined when nothing is.
-// text is the file's text, or undefined when it is missing. commit is the
-// commit that a sync records, or undefined for a check, which does not know
-// it and so cannot find a marker behind.
-export function markerProblem(
-  text: string | undefined,
-  commit: string | undefined,
-): MarkerProblem | undefined {
-  if (text === undefined) {
-    return 'missing';
-  }
-  const recorded = markerCommit(text);
-  if (recorded === undefined) {
-    return 'invalid';
-  }
-  return commit !== undefined && recorded !== commit ? 'behind' : undefined;
 }
 
 // The problem with the changes that Git reports, given `git status
@@ -97,10 +53,10 @@ export interface TemplateCommitProblem extends TemplateCommitBase {
 // The commit to record, or why there is none.
 export type TemplateCommit = TemplateCommitCommit | TemplateCommitProblem;
 
-// The newest commit of this repository that changed the template, after
-// checking that the template has no uncommitted or ignored files, so that the
-// commit's template equals the one that is copied. A commit that changes
-// nothing under the template, such as a sync of this repository, does not
+// The newest commit of this repository that changed the layers, after
+// checking that the layers have no uncommitted or ignored files, so that the
+// commit's layers equal the ones that are copied. A commit that changes
+// nothing under the layers, such as a sync of this repository, does not
 // move it. copier names what copies the template, such as "init".
 export async function readTemplateCommit(
   repositoryFolder: string,
@@ -108,7 +64,7 @@ export async function readTemplateCommit(
   effects: TemplateCommitEffects,
 ): Promise<TemplateCommit> {
   const status = await effects.runStepCaptured({
-    name: 'git status of the template',
+    name: 'git status of the layers',
     cwd: repositoryFolder,
     argv: [
       'git',
@@ -117,7 +73,7 @@ export async function readTemplateCommit(
       '--untracked-files=all',
       '--ignored',
       '--',
-      TEMPLATE_FOLDER,
+      LAYERS_FOLDER,
     ],
   });
   if (status.problem !== undefined) {
@@ -125,7 +81,7 @@ export async function readTemplateCommit(
   }
   const changes = changesProblem(
     status.stdout,
-    `This repository has uncommitted or ignored files under ${TEMPLATE_FOLDER}/, so its commit would not describe what ${copier} copies`,
+    `This repository has uncommitted or ignored files under ${LAYERS_FOLDER}/, so its commit would not describe what ${copier} copies`,
   );
   if (changes !== undefined) {
     return { kind: 'problem', message: changes };
@@ -133,22 +89,22 @@ export async function readTemplateCommit(
   return readNewestTemplateCommit(repositoryFolder, effects);
 }
 
-// The newest commit of this repository that changed the template, whatever
-// the template's uncommitted files.
+// The newest commit of this repository that changed the layers, whatever
+// the layers' uncommitted files.
 export async function readNewestTemplateCommit(
   repositoryFolder: string,
   effects: TemplateCommitEffects,
 ): Promise<TemplateCommit> {
   const log = await effects.runStepCaptured({
-    name: 'git log of the template',
+    name: 'git log of the layers',
     cwd: repositoryFolder,
-    argv: ['git', 'log', '-1', '--format=%H', '--', `${TEMPLATE_FOLDER}/`],
+    argv: ['git', 'log', '-1', '--format=%H', '--', `${LAYERS_FOLDER}/`],
   });
   const commit = log.problem === undefined ? parseCommit(log.stdout) : undefined;
   return commit === undefined
     ? {
         kind: 'problem',
-        message: log.problem ?? `No commit of this repository changed ${TEMPLATE_FOLDER}/`,
+        message: log.problem ?? `No commit of this repository changed ${LAYERS_FOLDER}/`,
       }
     : { kind: 'commit', commit };
 }

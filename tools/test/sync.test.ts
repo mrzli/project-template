@@ -8,6 +8,7 @@ import {
   currentBranchProblem,
   failureLines,
   markerChanges,
+  requirementLines,
   onlyNames,
   parseTree,
   parseArcProjects,
@@ -103,7 +104,7 @@ describe('sync', () => {
   describe('names of the branch and the commit', () => {
     it('shortens the commit to seven characters', () => {
       expect(shortCommit(COMMIT)).toBe('0123456');
-      expect(branchName(COMMIT)).toBe('sync-project-tooling-0123456');
+      expect(branchName(COMMIT)).toBe('sync-project-template-0123456');
     });
 
     it('lists the changes in the commit message', () => {
@@ -113,7 +114,7 @@ describe('sync', () => {
           { kind: 'update', path: 'tools/package.json', parts: ['type'] },
         ]),
       ).toBe(
-        'Sync the tooling with project-tooling at 0123456\n\nupdated bin/dev\nupdated tools/package.json (type)',
+        'Sync with project-template at 0123456\n\nupdated bin/dev\nupdated tools/package.json (type)',
       );
     });
 
@@ -165,7 +166,7 @@ describe('sync', () => {
       expect(branchRefs(branch)).toEqual([
         'refs/heads/main',
         'refs/heads/master',
-        'refs/heads/sync-project-tooling-0123456',
+        'refs/heads/sync-project-template-0123456',
       ]);
     });
 
@@ -192,18 +193,32 @@ describe('sync', () => {
   });
 
   describe('markerChanges()', () => {
-    it('has no change without a problem', () => {
-      expect(markerChanges(undefined, COMMIT)).toEqual([]);
+    it('has no change when nothing is written or removed', () => {
+      expect(markerChanges({ write: 'none', removeOld: false }, COMMIT)).toEqual([]);
     });
 
-    it('adds a missing marker and updates a bad or old one', () => {
-      expect(markerChanges('missing', undefined)).toEqual([
-        { kind: 'add', path: 'tools/project-tooling.json', parts: [] },
+    it('adds or updates the marker, with the commit a sync records', () => {
+      expect(markerChanges({ write: 'add', removeOld: false }, undefined)).toEqual([
+        { kind: 'add', path: '.project-template.json', parts: [] },
       ]);
-      expect(markerChanges('behind', COMMIT)).toEqual([
-        { kind: 'update', path: 'tools/project-tooling.json', parts: ['records 0123456'] },
+      expect(markerChanges({ write: 'update', removeOld: false }, COMMIT)).toEqual([
+        { kind: 'update', path: '.project-template.json', parts: ['records 0123456'] },
       ]);
-      expect(markerChanges('invalid', undefined)[0]?.kind).toBe('update');
+    });
+
+    it('removes the old marker', () => {
+      expect(markerChanges({ write: 'add', removeOld: true }, undefined)).toEqual([
+        { kind: 'add', path: '.project-template.json', parts: [] },
+        { kind: 'remove', path: 'tools/project-tooling.json', parts: [] },
+      ]);
+    });
+  });
+
+  describe('requirementLines()', () => {
+    it('notes each layer that requires layers the project lacks', () => {
+      expect(requirementLines([{ layer: 'tooling', missing: ['base'] }])).toEqual([
+        '  note: tooling requires base, which the project lacks; its other layers are synced',
+      ]);
     });
   });
 
@@ -228,9 +243,23 @@ describe('sync', () => {
     });
 
     it('reports a project, or only a project that differs for a check', () => {
-      expect(projectReportLines('p', [], false)).toEqual(['== p', '  up to date']);
-      expect(projectReportLines('p', [], true)).toEqual([]);
-      expect(projectReportLines('p', changes, true)[0]).toBe('== p');
+      expect(projectReportLines('p', [], [], false)).toEqual(['== p', '  up to date']);
+      expect(projectReportLines('p', [], [], true)).toEqual([]);
+      expect(projectReportLines('p', changes, [], true)[0]).toBe('== p');
+    });
+
+    it('shows the notes after the name, also of a check with no changes', () => {
+      expect(projectReportLines('p', [], ['  note'], true)).toEqual(['== p', '  note']);
+      expect(projectReportLines('p', [], ['  note'], false)).toEqual([
+        '== p',
+        '  note',
+        '  up to date',
+      ]);
+      expect(projectReportLines('p', changes, ['  note'], false).slice(0, 3)).toEqual([
+        '== p',
+        '  note',
+        '  added a',
+      ]);
     });
 
     it('sums up a run', () => {

@@ -24,13 +24,17 @@ describe('commands', () => {
       expect(result.outcome === 'error' ? result.exitCode : undefined).toBe(2);
     });
 
-    it('reads init with a path', async () => {
-      const result = await read(devProgram, ['init', '../app']);
+    it('reads init with a path and a description', async () => {
+      const result = await read(devProgram, ['init', '../app', '--description', 'An app.']);
       expect(result.outcome).toBe('parsed');
     });
 
-    it('refuses init without a path or with two with exit code 2', async () => {
-      for (const words of [['init'], ['init', 'a', 'b']]) {
+    it('refuses init without a path, with two, or without a description with exit code 2', async () => {
+      for (const words of [
+        ['init', '--description', 'd'],
+        ['init', 'a', 'b', '--description', 'd'],
+        ['init', 'a'],
+      ]) {
         const result = await read(devProgram, words);
         expect(result.outcome === 'error' ? result.exitCode : undefined).toBe(2);
       }

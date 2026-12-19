@@ -1,0 +1,13 @@
+{
+  "description": "What every project has: its README, AGENTS.md, architecture notes, backlog and ignored temporary folders.",
+  "requires": [],
+  "owned": {
+    "files": [],
+    "folders": []
+  },
+  "starting": ["AGENTS.md", "README.md", "docs/architecture.md", ".scratch/backlog.md"],
+  "merged": {
+    "json": [],
+    "text": [{ "path": ".gitignore", "comment": "#" }]
+  }
+}

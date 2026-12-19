@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 
 import type { ProgramEnd, Step } from '../src/bootstrap';
+import { markerText } from '../src/marker';
 import type { SyncPlaces } from '../src/run-sync';
 import { runVerify, type VerifyEffects } from '../src/run-verify';
-import { markerText } from '../src/template-commit';
 
 const places: SyncPlaces = {
   repositoryFolder: '/repo',
@@ -62,7 +62,7 @@ function effectsOf(
       Promise.resolve({
         problem: undefined,
         stdout:
-          step.name === 'git log of the template'
+          step.name === 'git log of the layers'
             ? '0123456789abcdef0123456789abcdef01234567\n'
             : '/repo/.git\n',
       }),
@@ -76,22 +76,26 @@ function effectsOf(
 }
 
 const manifest = JSON.stringify({
-  files: ['bin/dev'],
-  folders: ['tools/docs/conventions/shared'],
-  package: { path: 'tools/package.json', fields: ['type'], objects: [] },
+  description: 'The tooling.',
+  requires: [],
+  owned: { files: ['bin/dev'], folders: ['tools/docs/conventions/shared'] },
   starting: ['tools/package.json'],
+  merged: { json: [{ path: 'tools/package.json', fields: ['type'], objects: [] }], text: [] },
 });
 const packageText = '{ "type": "module" }';
 const equal = {
-  '/repo/template/sync.json': manifest,
-  '/repo/template/bin/dev': 'dev',
-  '/repo/template/tools/package.json': packageText,
-  '/repo/template/tools/docs/conventions/shared/a.md': 'a',
+  '/repo/layers/tooling/sync.json': manifest,
+  '/repo/layers/tooling/bin/dev': 'dev',
+  '/repo/layers/tooling/tools/package.json': packageText,
+  '/repo/layers/tooling/tools/docs/conventions/shared/a.md': 'a',
   '/owner/.meta/templates/base/docs/conventions/shared/a.md': 'a',
   '/repo/bin/dev': 'dev',
   '/repo/tools/package.json': packageText,
   '/repo/tools/docs/conventions/shared/a.md': 'a',
-  '/repo/tools/project-tooling.json': markerText('0123456789abcdef0123456789abcdef01234567'),
+  '/repo/.project-template.json': markerText({
+    commit: '0123456789abcdef0123456789abcdef01234567',
+    layers: ['tooling'],
+  }),
 };
 
 describe('run-verify', () => {
@@ -133,11 +137,10 @@ describe('run-verify', () => {
       ]);
     });
 
-    it('stops when the manifest is missing', async () => {
-      const { ['/repo/template/sync.json']: _manifest, ...withoutManifest } = equal;
-      const world = effectsOf(withoutManifest);
+    it('stops when a layer is unsound', async () => {
+      const world = effectsOf({ ...equal, '/repo/layers/tooling/stray.md': 'stray' });
       expect(await runVerify(places, world.effects)).toBe(1);
-      expect(world.shown).toContain('err: template/sync.json is missing');
+      expect(world.shown).toContain('err: layers/tooling/stray.md is not in its sync.json');
       expect(world.ran).toEqual([]);
     });
 

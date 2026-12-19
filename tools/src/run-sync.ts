@@ -2,21 +2,34 @@ import { dirname, join, resolve } from 'node:path';
 
 import { type LinkEffects, linkManifestLibraries, type ProgramEnd, type Step } from './bootstrap';
 import type { PathKind } from './effects';
-import { loadManifest, type Manifest, TEMPLATE_FOLDER } from './manifest';
+import type { TemplateFile } from './files';
+import {
+  combineLayers,
+  type Layers,
+  LAYERS_FOLDER,
+  missingRequirements,
+  TOOLING_LAYER,
+  TOOLING_PACKAGE,
+  unknownLayers,
+} from './layers';
+import {
+  type Marker,
+  MARKER_PATH,
+  markerLayers,
+  markerState,
+  markerText,
+  type MarkerUpdate,
+  markerUpdate,
+  OLD_MARKER_PATH,
+} from './marker';
 import {
   type FilesPlan,
-  manifestCoverage,
   type OwnedChange,
   type OwnedPlan,
   planFileCopies,
   planOwnedCopies,
 } from './owned-copies';
-import {
-  fillPlaceholders,
-  type ProjectFilesEffects,
-  readProjectFiles,
-  type TemplateFile,
-} from './project-files';
+import { checkoutFiles, type FileSource, readProjectText, readSetFiles } from './project-source';
 import {
   type BaseRead,
   branchName,
@@ -34,6 +47,7 @@ import {
   parseTree,
   projectReportLines,
   projectsOf,
+  requirementLines,
   selectProjects,
   sharedCommitMessage,
   summaryLine,
@@ -41,34 +55,33 @@ import {
   syncBase,
   unknownProjectMessage,
 } from './sync';
+import { readTemplate, type TemplateEffects, withFolderFiles } from './template';
 import {
   changesProblem,
-  MARKER_PATH,
-  markerProblem,
-  markerText,
   readNewestTemplateCommit,
   readTemplateCommit,
   type TemplateCommit,
   type TemplateCommitEffects,
 } from './template-commit';
 
-// bin/dev sync: makes the files that the template owns in each project equal
-// to the template's, as .meta's libs sync does for libraries. Each other
-// project is synced in a new Git worktree, in a temporary folder, on its own
-// branch from its main branch, with its verify and a commit, so that its own
-// checkout stays as it is. This repository is a project too: it is synced in
-// the checkout that runs, on its current branch. With --check it writes
-// nothing, and runs only Git's reading steps and `arc projects local`.
+// bin/dev sync: makes each project's files equal to what the layers that its
+// marker lists give it: the owned files and folders, and the layers' parts of
+// the merged files. Each other project is synced in a new Git worktree, in a
+// temporary folder, on its own branch from its main branch, with its verify
+// and a commit, so that its own checkout stays as it is. This repository is a
+// project too: it is synced in the checkout that runs, on its current branch.
+// With --check it writes nothing, and runs only Git's reading steps and `arc
+// projects local`.
 
-// The folder of the owned conventions that .meta, not the template, is the
-// source of, relative to a project and to the template.
+// The folder of the tooling layer's owned conventions that .meta, not the
+// template, is the source of, relative to a project and to the layer.
 export const SHARED_CONVENTIONS = 'tools/docs/conventions/shared';
 
 // The same folder in .meta, relative to the owner folder.
 const metaSharedConventions = '.meta/templates/base/docs/conventions/shared';
 
 // What sync uses of the outside world.
-export interface SyncEffects extends ProjectFilesEffects, TemplateCommitEffects {
+export interface SyncEffects extends TemplateEffects, TemplateCommitEffects {
   readonly out: (line: string) => void;
   readonly err: (line: string) => void;
   readonly readText: (path: string) => Promise<string | undefined>;
@@ -94,17 +107,6 @@ export interface SyncEffects extends ProjectFilesEffects, TemplateCommitEffects 
   readonly runStep: (step: Step) => Promise<ProgramEnd>;
 }
 
-// The project name that fills the template's placeholders in what every
-// project is synced to. They sit only in what each project owns, such as its
-// package name, so the name it fills in never reaches a project.
-const sourceName = 'project';
-
-// The template's package.json text as every project is synced to it, with
-// the placeholders filled in.
-export function sourcePackage(text: string): string {
-  return fillPlaceholders(text, sourceName);
-}
-
 // What sync takes from the process, which src/dev.ts read.
 export interface SyncPlaces {
   // The checkout of this repository that runs, the main one or a worktree.
@@ -116,15 +118,12 @@ export interface SyncPlaces {
 }
 
 // What every project is synced to.
-interface Source {
-  readonly manifest: Manifest;
-  // The owned files and the files of the owned folders.
-  readonly owned: ReadonlyMap<string, TemplateFile>;
-  // The template's package.json, with the placeholders filled in.
-  readonly templatePackage: string;
-  readonly packageMode: number;
-  // What makes the template's copy of the shared conventions equal to .meta's,
-  // by path relative to this repository.
+export interface Source {
+  // The template's layers, with .meta's shared conventions in place of the
+  // tooling layer's copy of them.
+  readonly layers: Layers;
+  // What makes the tooling layer's copy of the shared conventions equal to
+  // .meta's, by path relative to this repository.
   readonly templateShared: FilesPlan;
 }
 
@@ -214,9 +213,9 @@ export function runSync(places: SyncPlaces, args: SyncArgs, effects: SyncEffects
 // Syncs the projects of the query, or with check, reports those that differ.
 // Returns the exit code: 1 when any failed, or for a check, when any differs.
 // A failure does not stop the rest. Nothing is written before every check of
-// prepareSync has passed. When the template's copy of the shared conventions
-// differs from .meta's, a sync first refreshes and commits it, so that the
-// commit the markers record describes what they get.
+// prepareSync has passed. When the tooling layer's copy of the shared
+// conventions differs from .meta's, a sync first refreshes and commits it, so
+// that the commit the markers record describes what they get.
 export async function syncProjects(
   places: SyncPlaces,
   query: ProjectQuery,
@@ -262,30 +261,29 @@ export async function syncProjects(
 }
 
 // Runs every check that can refuse a run before it writes anything: the
-// manifest, the projects, the template and .meta, the template commit, and
-// for a sync, that the template is committed, and that this repository is
-// among the projects when the template's copy of the shared conventions needs
-// a refresh.
+// layers, the projects, .meta, the template commit, and for a sync, that the
+// layers are committed, and that this repository is among the projects when
+// the tooling layer's copy of the shared conventions needs a refresh.
 export async function prepareSync(
   places: SyncPlaces,
   query: ProjectQuery,
   check: boolean,
   effects: SyncEffects,
 ): Promise<PreparedRead> {
-  const read = await loadManifest(places.repositoryFolder, effects.readText);
-  if (read.kind === 'problem') {
-    return prepareProblem([read.message]);
+  const template = await readTemplate(places.repositoryFolder, effects);
+  if (template.kind === 'problems') {
+    return prepareProblem(template.problems);
   }
   const found = await findProjects(places, query, effects);
   if (found.kind === 'problem') {
     return { kind: 'problem', problems: [found.message], exitCode: found.exitCode };
   }
-  const sourceRead = await readSource(places, read.manifest, effects);
+  const sourceRead = await readSource(places, template.layers, effects);
   if (sourceRead.kind === 'problems') {
     return prepareProblem(sourceRead.problems);
   }
   const { source } = sourceRead;
-  // A check does not need the template committed: it only names the branch
+  // A check does not need the layers committed: it only names the branch
   // that a sync would make.
   const templateCommit = check
     ? await readNewestTemplateCommit(places.repositoryFolder, effects)
@@ -299,7 +297,7 @@ export async function prepareSync(
   }
   if (source.templateShared.changes.length > 0 && !found.projects.some(({ self }) => self)) {
     return prepareProblem([
-      `The template's ${SHARED_CONVENTIONS}/ differs from .meta's, so a sync must refresh it, which happens only when this repository is among the projects. Sync it too, such as with bin/dev sync ${places.repositoryFolder}.`,
+      `The ${TOOLING_LAYER} layer's ${SHARED_CONVENTIONS}/ differs from .meta's, so a sync must refresh it, which happens only when this repository is among the projects. Sync it too, such as with bin/dev sync ${places.repositoryFolder}.`,
     ]);
   }
   return { kind: 'prepared', prepared };
@@ -310,14 +308,14 @@ function prepareProblem(problems: readonly string[]): PreparedReadProblem {
 }
 
 // The problem that would stop the sync of this repository, when it is among
-// the prepared projects, once the template's package.json is templatePackage
-// and the template has a new commit: its current branch, or uncommitted or
-// ignored changes in the paths that the sync would write. update-deps checks
-// it before it commits the template's new pins.
+// the prepared projects, once the layers are layers and the template has a new
+// commit: its current branch, or uncommitted or ignored changes in the paths
+// that the sync would write. update-deps checks it before it commits the
+// tooling layer's new pins.
 export async function selfSyncProblem(
   places: SyncPlaces,
   prepared: Prepared,
-  templatePackage: string,
+  layers: Layers,
   effects: SyncEffects,
 ): Promise<string | undefined> {
   const self = prepared.projects.find((project) => project.self);
@@ -328,13 +326,16 @@ export async function selfSyncProblem(
   if (branch !== undefined) {
     return branch;
   }
-  const source = { ...prepared.source, templatePackage };
+  const source = { ...prepared.source, layers };
   const read = await planProject(checkoutFiles(self.folder, effects), source, undefined);
   if (read.kind === 'problem') {
     return read.message;
   }
   // A new template commit always moves the marker.
-  const touched = touchedPaths({ ...read.plan, writesMarker: true }, source.manifest);
+  const touched = touchedPaths({
+    ...read.plan,
+    marker: { ...read.plan.marker, write: 'update' },
+  });
   return selfDirtyProblem(self.folder, touched, effects);
 }
 
@@ -398,7 +399,7 @@ export type ProjectsFound = ProjectsFoundProjects | ProjectsFoundProblem;
 const usageExitCode = 2;
 
 // The projects to sync: the explicit paths, or the local repositories that arc
-// finds with the marker file, limited by query.only, and this repository when
+// finds with a marker file, limited by query.only, and this repository when
 // query.withSelf says so.
 async function findProjects(
   places: SyncPlaces,
@@ -432,7 +433,7 @@ async function findProjects(
   }
   const selected = selectProjects(projects, query.only, query.withSelf);
   return selected.length === 0
-    ? problem('No project has the marker file tools/project-tooling.json.')
+    ? problem(`No project has the marker file ${MARKER_PATH} or ${OLD_MARKER_PATH}.`)
     : { kind: 'projects', projects: selected };
 }
 
@@ -479,7 +480,8 @@ async function explicitFolders(
   return { kind: 'folders', folders };
 }
 
-// The local repositories that arc lists and that have the marker file.
+// The local repositories that arc lists and that have the marker file, or the
+// old marker file of a project from before the layers.
 async function arcFolders(places: SyncPlaces, effects: SyncEffects): Promise<FoldersFound> {
   const listed = await effects.runStepCaptured({
     name: 'arc projects local',
@@ -494,36 +496,32 @@ async function arcFolders(places: SyncPlaces, effects: SyncEffects): Promise<Fol
   }
   const folders: string[] = [];
   for (const folder of parseArcProjects(listed.stdout)) {
-    if ((await effects.readText(join(folder, MARKER_PATH))) !== undefined) {
-      folders.push(folder);
+    for (const marker of [MARKER_PATH, OLD_MARKER_PATH]) {
+      if ((await effects.readText(join(folder, marker))) !== undefined) {
+        folders.push(folder);
+        break;
+      }
     }
   }
   return { kind: 'folders', folders };
 }
 
-// Reads what every project is synced to: the template's owned files, with the
-// shared conventions from .meta instead, and its package.json, and compares
-// the template's own copy of the shared conventions with .meta's. A problem
-// with the template, or a missing .meta, ends the run before any project.
+// Reads what every project is synced to: the layers, with .meta's shared
+// conventions in place of the tooling layer's copy, and compares that copy
+// with .meta's. A missing .meta ends the run before any project.
 async function readSource(
   places: SyncPlaces,
-  manifest: Manifest,
+  layers: Layers,
   effects: SyncEffects,
 ): Promise<SourceRead> {
-  const templateFolder = join(places.repositoryFolder, TEMPLATE_FOLDER);
-  const coverage = manifestCoverage(await effects.listFiles(templateFolder), manifest);
-  if (coverage.length > 0) {
-    return { kind: 'problems', problems: coverage };
-  }
-  if (!manifest.folders.includes(SHARED_CONVENTIONS)) {
+  const tooling = layers.get(TOOLING_LAYER);
+  if (tooling?.manifest.owned.folders.includes(SHARED_CONVENTIONS) !== true) {
     return {
       kind: 'problems',
-      problems: [`${TEMPLATE_FOLDER}/sync.json does not list the folder ${SHARED_CONVENTIONS}`],
+      problems: [
+        `${LAYERS_FOLDER}/${TOOLING_LAYER}/sync.json does not own the folder ${SHARED_CONVENTIONS}`,
+      ],
     };
-  }
-  const planned = await readProjectFiles(templateFolder, manifest, sourceName, effects);
-  if (planned.kind === 'problems') {
-    return { kind: 'problems', problems: planned.problems };
   }
   const meta = join(places.ownerFolder, metaSharedConventions);
   const shared = await readSharedConventions(meta, effects);
@@ -535,32 +533,19 @@ async function readSource(
       ],
     };
   }
-  const starting = new Set(manifest.starting);
-  const owned = new Map<string, TemplateFile>();
-  const templateCopy = new Map<string, TemplateFile>();
-  for (const { path, bytes, mode } of planned.files) {
-    if (path.startsWith(`${SHARED_CONVENTIONS}/`)) {
-      templateCopy.set(join(TEMPLATE_FOLDER, path), { bytes, mode });
-    } else if (!starting.has(path)) {
-      owned.set(path, { bytes, mode });
-    }
-  }
-  const metaCopy = new Map<string, TemplateFile>();
-  for (const [path, file] of shared) {
-    owned.set(join(SHARED_CONVENTIONS, path), file);
-    metaCopy.set(join(TEMPLATE_FOLDER, SHARED_CONVENTIONS, path), file);
-  }
-  const templatePackage = planned.files.find(({ path }) => path === manifest.package.path);
-  if (templatePackage === undefined) {
-    return { kind: 'problems', problems: [`${manifest.package.path} is missing`] };
-  }
+  const layerFolder = join(LAYERS_FOLDER, TOOLING_LAYER, SHARED_CONVENTIONS);
+  const templateCopy = new Map(
+    [...tooling.files]
+      .filter(([path]) => path.startsWith(`${SHARED_CONVENTIONS}/`))
+      .map(([path, file]) => [join(LAYERS_FOLDER, TOOLING_LAYER, path), file] as const),
+  );
+  const metaCopy = new Map(
+    [...shared].map(([path, file]) => [join(layerFolder, path), file] as const),
+  );
   return {
     kind: 'source',
     source: {
-      manifest,
-      owned,
-      templatePackage: new TextDecoder().decode(templatePackage.bytes),
-      packageMode: templatePackage.mode,
+      layers: withFolderFiles(layers, TOOLING_LAYER, SHARED_CONVENTIONS, shared),
       templateShared: planFileCopies(metaCopy, templateCopy),
     },
   };
@@ -583,22 +568,6 @@ async function readSharedConventions(
   return files.size === 0 ? undefined : files;
 }
 
-// Where a project's files are read from: a checkout, or a branch's commit.
-interface FileSource {
-  // The paths of the files below a folder of the project, relative to it.
-  readonly listFiles: (folder: string) => Promise<readonly string[]>;
-  // A file of the project, or undefined when it is missing.
-  readonly readFile: (path: string) => Promise<TemplateFile | undefined>;
-}
-
-// The files of the checkout or worktree in folder.
-function checkoutFiles(folder: string, effects: SyncEffects): FileSource {
-  return {
-    listFiles: (path) => effects.listFiles(join(folder, path)),
-    readFile: (path) => effects.readTemplateFile(join(folder, path)),
-  };
-}
-
 export const FILE_SOURCE_READ_KINDS = ['files', 'problem'] as const;
 export type FileSourceReadKind = (typeof FILE_SOURCE_READ_KINDS)[number];
 
@@ -619,7 +588,8 @@ interface FileSourceReadProblem extends FileSourceReadBase {
 type FileSourceRead = FileSourceReadFiles | FileSourceReadProblem;
 
 // The files committed on a branch, given by its full name, of the Git
-// repository in folder: `git ls-tree` lists them, and `git show` reads them.
+// repository in folder: `git ls-tree` lists them, and `git cat-file` reads
+// them.
 async function branchFiles(
   folder: string,
   ref: string,
@@ -654,37 +624,18 @@ async function branchFiles(
   };
 }
 
-// The text of a project's file, or undefined when it is missing.
-async function readProjectText(files: FileSource, path: string): Promise<string | undefined> {
-  const file = await files.readFile(path);
-  return file === undefined ? undefined : new TextDecoder().decode(file.bytes);
-}
-
-// The project's files among the owned files and below the owned folders.
-async function readProjectOwned(
-  files: FileSource,
-  manifest: Manifest,
-): Promise<ReadonlyMap<string, TemplateFile>> {
-  const paths = [...manifest.files];
-  for (const owned of manifest.folders) {
-    paths.push(...(await files.listFiles(owned)).map((file) => join(owned, file)));
-  }
-  const found = new Map<string, TemplateFile>();
-  for (const path of paths) {
-    const file = await files.readFile(path);
-    if (file !== undefined) {
-      found.set(path, file);
-    }
-  }
-  return found;
-}
-
 // What a project's sync must do, as planned in the folder it is synced in.
 interface ProjectPlan {
   readonly plan: OwnedPlan;
-  // Every change, the marker's included, for the report and the commit.
+  // Every change, the markers' included, for the report and the commit.
   readonly changes: readonly OwnedChange[];
-  readonly writesMarker: boolean;
+  // The marker that the sync writes, and what it changes in the marker files.
+  readonly marker: MarkerUpdate & { readonly layers: readonly string[] };
+  // Whether the project has the tooling layer, so a bin/dev verify to run.
+  readonly tooling: boolean;
+  // The lines that report the layers that the project's layers require and
+  // it lacks.
+  readonly notes: readonly string[];
 }
 
 export const PROJECT_PLAN_READ_KINDS = ['plan', 'problem'] as const;
@@ -706,52 +657,73 @@ interface ProjectPlanReadProblem extends ProjectPlanReadBase {
 
 type ProjectPlanRead = ProjectPlanReadPlan | ProjectPlanReadProblem;
 
-// Reads the project's files and plans its sync to commit, or for a check,
-// with commit undefined, finds its differences.
+// Reads the project's marker and files and plans its sync to commit, or for a
+// check, with commit undefined, finds its differences. The project is synced
+// to the layers that its marker lists; a project with the old marker or none
+// has the tooling layer.
 async function planProject(
   files: FileSource,
   source: Source,
   commit: string | undefined,
 ): Promise<ProjectPlanRead> {
-  const { manifest } = source;
-  const planned = planOwnedCopies({
-    manifest,
-    owned: source.owned,
-    templatePackage: source.templatePackage,
-    projectFiles: await readProjectOwned(files, manifest),
-    projectPackage: await readProjectText(files, manifest.package.path),
-    packageMode: source.packageMode,
-  });
+  const state = markerState(
+    await readProjectText(files, MARKER_PATH),
+    await readProjectText(files, OLD_MARKER_PATH),
+  );
+  const layers = markerLayers(state);
+  if (layers === undefined) {
+    return {
+      kind: 'problem',
+      message: `Its ${MARKER_PATH} is not valid: it needs a commit and a list of layers.`,
+    };
+  }
+  const unknown = unknownLayers(source.layers, layers);
+  if (unknown.length > 0) {
+    return {
+      kind: 'problem',
+      message: `Its ${MARKER_PATH} lists layers that the template lacks: ${unknown.join(', ')}.`,
+    };
+  }
+  const set = combineLayers(source.layers, layers);
+  const planned = planOwnedCopies(set, await readSetFiles(files, set, []));
   if (planned.kind === 'problems') {
     return { kind: 'problem', message: planned.problems.join(' ') };
   }
-  const marker = markerProblem(await readProjectText(files, MARKER_PATH), commit);
+  const update = markerUpdate(state, commit);
   return {
     kind: 'plan',
     plan: {
       plan: planned.plan,
-      changes: [...planned.plan.changes, ...markerChanges(marker, commit)],
-      writesMarker: marker !== undefined,
+      changes: [...planned.plan.changes, ...markerChanges(update, commit)],
+      marker: { ...update, layers },
+      tooling: layers.includes(TOOLING_LAYER),
+      notes: requirementLines(missingRequirements(source.layers, layers)),
     },
   };
 }
 
 // The paths that a sync of the project writes, removes and stages, relative
-// to the project: the plan's, the marker and the lockfile when the package
-// changes.
-function touchedPaths(planned: ProjectPlan, manifest: Manifest): string[] {
-  const { plan } = planned;
+// to the project: the plan's, the marker files and the tooling's lockfile
+// when its package.json changes.
+function touchedPaths(planned: ProjectPlan): string[] {
+  const { plan, marker } = planned;
   return [
     ...plan.writes.map(({ path }) => path),
     ...plan.removals,
-    ...(planned.writesMarker ? [MARKER_PATH] : []),
-    ...(plan.packageChanged ? [lockfilePath(manifest)] : []),
+    ...(marker.write === 'none' ? [] : [MARKER_PATH]),
+    ...(marker.removeOld ? [OLD_MARKER_PATH] : []),
+    ...(packageChanged(planned) ? [lockfilePath()] : []),
   ];
 }
 
-// The lockfile next to the package.json, which bun install updates.
-function lockfilePath(manifest: Manifest): string {
-  return join(dirname(manifest.package.path), 'bun.lock');
+// Whether the sync changes the tooling's package.json, so its lockfile.
+function packageChanged(planned: ProjectPlan): boolean {
+  return planned.tooling && planned.plan.changedJson.includes(TOOLING_PACKAGE);
+}
+
+// The lockfile next to the tooling's package.json, which bun install updates.
+function lockfilePath(): string {
+  return join(dirname(TOOLING_PACKAGE), 'bun.lock');
 }
 
 // Syncs one project to commit, or with check, reports its differences.
@@ -774,8 +746,8 @@ function syncProject(
 }
 
 // Reports the differences of this repository in the checkout that runs, as
-// verify needs, with the template's copy of the shared conventions when it
-// differs from .meta's.
+// verify needs, with the tooling layer's copy of the shared conventions when
+// it differs from .meta's.
 async function checkSelf(
   project: Project,
   source: Source,
@@ -785,7 +757,12 @@ async function checkSelf(
   if (read.kind === 'problem') {
     return { kind: 'failed', reason: read.message };
   }
-  return reportCheck(project, [...source.templateShared.changes, ...read.plan.changes], effects);
+  return reportCheck(
+    project,
+    [...source.templateShared.changes, ...read.plan.changes],
+    read.plan.notes,
+    effects,
+  );
 }
 
 // Reports the differences of another project as a sync would find them: on
@@ -808,15 +785,16 @@ async function checkOther(
   if (read.kind === 'problem') {
     return { kind: 'failed', reason: read.message };
   }
-  return reportCheck(project, read.plan.changes, effects);
+  return reportCheck(project, read.plan.changes, read.plan.notes, effects);
 }
 
 function reportCheck(
   project: Project,
   changes: readonly OwnedChange[],
+  notes: readonly string[],
   effects: SyncEffects,
 ): ProjectResult {
-  projectReportLines(project.name, changes, true).forEach(effects.out);
+  projectReportLines(project.name, changes, notes, true).forEach(effects.out);
   return changes.length === 0 ? { kind: 'same' } : { kind: 'changed' };
 }
 
@@ -849,20 +827,19 @@ async function syncSelf(
   }
   const planned = read.plan;
   if (planned.changes.length === 0) {
-    projectReportLines(project.name, [], false).forEach(effects.out);
+    projectReportLines(project.name, [], planned.notes, false).forEach(effects.out);
     return { kind: 'same' };
   }
   const branch = await selfBranchProblem(project.folder, effects);
   if (branch !== undefined) {
     return { kind: 'failed', reason: branch };
   }
-  const touched = touchedPaths(planned, source.manifest);
-  const dirty = await selfDirtyProblem(project.folder, touched, effects);
+  const dirty = await selfDirtyProblem(project.folder, touchedPaths(planned), effects);
   if (dirty !== undefined) {
     return { kind: 'failed', reason: dirty };
   }
-  effects.out(`== ${project.name}`);
-  const failure = await applySync(project.folder, planned, commit, source, places, effects);
+  [`== ${project.name}`, ...planned.notes].forEach(effects.out);
+  const failure = await applySync(project.folder, planned, commit, places, effects);
   if (failure !== undefined) {
     return { kind: 'failed', reason: `${failure}. The synced files stay uncommitted.` };
   }
@@ -905,7 +882,7 @@ async function syncOther(
     }
     const planned = read.plan;
     if (planned.changes.length === 0) {
-      projectReportLines(project.name, [], false).forEach(effects.out);
+      projectReportLines(project.name, [], planned.notes, false).forEach(effects.out);
       const left = await removeWorktree(project, worktree, temporary, effects);
       return left === undefined ? { kind: 'same' } : { kind: 'failed', reason: left };
     }
@@ -921,8 +898,8 @@ async function syncOther(
       );
     }
     branchMade = true;
-    effects.out(`== ${project.name}`);
-    const failure = await applySync(worktree, planned, commit, source, places, effects);
+    [`== ${project.name}`, ...planned.notes].forEach(effects.out);
+    const failure = await applySync(worktree, planned, commit, places, effects);
     if (failure !== undefined) {
       return {
         kind: 'failed',
@@ -978,29 +955,54 @@ async function removeWorktree(
   }
 }
 
-// Writes the planned changes in folder, brings the lockfile in line when the
-// package changed, runs the project's verify, and commits the paths written.
-// Returns what went wrong, or undefined.
+// Writes the planned changes in folder, and with the tooling layer, brings the
+// lockfile in line when the package changed and runs the project's verify,
+// then commits the paths written. Returns what went wrong, or undefined.
 async function applySync(
   folder: string,
   planned: ProjectPlan,
   commit: string,
-  source: Source,
   places: SyncPlaces,
   effects: SyncEffects,
 ): Promise<string | undefined> {
-  const { manifest } = source;
   await writeFiles(folder, planned.plan, effects);
-  if (planned.writesMarker) {
-    await effects.writeText(join(folder, MARKER_PATH), markerText(commit));
+  const marker: Marker = { commit, layers: planned.marker.layers };
+  if (planned.marker.write !== 'none') {
+    await effects.writeText(join(folder, MARKER_PATH), markerText(marker));
+  }
+  if (planned.marker.removeOld) {
+    await effects.removeFile(join(folder, OLD_MARKER_PATH));
   }
   changeLines(planned.changes, false).forEach(effects.out);
-  const toolsFolder = join(folder, dirname(manifest.package.path));
+  if (planned.tooling) {
+    const failure = await checkTooling(folder, packageChanged(planned), places, effects);
+    if (failure !== undefined) {
+      return failure;
+    }
+  }
+  return commitPaths(
+    folder,
+    touchedPaths(planned),
+    commitMessage(commit, planned.changes),
+    effects,
+  );
+}
+
+// Links the libraries of the synced tools, runs bun install when the package
+// changed, and runs the project's bin/dev verify. Returns what went wrong, or
+// undefined.
+async function checkTooling(
+  folder: string,
+  installs: boolean,
+  places: SyncPlaces,
+  effects: SyncEffects,
+): Promise<string | undefined> {
+  const toolsFolder = join(folder, dirname(TOOLING_PACKAGE));
   // The worktree lacks the links to the libraries (Git ignores them), which
   // bun resolves before it installs. The synced package.json decides which.
-  const packageText = await effects.readText(join(toolsFolder, 'package.json'));
+  const packageText = await effects.readText(join(folder, TOOLING_PACKAGE));
   if (packageText === undefined) {
-    return `${join(toolsFolder, 'package.json')} is missing`;
+    return `${join(folder, TOOLING_PACKAGE)} is missing`;
   }
   const linked = await linkManifestLibraries(
     toolsFolder,
@@ -1011,7 +1013,7 @@ async function applySync(
   if (linked.kind === 'problem') {
     return `could not link the libraries: ${linked.problem}`;
   }
-  if (planned.plan.packageChanged) {
+  if (installs) {
     const install = await effects.runStep({
       name: 'bun install',
       cwd: toolsFolder,
@@ -1026,20 +1028,12 @@ async function applySync(
     cwd: folder,
     argv: [join(folder, 'bin/dev'), 'verify'],
   });
-  if (verify.problem !== undefined) {
-    return `verify failed: ${verify.problem}`;
-  }
-  return commitPaths(
-    folder,
-    touchedPaths(planned, manifest),
-    commitMessage(commit, planned.changes),
-    effects,
-  );
+  return verify.problem === undefined ? undefined : `verify failed: ${verify.problem}`;
 }
 
-// Makes the template's copy of the shared conventions equal to .meta's, and
-// commits it on this repository's current branch. Returns the newest commit
-// of the template then, which the markers record.
+// Makes the tooling layer's copy of the shared conventions equal to .meta's,
+// and commits it on this repository's current branch. Returns the newest
+// commit of the layers then, which the markers record.
 async function refreshTemplateShared(
   places: SyncPlaces,
   plan: FilesPlan,
@@ -1049,7 +1043,7 @@ async function refreshTemplateShared(
   if (branch !== undefined) {
     return { kind: 'problem', message: branch };
   }
-  effects.out(`== ${TEMPLATE_FOLDER}/${SHARED_CONVENTIONS}/, from .meta`);
+  effects.out(`== ${LAYERS_FOLDER}/${TOOLING_LAYER}/${SHARED_CONVENTIONS}/, from .meta`);
   await writeFiles(places.repositoryFolder, plan, effects);
   changeLines(plan.changes, false).forEach(effects.out);
   const committed = await commitPaths(
@@ -1061,7 +1055,7 @@ async function refreshTemplateShared(
   if (committed !== undefined) {
     return {
       kind: 'problem',
-      message: `${committed}. The refreshed files stay uncommitted under ${TEMPLATE_FOLDER}/.`,
+      message: `${committed}. The refreshed files stay uncommitted under ${LAYERS_FOLDER}/.`,
     };
   }
   effects.out('  committed on the current branch');

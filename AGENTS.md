@@ -1,38 +1,51 @@
 # project-template
 
-The template for a project's development tooling: `bin/dev`, one command for
-the project's tasks, and `tools/`, the Bun package that implements it with
+The template for projects, in layers. The `base` layer holds what every
+project has, such as its README and backlog. The `tooling` layer holds a
+project's development tooling: `bin/dev`, one command for the project's
+tasks, and `tools/`, the Bun package that implements it with
 `@mrzli-jslib/cli`. Any project can use it. The `@mrzli-jslib/*` libraries
 do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
 
 ## Layout
 
-- `template/` holds every file a project gets, at the path it has in the
-  project, such as `template/bin/dev` and `template/tools/src/dev.ts`.
-- `template/sync.json` lists them:
-  - `files` and `folders` are owned. The template keeps owning them, and a
-    sync overwrites them in each project.
-  - `package` names the owned fields and object entries of
-    `tools/package.json`.
+- `layers/` holds the layers. A folder with a `sync.json` is a layer, named
+  by its path below `layers/`, such as `tooling`; a folder without one only
+  groups layers. A layer's files sit in its folder at the paths they have in
+  a project, such as `layers/tooling/bin/dev`.
+- A layer's `sync.json` lists them:
+  - `description` is the layer's purpose, on one line, and `requires` lists
+    the layers a project with it must have too.
+  - `owned` `files` and `folders` are owned. The template keeps owning them,
+    and a sync overwrites them in each project.
   - `starting` files are copied once, then the project owns them. Their
-    `{{name}}` placeholder is the project's repository name.
+    placeholders are `{{name}}`, the project's repository name, `{{owner}}`
+    and `{{description}}`. Fill marks such as
+    `<!-- fill: the project's purpose -->` stay for the `create-project`
+    skill to fill.
+  - `merged` files take the layer's parts, which a sync keeps current: in a
+    `json` file, the owned fields and object entries, as in
+    `tools/package.json`; in a `text` file, the layer's lines in a block
+    between `<comment> project-template begin` and
+    `<comment> project-template end` lines, such as `.gitignore`'s. Several
+    layers may merge into one file, in `requires` order.
+- Two layers may not own or start the same path, and the check refuses it.
 - `bin/dev` and `tools/` are this repository's own tooling, itself a project
-  of the template. Its owned files are copies of `template/`'s, and
-  `tools/project-tooling.json` is its marker. Read `tools/AGENTS.md` before
-  changing them.
+  of the template with the `tooling` layer. Its owned files are copies of
+  `layers/tooling/`'s, and `.project-template.json` is its marker. Read
+  `tools/AGENTS.md` before changing them.
 
 ## Rules
 
-- Change an owned file in `template/` first, commit it, then copy it to this
+- Change an owned file in its layer first, commit it, then copy it to this
   repository's own `bin/dev` or `tools/` with `bin/dev sync` (or copy it by
   hand and check with `bin/dev sync --check`). Never change only the copy.
-- A file added to `template/` goes into `template/sync.json` in the same
-  change.
-- `template/tools/docs/conventions/shared/` is a copy of `.meta`'s
+- A file added to a layer goes into its `sync.json` in the same change.
+- `layers/tooling/tools/docs/conventions/shared/` is a copy of `.meta`'s
   `templates/base/docs/conventions/shared/`. Edit it there, then
   `bin/dev sync .` refreshes the copy.
 - A marker records the newest commit of this repository that changed
-  `template/`, which may sit on a branch other than the main one. Bring a
+  `layers/`, which may sit on a branch other than the main one. Bring a
   branch whose commits were synced into other projects into the main branch
   by fast-forwarding, so that those commits keep their hashes. If it must be
   rebased, run `bin/dev sync` on those projects again afterward.
@@ -42,7 +55,7 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
 ## Checks
 
 - `bin/dev verify` for every change. It also runs `sync --check` on this
-  repository, which checks that the owned copies equal the template and
-  that the template's shared conventions equal `.meta`'s, and runs the
-  template's own verify in a new project copied from it under
-  `.scratch/temp/template-check/`.
+  repository, which checks that every layer is sound, that the owned copies
+  equal the tooling layer's, and that its shared conventions equal `.meta`'s,
+  and runs the template's own verify in a new project copied from the `base`
+  and `tooling` layers under `.scratch/temp/template-check/`.

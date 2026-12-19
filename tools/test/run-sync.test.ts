@@ -2,9 +2,9 @@ import { describe, expect, it } from 'bun:test';
 
 import type { ProgramEnd, Step } from '../src/bootstrap';
 import type { PathKind } from '../src/effects';
+import { markerText } from '../src/marker';
 import { runSync, type SyncEffects, type SyncPlaces } from '../src/run-sync';
 import type { SyncArgs } from '../src/sync';
-import { markerText } from '../src/template-commit';
 
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
 const OLD = 'fedcba9876543210fedcba9876543210fedcba98';
@@ -17,11 +17,20 @@ const places: SyncPlaces = {
 };
 
 const manifest = JSON.stringify({
-  files: ['bin/dev'],
-  folders: ['tools/docs/conventions/shared', 'tools/src/bootstrap'],
-  package: { path: 'tools/package.json', fields: ['type'], objects: ['devDependencies'] },
+  description: 'The tooling.',
+  requires: [],
+  owned: { files: ['bin/dev'], folders: ['tools/docs/conventions/shared', 'tools/src/bootstrap'] },
   starting: ['tools/package.json', 'tools/src/run-dev.ts'],
+  merged: {
+    json: [{ path: 'tools/package.json', fields: ['type'], objects: ['devDependencies'] }],
+    text: [],
+  },
 });
+
+// The marker of a project with the tooling layer at a commit.
+function markerAt(commit: string): string {
+  return markerText({ commit, layers: ['tooling'] });
+}
 const templatePackage =
   '{ "name": "{{name}}-tooling", "type": "module", "devDependencies": { "oxlint": "2.0.0" } }';
 const ownPackage = JSON.stringify({
@@ -33,12 +42,12 @@ const ownPackage = JSON.stringify({
 
 // The files of the template and of .meta, which every run reads.
 const SOURCE_FILES: Readonly<Record<string, string>> = {
-  '/repo/template/sync.json': manifest,
-  '/repo/template/bin/dev': 'dev',
-  '/repo/template/tools/package.json': templatePackage,
-  '/repo/template/tools/src/run-dev.ts': 'run',
-  '/repo/template/tools/src/bootstrap/index.ts': 'index',
-  '/repo/template/tools/docs/conventions/shared/code-style.md': 'style',
+  '/repo/layers/tooling/sync.json': manifest,
+  '/repo/layers/tooling/bin/dev': 'dev',
+  '/repo/layers/tooling/tools/package.json': templatePackage,
+  '/repo/layers/tooling/tools/src/run-dev.ts': 'run',
+  '/repo/layers/tooling/tools/src/bootstrap/index.ts': 'index',
+  '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'style',
   '/owner/.meta/templates/base/docs/conventions/shared/code-style.md': 'style',
 };
 
@@ -49,7 +58,7 @@ const SYNCED: Readonly<Record<string, string>> = {
   '/p/proj/tools/src/run-dev.ts': 'own program',
   '/p/proj/tools/src/bootstrap/index.ts': 'index',
   '/p/proj/tools/docs/conventions/shared/code-style.md': 'style',
-  '/p/proj/tools/project-tooling.json': markerText(OLD),
+  '/p/proj/.project-template.json': markerAt(OLD),
 };
 
 interface World {
@@ -78,7 +87,7 @@ function worldOf(world: World = {}) {
   const stdout: Record<string, string> = {
     'git rev-parse': '/repo/.git\n',
     'arc projects local': '/p/proj\n/p/plain\n/repo\n',
-    'git log of the template': `${COMMIT}\n`,
+    'git log of the layers': `${COMMIT}\n`,
     'git branch --show-current': 'template\n',
     'git for-each-ref': 'refs/heads/main\n',
     ...world.stdout,
@@ -256,15 +265,15 @@ describe('run-sync', () => {
       expect(world.steps).toEqual([
         '/repo: git rev-parse --path-format=absolute --git-common-dir',
         '/work: arc projects local',
-        '/repo: git log -1 --format=%H -- template/',
-        '/p/proj: git for-each-ref --format=%(refname) refs/heads/main refs/heads/master refs/heads/sync-project-tooling-0123456',
+        '/repo: git log -1 --format=%H -- layers/',
+        '/p/proj: git for-each-ref --format=%(refname) refs/heads/main refs/heads/master refs/heads/sync-project-template-0123456',
         '/p/proj: git ls-tree -r -z --full-tree refs/heads/main',
+        '/p/proj: git show refs/heads/main:.project-template.json',
         '/p/proj: git show refs/heads/main:bin/dev',
         '/p/proj: git show refs/heads/main:tools/docs/conventions/shared/code-style.md',
+        '/p/proj: git show refs/heads/main:tools/package.json',
         '/p/proj: git show refs/heads/main:tools/src/bootstrap/extra.ts',
         '/p/proj: git show refs/heads/main:tools/src/bootstrap/index.ts',
-        '/p/proj: git show refs/heads/main:tools/package.json',
-        '/p/proj: git show refs/heads/main:tools/project-tooling.json',
       ]);
     });
 
@@ -282,7 +291,7 @@ describe('run-sync', () => {
     it('fails a check of a project that a sync would refuse', async () => {
       for (const refs of [
         'refs/heads/main\nrefs/heads/master\n',
-        'refs/heads/main\nrefs/heads/sync-project-tooling-0123456\n',
+        'refs/heads/main\nrefs/heads/sync-project-template-0123456\n',
       ]) {
         const world = worldOf({ stdout: { 'git for-each-ref': refs } });
         expect(await runSync(places, check, world.effects)).toBe(1);
@@ -291,7 +300,7 @@ describe('run-sync', () => {
     });
 
     it('reports a missing marker as a difference', async () => {
-      const { ['/p/proj/tools/project-tooling.json']: _marker, ...without } = SYNCED;
+      const { ['/p/proj/.project-template.json']: _marker, ...without } = SYNCED;
       const world = worldOf({
         files: { ...SOURCE_FILES, ...without },
         stdout: { 'arc projects local': '/p/proj\n' },
@@ -299,7 +308,7 @@ describe('run-sync', () => {
       });
       // arc lists only folders with a marker, so give the folder as a path.
       expect(await runSync(places, { ...check, paths: ['/p/proj'] }, world.effects)).toBe(1);
-      expect(world.shown).toContain('out:   missing tools/project-tooling.json');
+      expect(world.shown).toContain('out:   missing .project-template.json');
     });
 
     it('checks the template with the shared conventions from .meta', async () => {
@@ -319,22 +328,22 @@ describe('run-sync', () => {
         files: {
           ...SOURCE_FILES,
           ...SELF,
-          '/repo/template/tools/docs/conventions/shared/code-style.md': 'old style',
-          '/repo/template/tools/docs/conventions/shared/gone.md': 'gone',
+          '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'old style',
+          '/repo/layers/tooling/tools/docs/conventions/shared/gone.md': 'gone',
         },
         kinds: { '/repo': 'folder', '/repo/.git': 'folder' },
       });
       expect(await runSync(places, { ...check, paths: ['/repo'] }, world.effects)).toBe(1);
       expect(world.shown).toEqual([
         'out: == repo',
-        'out:   differs template/tools/docs/conventions/shared/code-style.md',
-        'out:   extra template/tools/docs/conventions/shared/gone.md',
+        'out:   differs layers/tooling/tools/docs/conventions/shared/code-style.md',
+        'out:   extra layers/tooling/tools/docs/conventions/shared/gone.md',
         'out: 1 of 1 project differs from the template.',
       ]);
     });
 
     it('does not require the template to be committed', async () => {
-      const world = worldOf({ stdout: { 'git status of the template': '?? template/x\n' } });
+      const world = worldOf({ stdout: { 'git status of the layers': '?? layers/x\n' } });
       expect(await runSync(places, check, world.effects)).toBe(0);
     });
   });
@@ -350,29 +359,29 @@ describe('run-sync', () => {
       expect(synced['/tools/src/bootstrap/extra.ts']).toBeUndefined();
       expect(synced['/tools/docs/conventions/shared/code-style.md']).toBe('style');
       expect(synced['/tools/src/run-dev.ts']).toBe('own program');
-      expect(synced['/tools/project-tooling.json']).toBe(markerText(COMMIT));
+      expect(synced['/.project-template.json']).toBe(markerAt(COMMIT));
       expect(JSON.parse(synced['/tools/package.json'] ?? '').devDependencies).toEqual({
         oxlint: '2.0.0',
         own: '1.0.0',
       });
       const touched =
-        'bin/dev tools/docs/conventions/shared/code-style.md tools/package.json tools/src/bootstrap/extra.ts tools/project-tooling.json tools/bun.lock';
+        'bin/dev tools/docs/conventions/shared/code-style.md tools/package.json tools/src/bootstrap/extra.ts .project-template.json tools/bun.lock';
       expect(
         world.steps.filter((step) => !step.startsWith('/repo') && !step.startsWith('/work')),
       ).toEqual([
-        '/p/proj: git for-each-ref --format=%(refname) refs/heads/main refs/heads/master refs/heads/sync-project-tooling-0123456',
+        '/p/proj: git for-each-ref --format=%(refname) refs/heads/main refs/heads/master refs/heads/sync-project-template-0123456',
         `/p/proj: git worktree add --quiet --detach ${WORKTREE} refs/heads/main`,
-        `${WORKTREE}: git switch --quiet -c sync-project-tooling-0123456`,
+        `${WORKTREE}: git switch --quiet -c sync-project-template-0123456`,
         `link ${WORKTREE}/tools/.links/mrzli-jslib/cli -> /owner/cli`,
         `${WORKTREE}/tools: /runtime/bun install`,
         `${WORKTREE}: ${WORKTREE}/bin/dev verify`,
         `${WORKTREE}: git add --all -- ${touched}`,
-        `${WORKTREE}: git commit --quiet -m Sync the tooling with project-tooling at 0123456\n\nupdated bin/dev\nupdated tools/docs/conventions/shared/code-style.md\nupdated tools/package.json (devDependencies.oxlint)\nremoved tools/src/bootstrap/extra.ts\nupdated tools/project-tooling.json (records 0123456) -- ${touched}`,
+        `${WORKTREE}: git commit --quiet -m Sync with project-template at 0123456\n\nupdated bin/dev\nupdated tools/docs/conventions/shared/code-style.md\nupdated tools/package.json (devDependencies.oxlint)\nremoved tools/src/bootstrap/extra.ts\nupdated .project-template.json (records 0123456) -- ${touched}`,
         `/p/proj: git worktree remove --force ${WORKTREE}`,
         'remove /tmp/sync-proj-1',
       ]);
       expect(world.shown.slice(-2)).toEqual([
-        'out:   committed on the new branch sync-project-tooling-0123456',
+        'out:   committed on the new branch sync-project-template-0123456',
         'out: Synced 1 of 1 project with the template.',
       ]);
     });
@@ -392,7 +401,7 @@ describe('run-sync', () => {
         files: {
           ...SOURCE_FILES,
           ...SYNCED,
-          '/p/proj/tools/project-tooling.json': markerText(COMMIT),
+          '/p/proj/.project-template.json': markerAt(COMMIT),
         },
       });
       expect(await runSync(places, sync, world.effects)).toBe(0);
@@ -412,12 +421,12 @@ describe('run-sync', () => {
       const world = worldOf({
         files: DRIFTED,
         stdout: {
-          'git for-each-ref': 'refs/heads/main\nrefs/heads/sync-project-tooling-0123456\n',
+          'git for-each-ref': 'refs/heads/main\nrefs/heads/sync-project-template-0123456\n',
         },
       });
       expect(await runSync(places, sync, world.effects)).toBe(1);
       expect(world.shown.join('\n')).toContain(
-        'proj: The branch sync-project-tooling-0123456 exists already.',
+        'proj: The branch sync-project-template-0123456 exists already.',
       );
       expect(world.steps.join('\n')).not.toContain('git worktree');
     });
@@ -458,7 +467,7 @@ describe('run-sync', () => {
       };
       expect(await runSync(places, sync, effects)).toBe(1);
       expect(world.shown).toContain(
-        `err:   proj: Committed on the new branch sync-project-tooling-0123456, but could not remove the worktree ${WORKTREE}: busy`,
+        `err:   proj: Committed on the new branch sync-project-template-0123456, but could not remove the worktree ${WORKTREE}: busy`,
       );
     });
 
@@ -482,7 +491,7 @@ describe('run-sync', () => {
         expect(world.files.get('/p/proj/bin/dev')).toBe('changed');
         expect(world.steps.join('\n')).not.toContain('git worktree remove');
         expect(world.shown).toContain(
-          `err:   proj: ${message}. The synced files stay uncommitted in the worktree ${WORKTREE}, on the branch sync-project-tooling-0123456. Clearing the temporary folder loses its files; git worktree prune in /p/proj then removes the stale worktree entry.`,
+          `err:   proj: ${message}. The synced files stay uncommitted in the worktree ${WORKTREE}, on the branch sync-project-template-0123456. Clearing the temporary folder loses its files; git worktree prune in /p/proj then removes the stale worktree entry.`,
         );
       });
     }
@@ -495,7 +504,7 @@ describe('run-sync', () => {
       expect(world.steps.join('\n')).not.toContain('install');
       expect(world.steps.join('\n')).not.toContain('bin/dev verify');
       expect(world.shown).toContain(
-        `err:   proj: could not link the libraries: the library cli is missing in /owner. The synced files stay uncommitted in the worktree ${WORKTREE}, on the branch sync-project-tooling-0123456. Clearing the temporary folder loses its files; git worktree prune in /p/proj then removes the stale worktree entry.`,
+        `err:   proj: could not link the libraries: the library cli is missing in /owner. The synced files stay uncommitted in the worktree ${WORKTREE}, on the branch sync-project-template-0123456. Clearing the temporary folder loses its files; git worktree prune in /p/proj then removes the stale worktree entry.`,
       );
     });
 
@@ -511,7 +520,7 @@ describe('run-sync', () => {
           ...DRIFTED,
           '/p/other/bin/dev': 'changed',
           '/p/other/tools/package.json': ownPackage,
-          '/p/other/tools/project-tooling.json': markerText(OLD),
+          '/p/other/.project-template.json': markerAt(OLD),
         },
         stdout: { 'arc projects local': '/p/proj\n/p/other\n' },
         throwing: `${WORKTREE}/tools/package.json`,
@@ -520,7 +529,7 @@ describe('run-sync', () => {
       expect(world.files.get(`${WORKTREE}/bin/dev`)).toBe('dev');
       expect(world.steps).not.toContain(`/p/proj: git worktree remove --force ${WORKTREE}`);
       expect(world.shown).toContain(
-        `err:   proj: could not write ${WORKTREE}/tools/package.json. The worktree ${WORKTREE} stays as it is, on the branch sync-project-tooling-0123456. Clearing the temporary folder loses its files; git worktree prune in /p/proj then removes the stale worktree entry.`,
+        `err:   proj: could not write ${WORKTREE}/tools/package.json. The worktree ${WORKTREE} stays as it is, on the branch sync-project-template-0123456. Clearing the temporary folder loses its files; git worktree prune in /p/proj then removes the stale worktree entry.`,
       );
       expect(world.steps).toContain(
         '/p/other: git worktree remove --force /tmp/sync-other-1/other',
@@ -543,10 +552,10 @@ describe('run-sync', () => {
     it('refuses when the template has uncommitted or ignored files', async () => {
       const world = worldOf({
         files: DRIFTED,
-        stdout: { 'git status of the template': '!! template/x\n' },
+        stdout: { 'git status of the layers': '!! layers/x\n' },
       });
       expect(await runSync(places, sync, world.effects)).toBe(1);
-      expect(world.shown.join('\n')).toContain('uncommitted or ignored files under template/');
+      expect(world.shown.join('\n')).toContain('uncommitted or ignored files under layers/');
       expect(world.steps.join('\n')).not.toContain('git worktree');
     });
 
@@ -554,12 +563,12 @@ describe('run-sync', () => {
       const world = worldOf({
         files: {
           ...DRIFTED,
-          '/repo/template/tools/docs/conventions/shared/code-style.md': 'old style',
+          '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'old style',
         },
       });
       expect(await runSync(places, sync, world.effects)).toBe(1);
       expect(world.shown.join('\n')).toContain(
-        "The template's tools/docs/conventions/shared/ differs from .meta's",
+        "The tooling layer's tools/docs/conventions/shared/ differs from .meta's",
       );
       expect(world.steps.join('\n')).not.toContain('git worktree');
     });
@@ -567,16 +576,16 @@ describe('run-sync', () => {
     it('records the commit in a marker that is only behind, with no other change', async () => {
       const world = worldOf();
       expect(await runSync(places, sync, world.effects)).toBe(0);
-      expect(world.files.get(`${WORKTREE}/tools/project-tooling.json`)).toBe(markerText(COMMIT));
+      expect(world.files.get(`${WORKTREE}/.project-template.json`)).toBe(markerAt(COMMIT));
       expect(world.steps.join('\n')).not.toContain('bun install');
     });
 
     it('writes a first marker in a project given by path, though arc does not list it', async () => {
-      const { ['/p/proj/tools/project-tooling.json']: _marker, ...without } = SYNCED;
+      const { ['/p/proj/.project-template.json']: _marker, ...without } = SYNCED;
       const world = worldOf({ files: { ...SOURCE_FILES, ...without } });
       expect(await runSync(places, { ...sync, paths: ['/p/proj'] }, world.effects)).toBe(0);
-      expect(world.files.get(`${WORKTREE}/tools/project-tooling.json`)).toBe(markerText(COMMIT));
-      expect(world.shown).toContain('out:   added tools/project-tooling.json (records 0123456)');
+      expect(world.files.get(`${WORKTREE}/.project-template.json`)).toBe(markerAt(COMMIT));
+      expect(world.shown).toContain('out:   added .project-template.json (records 0123456)');
     });
   });
 
@@ -596,7 +605,7 @@ describe('run-sync', () => {
       expect(world.steps.join('\n')).not.toContain('git switch');
       expect(world.steps.join('\n')).not.toContain('git worktree');
       expect(world.steps).toContain(
-        '/repo: git status --porcelain --untracked-files=all --ignored -- bin/dev tools/project-tooling.json',
+        '/repo: git status --porcelain --untracked-files=all --ignored -- bin/dev .project-template.json',
       );
       expect(world.steps.join('\n')).toContain('/repo: git commit --quiet -m');
       expect(world.shown).toContain('out:   committed on the current branch');
@@ -618,7 +627,7 @@ describe('run-sync', () => {
     it('refuses when the paths it writes have uncommitted or ignored changes', async () => {
       const world = worldOf({
         files: { ...SOURCE_FILES, ...SELF, '/repo/bin/dev': 'changed' },
-        stdout: { ...self.stdout, 'git status': '!! tools/project-tooling.json\n' },
+        stdout: { ...self.stdout, 'git status': '!! .project-template.json\n' },
         kinds: self.kinds,
       });
       expect(await runSync(places, { ...sync, paths: ['/main'] }, world.effects)).toBe(1);
@@ -634,9 +643,9 @@ describe('run-sync', () => {
         files: {
           ...SOURCE_FILES,
           ...SELF,
-          '/repo/template/tools/docs/conventions/shared/code-style.md': 'old style',
-          '/repo/template/tools/docs/conventions/shared/gone.md': 'gone',
-          '/repo/tools/project-tooling.json': markerText(COMMIT),
+          '/repo/layers/tooling/tools/docs/conventions/shared/code-style.md': 'old style',
+          '/repo/layers/tooling/tools/docs/conventions/shared/gone.md': 'gone',
+          '/repo/.project-template.json': markerAt(COMMIT),
         },
       });
       let logs = 0;
@@ -644,7 +653,7 @@ describe('run-sync', () => {
         ...world.effects,
         runStepCaptured: async (step) => {
           const end = await world.effects.runStepCaptured(step);
-          if (step.name !== 'git log of the template') {
+          if (step.name !== 'git log of the layers') {
             return end;
           }
           logs += 1;
@@ -652,17 +661,19 @@ describe('run-sync', () => {
         },
       };
       expect(await runSync(places, { ...sync, paths: ['/main'] }, effects)).toBe(0);
-      expect(world.files.get('/repo/template/tools/docs/conventions/shared/code-style.md')).toBe(
-        'style',
+      expect(
+        world.files.get('/repo/layers/tooling/tools/docs/conventions/shared/code-style.md'),
+      ).toBe('style');
+      expect(world.files.has('/repo/layers/tooling/tools/docs/conventions/shared/gone.md')).toBe(
+        false,
       );
-      expect(world.files.has('/repo/template/tools/docs/conventions/shared/gone.md')).toBe(false);
       const shared =
-        'template/tools/docs/conventions/shared/code-style.md template/tools/docs/conventions/shared/gone.md';
+        'layers/tooling/tools/docs/conventions/shared/code-style.md layers/tooling/tools/docs/conventions/shared/gone.md';
       expect(world.steps).toContain(`/repo: git add --all -- ${shared}`);
       expect(world.steps.join('\n')).toContain(
         "/repo: git commit --quiet -m Refresh the template's shared conventions from .meta",
       );
-      expect(world.files.get('/repo/tools/project-tooling.json')).toBe(markerText(OLD));
+      expect(world.files.get('/repo/.project-template.json')).toBe(markerAt(OLD));
     });
   });
 
@@ -694,11 +705,136 @@ describe('run-sync', () => {
       );
     });
 
-    it('fails when the manifest is missing', async () => {
-      const { ['/repo/template/sync.json']: _manifest, ...rest } = SOURCE_FILES;
-      const world = worldOf({ files: { ...rest, ...SYNCED } });
+    it('fails before any project when a layer is unsound', async () => {
+      const world = worldOf({
+        files: { ...SOURCE_FILES, ...SYNCED, '/repo/layers/tooling/stray.md': 'stray' },
+      });
       expect(await runSync(places, check, world.effects)).toBe(1);
-      expect(world.shown).toEqual(['err: template/sync.json is missing']);
+      expect(world.shown).toEqual(['err: layers/tooling/stray.md is not in its sync.json']);
+    });
+  });
+
+  describe('runSync() with layers', () => {
+    // A base layer that the tooling layer requires, which starts a README and
+    // merges a .gitignore block.
+    const BASE: Readonly<Record<string, string>> = {
+      '/repo/layers/base/sync.json': JSON.stringify({
+        description: 'The base.',
+        requires: [],
+        owned: { files: [], folders: [] },
+        starting: ['README.md'],
+        merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] },
+      }),
+      '/repo/layers/base/README.md': '# {{name}}\n',
+      '/repo/layers/base/.gitignore': '/.scratch/temp/\n',
+      '/repo/layers/tooling/sync.json': manifest.replace('"requires":[]', '"requires":["base"]'),
+    };
+    const BLOCK =
+      "# project-template begin: the template's sync overwrites edits from here to the end line\n/.scratch/temp/\n# project-template end\n";
+
+    it('replaces the old marker with one that lists the tooling layer, and notes the missing base', async () => {
+      const { ['/p/proj/.project-template.json']: _marker, ...without } = SYNCED;
+      const world = worldOf({
+        files: {
+          ...SOURCE_FILES,
+          ...BASE,
+          ...without,
+          '/p/proj/tools/project-tooling.json': `{ "commit": "${OLD}" }\n`,
+        },
+      });
+      expect(await runSync(places, sync, world.effects)).toBe(0);
+      expect(world.files.get(`${WORKTREE}/.project-template.json`)).toBe(markerAt(COMMIT));
+      expect(world.files.has(`${WORKTREE}/tools/project-tooling.json`)).toBe(false);
+      expect(world.files.has(`${WORKTREE}/.gitignore`)).toBe(false);
+      expect(world.shown).toContain(
+        'out:   note: tooling requires base, which the project lacks; its other layers are synced',
+      );
+      expect(world.shown).toContain('out:   removed tools/project-tooling.json');
+      expect(world.steps.find((step) => step.includes('git commit'))).toContain(
+        '-- .project-template.json tools/project-tooling.json',
+      );
+    });
+
+    it('notes the missing base in a check, which is no difference', async () => {
+      const world = worldOf({ files: { ...SOURCE_FILES, ...BASE, ...SYNCED } });
+      expect(await runSync(places, check, world.effects)).toBe(0);
+      expect(world.shown).toEqual([
+        'out: == proj',
+        'out:   note: tooling requires base, which the project lacks; its other layers are synced',
+        'out: The project matches the template.',
+      ]);
+    });
+
+    it("syncs every layer of the marker: the base block in .gitignore, keeping the project's lines", async () => {
+      const world = worldOf({
+        files: {
+          ...SOURCE_FILES,
+          ...BASE,
+          ...SYNCED,
+          '/p/proj/.project-template.json': markerText({
+            commit: OLD,
+            layers: ['base', 'tooling'],
+          }),
+          '/p/proj/.gitignore': '/own/\n',
+        },
+      });
+      expect(await runSync(places, sync, world.effects)).toBe(0);
+      expect(world.files.get(`${WORKTREE}/.gitignore`)).toBe(`/own/\n\n${BLOCK}`);
+      expect(world.files.get(`${WORKTREE}/.project-template.json`)).toBe(
+        markerText({ commit: COMMIT, layers: ['base', 'tooling'] }),
+      );
+      expect(world.files.has(`${WORKTREE}/README.md`)).toBe(false);
+      expect(world.shown).toContain('out:   updated .gitignore (block)');
+    });
+
+    it('commits a project without the tooling layer with no verify', async () => {
+      const world = worldOf({
+        files: {
+          ...SOURCE_FILES,
+          ...BASE,
+          '/p/proj/.project-template.json': markerText({ commit: OLD, layers: ['base'] }),
+          '/p/proj/README.md': '# proj\n',
+        },
+      });
+      expect(await runSync(places, sync, world.effects)).toBe(0);
+      expect(world.files.get(`${WORKTREE}/.gitignore`)).toBe(BLOCK);
+      expect(world.steps.some((step) => step.includes('verify'))).toBe(false);
+      expect(world.steps.some((step) => step.includes('git commit'))).toBe(true);
+    });
+
+    it('fails a project whose marker is invalid or lists an unknown layer', async () => {
+      const invalid = worldOf({
+        files: { ...SOURCE_FILES, ...SYNCED, '/p/proj/.project-template.json': '{}' },
+      });
+      expect(await runSync(places, check, invalid.effects)).toBe(1);
+      expect(invalid.shown).toContain(
+        'err:   proj: Its .project-template.json is not valid: it needs a commit and a list of layers.',
+      );
+      const unknown = worldOf({
+        files: {
+          ...SOURCE_FILES,
+          ...SYNCED,
+          '/p/proj/.project-template.json': markerText({ commit: OLD, layers: ['nope'] }),
+        },
+      });
+      expect(await runSync(places, check, unknown.effects)).toBe(1);
+      expect(unknown.shown).toContain(
+        'err:   proj: Its .project-template.json lists layers that the template lacks: nope.',
+      );
+    });
+
+    it('finds the projects of arc by the old marker too', async () => {
+      const { ['/p/proj/.project-template.json']: _marker, ...without } = SYNCED;
+      const world = worldOf({
+        files: {
+          ...SOURCE_FILES,
+          ...without,
+          '/p/proj/tools/project-tooling.json': `{ "commit": "${OLD}" }\n`,
+        },
+      });
+      expect(await runSync(places, check, world.effects)).toBe(1);
+      expect(world.shown).toContain('out:   missing .project-template.json');
+      expect(world.shown).toContain('out:   extra tools/project-tooling.json');
     });
   });
 });

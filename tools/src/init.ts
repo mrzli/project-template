@@ -1,13 +1,18 @@
-import { basename } from 'node:path';
+import { basename, dirname } from 'node:path';
 
 import type { PathKind } from './effects';
+import { MARKER_PATH } from './marker';
+import type { Placeholders } from './project-files';
 
-// The policy of bin/dev init: which targets it accepts. Pure: run-init.ts runs
-// the effects.
+// The policy of bin/dev init: which targets it accepts, and what it sets up.
+// Pure: run-init.ts runs the effects.
+
+// The layers that init sets up, together.
+export const INIT_LAYERS: readonly string[] = ['base', 'tooling'];
 
 // The paths in a project whose existence makes init refuse, because the
-// project has tooling already.
-export const TOOLING_PATHS = ['bin/dev', 'tools'] as const;
+// project has the template's tooling or a marker already.
+export const TOOLING_PATHS = ['bin/dev', 'tools', MARKER_PATH] as const;
 
 // What init finds out about the target before it writes anything.
 export interface TargetFacts {
@@ -39,6 +44,20 @@ const maxProjectNameLength = maxPackageNameLength - packageSuffix.length;
 // folder name.
 export function targetName(path: string): string {
   return basename(path);
+}
+
+// What the placeholders stand for in the target at path: its folder name,
+// its owner's folder name, and the description given.
+export function targetValues(path: string, description: string): Placeholders {
+  return { name: targetName(path), owner: basename(dirname(path)), description };
+}
+
+// The usage problem with a description, or undefined when it is one line of
+// text.
+export function descriptionProblem(description: string): string | undefined {
+  return description.trim() === '' || description.includes('\n')
+    ? '--description needs one line of text.'
+    : undefined;
 }
 
 // The problems that make init refuse the target, as lines to show: none when

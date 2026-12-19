@@ -1,12 +1,12 @@
-import { MANIFEST_FILE, type Manifest, TEMPLATE_FOLDER } from './manifest';
-import { mergePackage } from './merge';
-import { normalMode, type TemplateFile } from './project-files';
+import { comparePaths, equalBytes, normalMode, type TemplateFile } from './files';
+import type { LayerSet } from './layers';
+import { mergeJson, mergeTextBlock } from './merge';
 
-// The comparison of a project's owned copies with the template: what a sync
-// must write or remove to make the project's owned files, owned folders and
-// owned package.json parts equal the template's, and whether the manifest
-// lists every file of the template. Pure: run-sync.ts reads and writes the
-// files. Files are compared as bytes and permission bits.
+// The comparison of a project's copies with what its layers give it: what a
+// sync must write or remove to make the project's owned files and owned
+// folders equal the layers', and its merged files hold the layers' parts.
+// Pure: run-sync.ts reads and writes the files. Files are compared as bytes
+// and permission bits.
 
 export const CHANGE_KINDS = ['add', 'update', 'remove'] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
@@ -16,8 +16,8 @@ export interface OwnedChange {
   readonly kind: ChangeKind;
   // The file's path relative to the project.
   readonly path: string;
-  // What differs inside the file, when only parts of it are owned, such as
-  // the fields of package.json.
+  // What differs inside the file, when only parts of it are the layers', such
+  // as the fields of package.json or a text file's block.
   readonly parts: readonly string[];
 }
 
@@ -38,10 +38,11 @@ export interface FilesPlan {
   readonly removals: readonly string[];
 }
 
-// What makes the project's owned copies equal to the template's.
+// What makes the project's copies equal to the layers'.
 export interface OwnedPlan extends FilesPlan {
-  // Whether the package.json changes, so that its lockfile needs an update.
-  readonly packageChanged: boolean;
+  // The merged JSON files that change, such as a package.json, whose lockfile
+  // then needs an update.
+  readonly changedJson: readonly string[];
 }
 
 export const OWNED_PLAN_KINDS = ['plan', 'problems'] as const;
@@ -63,23 +64,6 @@ export interface OwnedPlanOutcomeProblems extends OwnedPlanOutcomeBase {
 }
 
 export type OwnedPlanOutcome = OwnedPlanOutcomePlan | OwnedPlanOutcomeProblems;
-
-// What planOwnedCopies takes.
-export interface OwnedCopiesInput {
-  readonly manifest: Manifest;
-  // The template's owned files and the files of its owned folders, by path
-  // relative to the template and to a project.
-  readonly owned: ReadonlyMap<string, TemplateFile>;
-  // The template's package.json, with the placeholders filled in.
-  readonly templatePackage: string;
-  // The project's files among the owned files and below the owned folders, by
-  // path.
-  readonly projectFiles: ReadonlyMap<string, TemplateFile>;
-  // The project's package.json, or undefined when it is missing.
-  readonly projectPackage: string | undefined;
-  // The mode of a new package.json, which the template's gives.
-  readonly packageMode: number;
-}
 
 // The changes that make the files present equal to the wanted ones, by path:
 // a wanted file that is missing is added, one whose bytes or permission bits
@@ -110,76 +94,101 @@ export function planFileCopies(
   return sortedPlan({ changes, writes, removals });
 }
 
-// The changes that make the project's owned copies equal to the template's,
-// or the problem: a project package.json that is missing or cannot be merged.
-export function planOwnedCopies(input: OwnedCopiesInput): OwnedPlanOutcome {
-  const { manifest, owned, templatePackage, projectFiles, projectPackage, packageMode } = input;
-  if (projectPackage === undefined) {
-    return { kind: 'problems', problems: [`${manifest.package.path} is missing`] };
+// A merged file after the merge, or why it cannot be merged.
+type MergedFile = { readonly change: OwnedChange; readonly write: OwnedWrite } | string;
+
+// The changes that make the project's copies equal to what the layer set gives
+// it, or the problems: a merged file that cannot be merged, and a merged JSON
+// file that is a starting file and is missing, since sync never makes a
+// starting file. project holds the project's files at the owned paths, below
+// the owned folders, and at the merged paths.
+export function planOwnedCopies(
+  set: LayerSet,
+  project: ReadonlyMap<string, TemplateFile>,
+): OwnedPlanOutcome {
+  const ownedPresent = new Map(
+    [...project].filter(([path]) => set.owned.has(path) || isBelow(path, set.folders)),
+  );
+  const files = planFileCopies(set.owned, ownedPresent);
+  const merged: (MergedFile | undefined)[] = [
+    ...set.json.map((target): MergedFile | undefined => {
+      const found = project.get(target.path);
+      if (found === undefined && set.starting.has(target.path)) {
+        return `${target.path} is missing`;
+      }
+      const own = found === undefined ? undefined : new TextDecoder().decode(found.bytes);
+      let text = own ?? '{}';
+      const changed: string[] = [];
+      for (const source of target.sources) {
+        const result = mergeJson(source.text, text, source, target.path);
+        if (result.kind === 'problem') {
+          return result.message;
+        }
+        ({ text } = result);
+        changed.push(...result.changed);
+      }
+      return mergedChange(target.path, own, text, changed, found?.mode ?? target.mode);
+    }),
+    ...set.text.map((target): MergedFile | undefined => {
+      const found = project.get(target.path);
+      const own = found === undefined ? undefined : new TextDecoder().decode(found.bytes);
+      const result = mergeTextBlock(own, target.comment, target.lines, target.path);
+      return result.kind === 'problem'
+        ? result.message
+        : mergedChange(target.path, own, result.text, result.changed, found?.mode ?? target.mode);
+    }),
+  ];
+  const problems = merged.filter((file) => typeof file === 'string');
+  if (problems.length > 0) {
+    return { kind: 'problems', problems };
   }
-  const merged = mergePackage(templatePackage, projectPackage, manifest.package);
-  if (merged.kind === 'problem') {
-    return { kind: 'problems', problems: [merged.message] };
+  const changedFiles = merged.filter((file) => typeof file === 'object');
+  const jsonPaths = new Set(set.json.map(({ path }) => path));
+  const plan = sortedPlan({
+    changes: [...files.changes, ...changedFiles.map(({ change }) => change)],
+    writes: [...files.writes, ...changedFiles.map(({ write }) => write)],
+    removals: files.removals,
+  });
+  return {
+    kind: 'plan',
+    plan: {
+      ...plan,
+      changedJson: changedFiles
+        .map(({ change }) => change.path)
+        .filter((path) => jsonPaths.has(path))
+        .toSorted(comparePaths),
+    },
+  };
+}
+
+// Whether a path sits below one of the folders.
+function isBelow(path: string, folders: readonly string[]): boolean {
+  return folders.some((folder) => path.startsWith(`${folder}/`));
+}
+
+// The change and the write of a merged file at path whose text was own, or
+// undefined when it was missing, and is text after the merge, or nothing when
+// it did not change.
+function mergedChange(
+  path: string,
+  own: string | undefined,
+  text: string,
+  parts: readonly string[],
+  mode: number,
+): MergedFile | undefined {
+  if (own === text) {
+    return undefined;
   }
-  const files = planFileCopies(owned, projectFiles);
-  const packageChanged = merged.changed.length > 0;
-  const plan = packageChanged
-    ? sortedPlan({
-        changes: [
-          ...files.changes,
-          { kind: 'update', path: manifest.package.path, parts: merged.changed },
-        ],
-        writes: [
-          ...files.writes,
-          {
-            path: manifest.package.path,
-            bytes: new TextEncoder().encode(merged.text),
-            mode: packageMode,
-          },
-        ],
-        removals: files.removals,
-      })
-    : files;
-  return { kind: 'plan', plan: { ...plan, packageChanged } };
+  return {
+    change: { kind: own === undefined ? 'add' : 'update', path, parts },
+    write: { path, bytes: new TextEncoder().encode(text), mode },
+  };
 }
 
 function sortedPlan(plan: FilesPlan): FilesPlan {
   return {
-    changes: plan.changes.toSorted((left, right) => compare(left.path, right.path)),
-    writes: plan.writes.toSorted((left, right) => compare(left.path, right.path)),
-    removals: plan.removals.toSorted(compare),
+    changes: plan.changes.toSorted((left, right) => comparePaths(left.path, right.path)),
+    writes: plan.writes.toSorted((left, right) => comparePaths(left.path, right.path)),
+    removals: plan.removals.toSorted(comparePaths),
   };
-}
-
-// The problems with the manifest against the template's files: a file that
-// the manifest does not list, and a listed file or folder that is missing.
-export function manifestCoverage(templateFiles: readonly string[], manifest: Manifest): string[] {
-  const listed = new Set([MANIFEST_FILE, ...manifest.files, ...manifest.starting]);
-  const present = new Set(templateFiles);
-  const unlisted = templateFiles.filter(
-    (file) =>
-      !listed.has(file) && !manifest.folders.some((folder) => file.startsWith(`${folder}/`)),
-  );
-  const missing = [...manifest.files, ...manifest.starting].filter((file) => !present.has(file));
-  const emptyFolders = manifest.folders.filter(
-    (folder) => !templateFiles.some((file) => file.startsWith(`${folder}/`)),
-  );
-  return [
-    ...unlisted.map((file) => `${TEMPLATE_FOLDER}/${file} is not in ${MANIFEST_FILE}`),
-    ...missing.map((file) => `${TEMPLATE_FOLDER}/${file} is in ${MANIFEST_FILE} but missing`),
-    ...emptyFolders.map(
-      (folder) => `${TEMPLATE_FOLDER}/${folder}/ is in ${MANIFEST_FILE} but has no files`,
-    ),
-    ...(manifest.starting.includes(manifest.package.path)
-      ? []
-      : [`${MANIFEST_FILE}: package.path ${manifest.package.path} is not a starting file`]),
-  ];
-}
-
-function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  return left.length === right.length && left.every((byte, index) => byte === right[index]);
-}
-
-function compare(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
 }

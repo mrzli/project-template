@@ -1,0 +1,621 @@
+import { dirname, join } from 'node:path';
+
+import { isRecord } from './bootstrap';
+import { comparePaths, decodeUtf8, type TemplateFile } from './files';
+
+// The template's layers: each folder under layers/ that holds a sync.json is a
+// layer, named by its path below layers/, such as base or languages/rust, and
+// a folder without one only groups layers. A layer's files sit in its folder
+// at their paths in a project, and its sync.json says which of them it owns,
+// which it starts, and which files it merges its parts into. Pure: template.ts
+// reads the files.
+
+// The layers' folder, relative to this repository.
+export const LAYERS_FOLDER = 'layers';
+
+// A layer's manifest, relative to its folder. It is not a project file.
+export const LAYER_MANIFEST = 'sync.json';
+
+// The layer of bin/dev and tools/, whose package.json pins the dev
+// dependencies that update-deps moves, and whose verify sync runs.
+export const TOOLING_LAYER = 'tooling';
+
+// The tooling layer's package.json, relative to a project.
+export const TOOLING_PACKAGE = 'tools/package.json';
+
+// A JSON file that layers merge their parts into: the fields whose whole value
+// the layer owns, and the objects whose entries it owns, where a project and
+// other layers may add more.
+export interface JsonMerge {
+  readonly path: string;
+  readonly fields: readonly string[];
+  readonly objects: readonly string[];
+}
+
+// A text file that layers merge their lines into, in a block between two
+// comment lines that start with comment, such as #.
+export interface TextMerge {
+  readonly path: string;
+  readonly comment: string;
+}
+
+// What a layer's sync.json says.
+export interface LayerManifest {
+  // The layer's purpose, on one line.
+  readonly description: string;
+  // The layers that a project with this layer must have too.
+  readonly requires: readonly string[];
+  // Owned files and folders: sync overwrites them, and an owned folder holds
+  // no other files in a project.
+  readonly owned: {
+    readonly files: readonly string[];
+    readonly folders: readonly string[];
+  };
+  // Starting files: copied once, then the project's own.
+  readonly starting: readonly string[];
+  // Merged files: sync keeps the layer's parts of them current. The layer's
+  // file at a JSON merge's path holds its values, and may also be its
+  // starting file; its file at a text merge's path holds its lines.
+  readonly merged: {
+    readonly json: readonly JsonMerge[];
+    readonly text: readonly TextMerge[];
+  };
+}
+
+// A layer of the template.
+export interface Layer {
+  // Its path below layers/, such as languages/rust.
+  readonly path: string;
+  readonly manifest: LayerManifest;
+  // Its files, without its sync.json, by their path in a project.
+  readonly files: ReadonlyMap<string, TemplateFile>;
+}
+
+// The template's layers, by path.
+export type Layers = ReadonlyMap<string, Layer>;
+
+export const LAYER_MANIFEST_READ_KINDS = ['manifest', 'problem'] as const;
+export type LayerManifestReadKind = (typeof LAYER_MANIFEST_READ_KINDS)[number];
+
+export interface LayerManifestReadBase {
+  readonly kind: LayerManifestReadKind;
+}
+
+export interface LayerManifestReadManifest extends LayerManifestReadBase {
+  readonly kind: 'manifest';
+  readonly manifest: LayerManifest;
+}
+
+export interface LayerManifestReadProblem extends LayerManifestReadBase {
+  readonly kind: 'problem';
+  // What is wrong, after the manifest's name, such as "has no requires list
+  // of texts".
+  readonly message: string;
+}
+
+// A layer's manifest that was read, or why it could not be.
+export type LayerManifestRead = LayerManifestReadManifest | LayerManifestReadProblem;
+
+// Reads a layer's manifest from its text.
+export function readLayerManifest(text: string): LayerManifestRead {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return manifestProblem('is not valid JSON');
+  }
+  if (!isRecord(parsed)) {
+    return manifestProblem('is not an object');
+  }
+  const { description, requires, owned, starting, merged } = parsed;
+  if (typeof description !== 'string') {
+    return manifestProblem('has no description text');
+  }
+  if (!isTextList(requires)) {
+    return manifestProblem('has no requires list of texts');
+  }
+  if (!isRecord(owned) || !isTextList(owned['files']) || !isTextList(owned['folders'])) {
+    return manifestProblem('has no owned object with files and folders lists of texts');
+  }
+  if (!isTextList(starting)) {
+    return manifestProblem('has no starting list of texts');
+  }
+  if (!isRecord(merged) || !Array.isArray(merged['json']) || !Array.isArray(merged['text'])) {
+    return manifestProblem('has no merged object with json and text lists');
+  }
+  const jsonMerges = (merged['json'] as readonly unknown[]).map(readJsonMerge);
+  const textMerges = (merged['text'] as readonly unknown[]).map(readTextMerge);
+  if (!jsonMerges.every((entry) => entry !== undefined)) {
+    return manifestProblem(
+      'has a merged.json entry that is not an object with a path text and fields and objects lists of texts',
+    );
+  }
+  if (!textMerges.every((entry) => entry !== undefined)) {
+    return manifestProblem(
+      'has a merged.text entry that is not an object with path and comment texts',
+    );
+  }
+  return {
+    kind: 'manifest',
+    manifest: {
+      description,
+      requires,
+      owned: { files: owned['files'], folders: owned['folders'] },
+      starting,
+      merged: { json: jsonMerges, text: textMerges },
+    },
+  };
+}
+
+function readJsonMerge(value: unknown): JsonMerge | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const { path, fields, objects } = value;
+  return typeof path === 'string' && isTextList(fields) && isTextList(objects)
+    ? { path, fields, objects }
+    : undefined;
+}
+
+function readTextMerge(value: unknown): TextMerge | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const { path, comment } = value;
+  return typeof path === 'string' && typeof comment === 'string' && comment !== ''
+    ? { path, comment }
+    : undefined;
+}
+
+function manifestProblem(text: string): LayerManifestReadProblem {
+  return { kind: 'problem', message: `${LAYER_MANIFEST} ${text}` };
+}
+
+function isTextList(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+// The files under layers/, grouped by the layer they belong to.
+export interface LayerFolders {
+  // Each layer's files, relative to its folder, its sync.json included, by
+  // the layer's path.
+  readonly layers: ReadonlyMap<string, readonly string[]>;
+  // Files that belong to no layer, and layers inside layers, as lines to show.
+  readonly problems: readonly string[];
+}
+
+// Groups the paths of the files under layers/, relative to it, by layer: each
+// folder that holds a sync.json is a layer, and every other file must sit in
+// one. A layer may not sit inside another, nor be layers/ itself.
+export function groupLayerFiles(paths: readonly string[]): LayerFolders {
+  const layerPaths = paths
+    .filter((path) => path === LAYER_MANIFEST || path.endsWith(`/${LAYER_MANIFEST}`))
+    .map((path) => dirname(path));
+  const problems: string[] = [];
+  const files = new Map<string, string[]>(layerPaths.map((path) => [path, []]));
+  for (const path of layerPaths) {
+    if (path === '.') {
+      problems.push(`${LAYERS_FOLDER}/${LAYER_MANIFEST}: ${LAYERS_FOLDER}/ itself is no layer`);
+      continue;
+    }
+    const outer = layerPaths.find((other) => other !== path && path.startsWith(`${other}/`));
+    if (outer !== undefined) {
+      problems.push(
+        `${LAYERS_FOLDER}/${path} is a layer inside the layer ${LAYERS_FOLDER}/${outer}`,
+      );
+    }
+  }
+  for (const path of paths) {
+    const layer = layerPaths
+      .filter((candidate) => candidate !== '.' && path.startsWith(`${candidate}/`))
+      .toSorted((left, right) => right.length - left.length)[0];
+    if (layer === undefined) {
+      problems.push(`${LAYERS_FOLDER}/${path} is in no layer: no folder above it has a sync.json`);
+    } else {
+      files.get(layer)?.push(path.slice(layer.length + 1));
+    }
+  }
+  files.delete('.');
+  return { layers: files, problems };
+}
+
+// What a layer does with a path of a project.
+type Role = 'owned' | 'starting' | 'json' | 'text';
+
+// The paths that a layer claims, with what it does with each, without the
+// files of its owned folders.
+function claims(manifest: LayerManifest): readonly (readonly [string, Role])[] {
+  return [
+    ...manifest.owned.files.map((path) => [path, 'owned'] as const),
+    ...manifest.starting.map((path) => [path, 'starting'] as const),
+    ...manifest.merged.json.map(({ path }) => [path, 'json'] as const),
+    ...manifest.merged.text.map(({ path }) => [path, 'text'] as const),
+  ];
+}
+
+// The files of a layer below its owned folders, by path.
+function folderFiles(layer: Layer): string[] {
+  return [...layer.files.keys()].filter((path) =>
+    layer.manifest.owned.folders.some((folder) => path.startsWith(`${folder}/`)),
+  );
+}
+
+// Whether two roles of one path go together: a JSON file that a layer merges
+// into may be a layer's starting file, and several layers may merge into one
+// file of the same kind.
+function rolesFit(left: Role, right: Role, sameLayer: boolean): boolean {
+  const pair = new Set([left, right]);
+  if (pair.size === 2) {
+    return pair.has('json') && pair.has('starting');
+  }
+  return !sameLayer && (left === 'json' || left === 'text');
+}
+
+// The problems with the template's layers, as lines to show: none when every
+// layer is sound. It checks each layer's description, its requirements, that
+// its sync.json lists exactly its files, and that no two layers own or start
+// the same path, and that their merged parts do not overlap.
+export function layerProblems(layers: Layers): string[] {
+  return [
+    ...[...layers.values()].flatMap((layer) => [
+      ...descriptionProblems(layer),
+      ...requirementProblems(layer, layers),
+      ...coverageProblems(layer),
+    ]),
+    ...cycleProblems(layers),
+    ...overlapProblems(layers),
+    ...mergeProblems(layers),
+  ];
+}
+
+function where(layer: Layer): string {
+  return `${LAYERS_FOLDER}/${layer.path}/${LAYER_MANIFEST}`;
+}
+
+function descriptionProblems(layer: Layer): string[] {
+  const { description } = layer.manifest;
+  return description.trim() === '' || description.includes('\n')
+    ? [`${where(layer)}: description must be one line of text`]
+    : [];
+}
+
+function requirementProblems(layer: Layer, layers: Layers): string[] {
+  return layer.manifest.requires.flatMap((required) => {
+    if (required === layer.path) {
+      return [`${where(layer)}: the layer requires itself`];
+    }
+    return layers.has(required) ? [] : [`${where(layer)}: requires the unknown layer ${required}`];
+  });
+}
+
+// The problems with a layer's files against its sync.json: a file it does not
+// list, a listed file or folder that is missing, and a path that it lists in
+// two roles that do not go together.
+function coverageProblems(layer: Layer): string[] {
+  const { manifest } = layer;
+  const listed = claims(manifest);
+  const listedPaths = new Set(listed.map(([path]) => path));
+  const files = [...layer.files.keys()];
+  const prefix = `${LAYERS_FOLDER}/${layer.path}`;
+  const unlisted = files.filter(
+    (file) =>
+      !listedPaths.has(file) &&
+      !manifest.owned.folders.some((folder) => file.startsWith(`${folder}/`)),
+  );
+  const missing = [...listedPaths].filter((path) => !layer.files.has(path));
+  const emptyFolders = manifest.owned.folders.filter(
+    (folder) => !files.some((file) => file.startsWith(`${folder}/`)),
+  );
+  const ownedFolderClaims = listed.filter(([path]) =>
+    manifest.owned.folders.some((folder) => path.startsWith(`${folder}/`)),
+  );
+  const doubled = roleClashes(listed.map(([path, role]) => [path, role, layer.path] as const));
+  return [
+    ...unlisted.map((file) => `${prefix}/${file} is not in its ${LAYER_MANIFEST}`),
+    ...missing.map((file) => `${prefix}/${file} is in its ${LAYER_MANIFEST} but missing`),
+    ...emptyFolders.map(
+      (folder) => `${prefix}/${folder}/ is in its ${LAYER_MANIFEST} but has no files`,
+    ),
+    ...ownedFolderClaims.map(
+      ([path]) => `${where(layer)}: ${path} sits in an owned folder, which owns it already`,
+    ),
+    ...doubled.map(({ path }) => `${where(layer)}: lists ${path} in two roles`),
+  ];
+}
+
+interface Clash {
+  readonly path: string;
+  readonly layers: readonly string[];
+}
+
+// The paths that the claims give roles that do not go together.
+function roleClashes(all: readonly (readonly [string, Role, string])[]): Clash[] {
+  const clashes: Clash[] = [];
+  for (const [index, [path, role, layer]] of all.entries()) {
+    for (const [otherPath, otherRole, otherLayer] of all.slice(index + 1)) {
+      if (path === otherPath && !rolesFit(role, otherRole, layer === otherLayer)) {
+        clashes.push({ path, layers: [...new Set([layer, otherLayer])] });
+      }
+    }
+  }
+  return clashes.filter(
+    (clash, index) => clashes.findIndex(({ path }) => path === clash.path) === index,
+  );
+}
+
+// The problems with paths that two layers both own or start, and with a path
+// of one layer inside another layer's owned folder.
+function overlapProblems(layers: Layers): string[] {
+  const all = [...layers.values()].flatMap((layer) => [
+    ...claims(layer.manifest).map(([path, role]) => [path, role, layer.path] as const),
+    ...folderFiles(layer).map((path) => [path, 'owned', layer.path] as const),
+  ]);
+  const across = roleClashes(all).filter((clash) => clash.layers.length > 1);
+  const inFolders = [...layers.values()].flatMap((layer) =>
+    layer.manifest.owned.folders.flatMap((folder) =>
+      all
+        .filter(([path, , other]) => other !== layer.path && path.startsWith(`${folder}/`))
+        .map(
+          ([path, , other]) =>
+            `${LAYERS_FOLDER}/${other} has ${path}, inside the folder ${folder} that ${layer.path} owns`,
+        ),
+    ),
+  );
+  return [
+    ...across.map(
+      ({ path, layers: both }) =>
+        `The layers ${both.join(' and ')} both own or start ${path}, or merge into it differently`,
+    ),
+    ...inFolders,
+  ];
+}
+
+// The problems with merged files: a layer's JSON parts that its file lacks,
+// two layers that own the same field or entry of one JSON file, and layers
+// that mark one text file's block with different comments.
+function mergeProblems(layers: Layers): string[] {
+  const problems: string[] = [];
+  const owners = new Map<string, string>();
+  const comments = new Map<string, string>();
+  for (const layer of layers.values()) {
+    for (const merge of layer.manifest.merged.json) {
+      const parts = jsonParts(layer, merge);
+      if (typeof parts === 'string') {
+        problems.push(parts);
+        continue;
+      }
+      for (const part of parts) {
+        const key = `${merge.path}\0${part}`;
+        const owner = owners.get(key);
+        if (owner === undefined) {
+          owners.set(key, layer.path);
+        } else {
+          problems.push(`The layers ${owner} and ${layer.path} both own ${part} in ${merge.path}`);
+        }
+      }
+    }
+    for (const merge of layer.manifest.merged.text) {
+      const comment = comments.get(merge.path);
+      if (comment === undefined) {
+        comments.set(merge.path, merge.comment);
+      } else if (comment !== merge.comment) {
+        problems.push(`The layers mark the block of ${merge.path} with different comments`);
+      }
+    }
+  }
+  return problems;
+}
+
+// The parts of a JSON file that a layer owns, as names such as type or
+// scripts.test, or the problem with its file.
+function jsonParts(layer: Layer, merge: JsonMerge): string[] | string {
+  const prefix = `${LAYERS_FOLDER}/${layer.path}/${merge.path}`;
+  const file = layer.files.get(merge.path);
+  const text = file === undefined ? undefined : decodeUtf8(file.bytes);
+  if (text === undefined) {
+    return `${prefix} is missing or not UTF-8 text`;
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return `${prefix} is not valid JSON`;
+  }
+  if (!isRecord(json)) {
+    return `${prefix} is not a JSON object`;
+  }
+  const lacking = merge.fields.find((field) => !Object.hasOwn(json, field));
+  if (lacking !== undefined) {
+    return `${prefix} has no ${lacking}`;
+  }
+  const parts = [...merge.fields];
+  for (const object of merge.objects) {
+    const entries = json[object];
+    if (!isRecord(entries)) {
+      return `${prefix} has no ${object} object`;
+    }
+    parts.push(...Object.keys(entries).map((key) => `${object}.${key}`));
+  }
+  return parts;
+}
+
+// The problems with layers whose requirements form a cycle.
+function cycleProblems(layers: Layers): string[] {
+  const cyclic = [...layers.keys()].filter((start) => {
+    const seen = new Set<string>();
+    const pending = [...(layers.get(start)?.manifest.requires ?? [])];
+    while (pending.length > 0) {
+      const next = pending.pop();
+      if (next === undefined || seen.has(next)) {
+        continue;
+      }
+      if (next === start) {
+        return true;
+      }
+      seen.add(next);
+      pending.push(...(layers.get(next)?.manifest.requires ?? []));
+    }
+    return false;
+  });
+  return cyclic.map((path) => `The layer ${path} requires itself through other layers`);
+}
+
+// The names among names that are no layer.
+export function unknownLayers(layers: Layers, names: readonly string[]): string[] {
+  return names.filter((name) => !layers.has(name));
+}
+
+// A layer that requires layers which a list lacks.
+export interface MissingRequirement {
+  readonly layer: string;
+  readonly missing: readonly string[];
+}
+
+// The layers among names that require a layer which names lacks.
+export function missingRequirements(
+  layers: Layers,
+  names: readonly string[],
+): MissingRequirement[] {
+  return names.flatMap((layer) => {
+    const missing = (layers.get(layer)?.manifest.requires ?? []).filter(
+      (required) => !names.includes(required),
+    );
+    return missing.length === 0 ? [] : [{ layer, missing }];
+  });
+}
+
+// The names in requires order: each layer after the layers among names that
+// it requires, and otherwise in the order given. names are known layers whose
+// requirements form no cycle.
+export function requiresOrder(layers: Layers, names: readonly string[]): string[] {
+  const ordered: string[] = [];
+  const left = [...new Set(names)];
+  while (left.length > 0) {
+    const ready = left.findIndex((name) =>
+      (layers.get(name)?.manifest.requires ?? []).every(
+        (required) => !left.includes(required) || required === name,
+      ),
+    );
+    const [next] = left.splice(ready === -1 ? 0 : ready, 1);
+    if (next !== undefined) {
+      ordered.push(next);
+    }
+  }
+  return ordered;
+}
+
+// A JSON file's part that one layer owns, with the layer's file.
+export interface JsonSource {
+  readonly text: string;
+  readonly fields: readonly string[];
+  readonly objects: readonly string[];
+}
+
+// A JSON file that the layers of a project merge into.
+export interface JsonTarget {
+  readonly path: string;
+  // The layers' parts, in requires order.
+  readonly sources: readonly JsonSource[];
+  // The mode of the file when sync makes it.
+  readonly mode: number;
+}
+
+// A text file that the layers of a project merge their lines into.
+export interface TextTarget {
+  readonly path: string;
+  readonly comment: string;
+  // The layers' lines, in requires order.
+  readonly lines: readonly string[];
+  readonly mode: number;
+}
+
+// What a project's layers give it, together.
+export interface LayerSet {
+  // The owned files, those of the owned folders included, by path.
+  readonly owned: ReadonlyMap<string, TemplateFile>;
+  readonly folders: readonly string[];
+  // The starting files, by path, with their placeholders.
+  readonly starting: ReadonlyMap<string, TemplateFile>;
+  readonly json: readonly JsonTarget[];
+  readonly text: readonly TextTarget[];
+}
+
+// What the layers that names lists give a project together, in requires
+// order. names are known layers.
+export function combineLayers(layers: Layers, names: readonly string[]): LayerSet {
+  const owned = new Map<string, TemplateFile>();
+  const starting = new Map<string, TemplateFile>();
+  const folders: string[] = [];
+  const json = new Map<string, { sources: JsonSource[]; mode: number }>();
+  const text = new Map<string, { comment: string; lines: string[]; mode: number }>();
+  for (const name of requiresOrder(layers, names)) {
+    const layer = layers.get(name);
+    if (layer === undefined) {
+      continue;
+    }
+    const { manifest } = layer;
+    for (const path of [...manifest.owned.files, ...folderFiles(layer)]) {
+      const file = layer.files.get(path);
+      if (file !== undefined) {
+        owned.set(path, file);
+      }
+    }
+    folders.push(...manifest.owned.folders);
+    for (const path of manifest.starting) {
+      const file = layer.files.get(path);
+      if (file !== undefined) {
+        starting.set(path, file);
+      }
+    }
+    for (const { path, fields, objects } of manifest.merged.json) {
+      const file = layer.files.get(path);
+      if (file === undefined) {
+        continue;
+      }
+      const target = json.get(path) ?? { sources: [], mode: file.mode };
+      target.sources.push({ text: new TextDecoder().decode(file.bytes), fields, objects });
+      json.set(path, target);
+    }
+    for (const { path, comment } of manifest.merged.text) {
+      const file = layer.files.get(path);
+      if (file === undefined) {
+        continue;
+      }
+      const target = text.get(path) ?? { comment, lines: [], mode: file.mode };
+      target.lines.push(...textLines(new TextDecoder().decode(file.bytes)));
+      text.set(path, target);
+    }
+  }
+  return {
+    owned,
+    folders,
+    starting,
+    json: [...json].map(([path, target]) => ({ path, ...target })),
+    text: [...text].map(([path, target]) => ({ path, ...target })),
+  };
+}
+
+// The lines of a text, without the empty line after its final newline.
+export function textLines(text: string): string[] {
+  const lines = text.split('\n');
+  return lines.at(-1) === '' ? lines.slice(0, -1) : lines;
+}
+
+// The paths of a project that a sync of a layer set reads: the owned files,
+// belowFolders, the project's files below the owned folders, and the merged
+// files.
+export function layerSetPaths(set: LayerSet, belowFolders: readonly string[]): string[] {
+  return [
+    ...new Set([
+      ...set.owned.keys(),
+      ...belowFolders,
+      ...set.json.map(({ path }) => path),
+      ...set.text.map(({ path }) => path),
+    ]),
+  ].toSorted(comparePaths);
+}
+
+// The path of a layer's file, relative to this repository.
+export function layerFilePath(layer: string, path: string): string {
+  return join(LAYERS_FOLDER, layer, path);
+}

@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 
 import type { Step } from '../src/bootstrap';
-import {
-  changesProblem,
-  markerCommit,
-  markerProblem,
-  markerText,
-  parseCommit,
-  readTemplateCommit,
-} from '../src/template-commit';
+import { changesProblem, parseCommit, readTemplateCommit } from '../src/template-commit';
 
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
-const OTHER = 'fedcba9876543210fedcba9876543210fedcba98';
 
 describe('template-commit', () => {
   describe('changesProblem()', () => {
@@ -39,46 +31,6 @@ describe('template-commit', () => {
     });
   });
 
-  describe('markerText()', () => {
-    it('is the commit in the marker file format', () => {
-      expect(markerText(COMMIT)).toBe(`{ "commit": "${COMMIT}" }\n`);
-    });
-  });
-
-  describe('markerCommit()', () => {
-    it('reads the commit that markerText wrote', () => {
-      expect(markerCommit(markerText(COMMIT))).toBe(COMMIT);
-    });
-
-    it('is undefined for text that is not a marker', () => {
-      expect(markerCommit('')).toBeUndefined();
-      expect(markerCommit('[]')).toBeUndefined();
-      expect(markerCommit('{}')).toBeUndefined();
-      expect(markerCommit('{ "commit": "abc" }')).toBeUndefined();
-      expect(markerCommit('{ "commit": 1 }')).toBeUndefined();
-    });
-  });
-
-  describe('markerProblem()', () => {
-    it('finds a missing marker, with or without a commit', () => {
-      expect(markerProblem(undefined, undefined)).toBe('missing');
-      expect(markerProblem(undefined, COMMIT)).toBe('missing');
-    });
-
-    it('finds an invalid marker', () => {
-      expect(markerProblem('nope', COMMIT)).toBe('invalid');
-    });
-
-    it('finds a marker behind the commit, only when there is a commit', () => {
-      expect(markerProblem(markerText(OTHER), COMMIT)).toBe('behind');
-      expect(markerProblem(markerText(OTHER), undefined)).toBeUndefined();
-    });
-
-    it('finds nothing in a marker that records the commit', () => {
-      expect(markerProblem(markerText(COMMIT), COMMIT)).toBeUndefined();
-    });
-  });
-
   describe('readTemplateCommit()', () => {
     function effectsOf(stdout: Readonly<Record<string, string>>, failing: readonly string[] = []) {
       return {
@@ -90,9 +42,9 @@ describe('template-commit', () => {
       };
     }
 
-    it('is the newest commit that changed the template when it is clean', async () => {
+    it('is the newest commit that changed the layers when it is clean', async () => {
       const steps: string[] = [];
-      const effects = effectsOf({ 'git log of the template': `${COMMIT}\n` });
+      const effects = effectsOf({ 'git log of the layers': `${COMMIT}\n` });
       const actual = await readTemplateCommit('/repo', 'sync', {
         runStepCaptured: (step) => {
           steps.push(step.argv.join(' '));
@@ -100,14 +52,14 @@ describe('template-commit', () => {
         },
       });
       expect(actual).toEqual({ kind: 'commit', commit: COMMIT });
-      expect(steps).toContain('git log -1 --format=%H -- template/');
+      expect(steps).toContain('git log -1 --format=%H -- layers/');
     });
 
-    it('refuses changes in the template, naming who copies it', async () => {
+    it('refuses changes in the layers, naming who copies it', async () => {
       const actual = await readTemplateCommit(
         '/repo',
         'sync',
-        effectsOf({ 'git status of the template': '!! template/x\n' }),
+        effectsOf({ 'git status of the layers': '!! layers/x\n' }),
       );
       expect(actual.kind).toBe('problem');
       expect(JSON.stringify(actual)).toContain('what sync copies');
@@ -115,11 +67,11 @@ describe('template-commit', () => {
 
     it('reports a failed Git step', async () => {
       expect(
-        await readTemplateCommit('/repo', 'sync', effectsOf({}, ['git status of the template'])),
-      ).toEqual({ kind: 'problem', message: 'git status of the template failed' });
+        await readTemplateCommit('/repo', 'sync', effectsOf({}, ['git status of the layers'])),
+      ).toEqual({ kind: 'problem', message: 'git status of the layers failed' });
       expect(await readTemplateCommit('/repo', 'sync', effectsOf({}))).toEqual({
         kind: 'problem',
-        message: 'No commit of this repository changed template/',
+        message: 'No commit of this repository changed layers/',
       });
     });
   });

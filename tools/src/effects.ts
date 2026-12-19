@@ -18,7 +18,7 @@ import {
   type Step,
   startProgram,
 } from './bootstrap';
-import { normalMode, type TemplateFile } from './project-files';
+import { normalMode, type TemplateFile } from './files';
 
 // The real effects of the commands, which run-dev.ts passes to their policy.
 

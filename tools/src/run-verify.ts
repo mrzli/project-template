@@ -1,11 +1,11 @@
-import { loadManifest } from './manifest';
 import { runSync, type SyncEffects, type SyncPlaces } from './run-sync';
+import { readTemplate } from './template';
 import { checkTemplateCopy, type TemplateCopyEffects } from './template-copy';
 import { runSteps, type StepEffects, verifySteps } from './verify';
 
 // bin/dev verify in this repository: sync --check on itself, which is a
 // project of the template, then the steps that the template's verify runs,
-// then the template's verify in a copy of the template.
+// then the template's verify in a copy of the layers that init sets up.
 
 // What verify uses of the outside world.
 export interface VerifyEffects extends StepEffects, SyncEffects, TemplateCopyEffects {}
@@ -23,9 +23,10 @@ export async function runVerify(places: SyncPlaces, effects: VerifyEffects): Pro
     effects.err('sync --check failed');
     return check;
   }
-  const read = await loadManifest(places.repositoryFolder, effects.readText);
-  if (read.kind === 'problem') {
-    effects.err(`template copy failed: ${read.message}`);
+  const template = await readTemplate(places.repositoryFolder, effects);
+  if (template.kind === 'problems') {
+    template.problems.forEach(effects.err);
+    effects.err('template copy failed');
     return 1;
   }
   const status = await runSteps(verifySteps(places.repositoryFolder, places.bun), effects);
@@ -33,5 +34,5 @@ export async function runVerify(places: SyncPlaces, effects: VerifyEffects): Pro
     return status;
   }
   effects.out('== template copy');
-  return checkTemplateCopy(places.repositoryFolder, places.ownerFolder, read.manifest, effects);
+  return checkTemplateCopy(places.repositoryFolder, places.ownerFolder, template.layers, effects);
 }

@@ -1,0 +1,326 @@
+import { describe, expect, it } from 'bun:test';
+
+import {
+  combineLayers,
+  groupLayerFiles,
+  layerProblems,
+  layerSetPaths,
+  missingRequirements,
+  readLayerManifest,
+  requiresOrder,
+  textLines,
+  unknownLayers,
+} from '../src/layers';
+import { layerOf, layersOf, manifestOf, textOf } from './layer-fixture';
+
+const pkg = JSON.stringify({ name: '{{name}}', type: 'module', scripts: { test: 't' } });
+
+// A sound template: base starts a README and merges a .gitignore block;
+// tooling requires it, owns bin/dev and a folder, starts and merges a
+// package.json, and adds its own .gitignore lines.
+const base = layerOf(
+  'base',
+  { starting: ['README.md'], merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] } },
+  { 'README.md': '# {{name}}\n', '.gitignore': '/.scratch/temp/\n' },
+);
+const tooling = layerOf(
+  'tooling',
+  {
+    requires: ['base'],
+    owned: { files: ['bin/dev'], folders: ['tools/src/bootstrap'] },
+    starting: ['tools/package.json'],
+    merged: {
+      json: [{ path: 'tools/package.json', fields: ['type'], objects: ['scripts'] }],
+      text: [{ path: '.gitignore', comment: '#' }],
+    },
+  },
+  {
+    'bin/dev': 'dev',
+    'tools/src/bootstrap/a.ts': 'a',
+    'tools/package.json': pkg,
+    '.gitignore': '/tools/x/\n',
+  },
+);
+const layers = layersOf(base, tooling);
+
+describe('layers', () => {
+  describe('readLayerManifest()', () => {
+    const valid = manifestOf({
+      description: 'Base.',
+      requires: ['x'],
+      owned: { files: ['a'], folders: ['b'] },
+      starting: ['c'],
+      merged: {
+        json: [{ path: 'd.json', fields: ['f'], objects: ['o'] }],
+        text: [{ path: 'e', comment: '#' }],
+      },
+    });
+
+    it('reads every part', () => {
+      expect(readLayerManifest(JSON.stringify(valid))).toEqual({
+        kind: 'manifest',
+        manifest: valid,
+      });
+    });
+
+    interface InvalidExample {
+      readonly description: string;
+      readonly input: unknown;
+      readonly expected: string;
+    }
+    const INVALID_EXAMPLES: readonly InvalidExample[] = [
+      { description: 'an array', input: [], expected: 'sync.json is not an object' },
+      {
+        description: 'no description',
+        input: { ...valid, description: 1 },
+        expected: 'sync.json has no description text',
+      },
+      {
+        description: 'no requires list',
+        input: { ...valid, requires: 'x' },
+        expected: 'sync.json has no requires list of texts',
+      },
+      {
+        description: 'no owned folders',
+        input: { ...valid, owned: { files: [] } },
+        expected: 'sync.json has no owned object with files and folders lists of texts',
+      },
+      {
+        description: 'no starting list',
+        input: { ...valid, starting: undefined },
+        expected: 'sync.json has no starting list of texts',
+      },
+      {
+        description: 'no merged lists',
+        input: { ...valid, merged: { json: [] } },
+        expected: 'sync.json has no merged object with json and text lists',
+      },
+      {
+        description: 'a JSON merge without objects',
+        input: { ...valid, merged: { json: [{ path: 'd', fields: [] }], text: [] } },
+        expected:
+          'sync.json has a merged.json entry that is not an object with a path text and fields and objects lists of texts',
+      },
+      {
+        description: 'a text merge with an empty comment',
+        input: { ...valid, merged: { json: [], text: [{ path: 'e', comment: '' }] } },
+        expected:
+          'sync.json has a merged.text entry that is not an object with path and comment texts',
+      },
+    ];
+    for (const example of INVALID_EXAMPLES) {
+      it(`reports ${example.description}`, () => {
+        expect(readLayerManifest(JSON.stringify(example.input))).toEqual({
+          kind: 'problem',
+          message: example.expected,
+        });
+      });
+    }
+
+    it('reports text that is not JSON', () => {
+      expect(readLayerManifest('{')).toEqual({
+        kind: 'problem',
+        message: 'sync.json is not valid JSON',
+      });
+    });
+  });
+
+  describe('groupLayerFiles()', () => {
+    it('groups the files by the nearest folder with a sync.json', () => {
+      const grouped = groupLayerFiles([
+        'base/sync.json',
+        'base/README.md',
+        'languages/rust/sync.json',
+        'languages/rust/src/main.rs',
+      ]);
+      expect(grouped.problems).toEqual([]);
+      expect(grouped.layers).toEqual(
+        new Map([
+          ['base', ['sync.json', 'README.md']],
+          ['languages/rust', ['sync.json', 'src/main.rs']],
+        ]),
+      );
+    });
+
+    it('reports a file in no layer, a layer in a layer, and layers/ as a layer', () => {
+      const grouped = groupLayerFiles([
+        'sync.json',
+        'languages/notes.md',
+        'base/sync.json',
+        'base/inner/sync.json',
+      ]);
+      expect(grouped.problems).toEqual([
+        'layers/sync.json: layers/ itself is no layer',
+        'layers/base/inner is a layer inside the layer layers/base',
+        'layers/sync.json is in no layer: no folder above it has a sync.json',
+        'layers/languages/notes.md is in no layer: no folder above it has a sync.json',
+      ]);
+    });
+  });
+
+  describe('layerProblems()', () => {
+    it('finds nothing in sound layers', () => {
+      expect(layerProblems(layers)).toEqual([]);
+    });
+
+    it('reports a description that is not one line', () => {
+      const bad = { ...base, manifest: { ...base.manifest, description: 'a\nb' } };
+      expect(layerProblems(layersOf(bad, tooling))).toEqual([
+        'layers/base/sync.json: description must be one line of text',
+      ]);
+    });
+
+    it('reports an unknown requirement, a layer that requires itself, and a cycle', () => {
+      const unknown = { ...base, manifest: { ...base.manifest, requires: ['nope'] } };
+      expect(layerProblems(layersOf(unknown, tooling))).toEqual([
+        'layers/base/sync.json: requires the unknown layer nope',
+      ]);
+      const cyclic = { ...base, manifest: { ...base.manifest, requires: ['tooling'] } };
+      expect(layerProblems(layersOf(cyclic, tooling))).toEqual([
+        'The layer base requires itself through other layers',
+        'The layer tooling requires itself through other layers',
+      ]);
+      const self = { ...base, manifest: { ...base.manifest, requires: ['base'] } };
+      expect(layerProblems(layersOf(self))).toContain(
+        'layers/base/sync.json: the layer requires itself',
+      );
+    });
+
+    it('reports an unlisted file, a missing one, an empty folder, and a path in two roles', () => {
+      const bad = layerOf(
+        'base',
+        {
+          owned: { files: ['a.md', 'f/x'], folders: ['f', 'empty'] },
+          starting: ['a.md', 'missing'],
+        },
+        { 'a.md': 'a', 'f/x': 'x', extra: 'e' },
+      );
+      expect(layerProblems(layersOf(bad))).toEqual([
+        'layers/base/extra is not in its sync.json',
+        'layers/base/missing is in its sync.json but missing',
+        'layers/base/empty/ is in its sync.json but has no files',
+        'layers/base/sync.json: f/x sits in an owned folder, which owns it already',
+        'layers/base/sync.json: lists a.md in two roles',
+      ]);
+    });
+
+    it('reports a path that two layers own or start, or one in another layer’s owned folder', () => {
+      const other = layerOf(
+        'other',
+        { owned: { files: ['bin/dev', 'tools/src/bootstrap/b.ts'], folders: [] } },
+        { 'bin/dev': 'dev', 'tools/src/bootstrap/b.ts': 'b' },
+      );
+      expect(layerProblems(layersOf(base, tooling, other))).toEqual([
+        'The layers tooling and other both own or start bin/dev, or merge into it differently',
+        'layers/other has tools/src/bootstrap/b.ts, inside the folder tools/src/bootstrap that tooling owns',
+      ]);
+    });
+
+    it('lets layers merge into one file, and a JSON merge be a starting file', () => {
+      const other = layerOf(
+        'other',
+        {
+          merged: {
+            json: [{ path: 'tools/package.json', fields: [], objects: ['scripts'] }],
+            text: [{ path: '.gitignore', comment: '#' }],
+          },
+        },
+        { 'tools/package.json': '{ "scripts": { "lint": "l" } }', '.gitignore': '/o/\n' },
+      );
+      expect(layerProblems(layersOf(base, tooling, other))).toEqual([]);
+    });
+
+    it('reports two layers that own one JSON part, a JSON file without it, and different comments', () => {
+      const other = layerOf(
+        'other',
+        {
+          merged: {
+            json: [
+              { path: 'tools/package.json', fields: ['type'], objects: ['scripts'] },
+              { path: 'x.json', fields: ['f'], objects: [] },
+            ],
+            text: [{ path: '.gitignore', comment: '//' }],
+          },
+        },
+        {
+          'tools/package.json': '{ "type": "commonjs", "scripts": { "test": "u" } }',
+          'x.json': '{}',
+          '.gitignore': '/o/\n',
+        },
+      );
+      expect(layerProblems(layersOf(base, tooling, other))).toEqual([
+        'The layers tooling and other both own type in tools/package.json',
+        'The layers tooling and other both own scripts.test in tools/package.json',
+        'layers/other/x.json has no f',
+        'The layers mark the block of .gitignore with different comments',
+      ]);
+    });
+  });
+
+  describe('requirements', () => {
+    it('finds unknown layers and the requirements that a list lacks', () => {
+      expect(unknownLayers(layers, ['tooling', 'nope'])).toEqual(['nope']);
+      expect(missingRequirements(layers, ['tooling'])).toEqual([
+        { layer: 'tooling', missing: ['base'] },
+      ]);
+      expect(missingRequirements(layers, ['base', 'tooling'])).toEqual([]);
+    });
+
+    it('orders the layers after those they require, and otherwise as given', () => {
+      const other = layerOf('other', {}, {});
+      expect(requiresOrder(layersOf(base, tooling, other), ['tooling', 'other', 'base'])).toEqual([
+        'other',
+        'base',
+        'tooling',
+      ]);
+      expect(requiresOrder(layers, ['tooling'])).toEqual(['tooling']);
+    });
+  });
+
+  describe('combineLayers()', () => {
+    it('gives the owned, starting and merged files of the layers, in requires order', () => {
+      const set = combineLayers(layers, ['tooling', 'base']);
+      expect([...set.owned.keys()]).toEqual(['bin/dev', 'tools/src/bootstrap/a.ts']);
+      expect(set.folders).toEqual(['tools/src/bootstrap']);
+      expect([...set.starting.keys()]).toEqual(['README.md', 'tools/package.json']);
+      expect(set.json).toEqual([
+        {
+          path: 'tools/package.json',
+          sources: [{ text: pkg, fields: ['type'], objects: ['scripts'] }],
+          mode: 0o644,
+        },
+      ]);
+      expect(set.text).toEqual([
+        { path: '.gitignore', comment: '#', lines: ['/.scratch/temp/', '/tools/x/'], mode: 0o644 },
+      ]);
+      expect(textOf(set.owned.get('bin/dev')?.bytes ?? new Uint8Array())).toBe('dev');
+    });
+
+    it('gives only the layers listed', () => {
+      const set = combineLayers(layers, ['base']);
+      expect(set.owned.size).toBe(0);
+      expect(set.text[0]?.lines).toEqual(['/.scratch/temp/']);
+    });
+  });
+
+  describe('textLines()', () => {
+    it('splits the lines without the empty one after the final newline', () => {
+      expect(textLines('a\nb\n')).toEqual(['a', 'b']);
+      expect(textLines('a\nb')).toEqual(['a', 'b']);
+      expect(textLines('')).toEqual([]);
+    });
+  });
+
+  describe('layerSetPaths()', () => {
+    it('lists the owned, folder and merged paths, sorted, once each', () => {
+      const set = combineLayers(layers, ['base', 'tooling']);
+      expect(layerSetPaths(set, ['tools/src/bootstrap/a.ts', 'tools/src/bootstrap/z.ts'])).toEqual([
+        '.gitignore',
+        'bin/dev',
+        'tools/package.json',
+        'tools/src/bootstrap/a.ts',
+        'tools/src/bootstrap/z.ts',
+      ]);
+    });
+  });
+});

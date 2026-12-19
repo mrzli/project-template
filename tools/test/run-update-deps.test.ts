@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import type { Step } from '../src/bootstrap';
+import { markerText } from '../src/marker';
 import type { SyncPlaces } from '../src/run-sync';
 import { runUpdateDeps, type UpdateDepsEffects } from '../src/run-update-deps';
 
@@ -14,10 +15,14 @@ const places: SyncPlaces = {
 };
 
 const manifest = JSON.stringify({
-  files: ['tools/bunfig.toml'],
-  folders: ['tools/docs/conventions/shared'],
-  package: { path: 'tools/package.json', fields: [], objects: ['devDependencies'] },
+  description: 'The tooling.',
+  requires: [],
+  owned: { files: ['tools/bunfig.toml'], folders: ['tools/docs/conventions/shared'] },
   starting: ['tools/package.json', 'tools/bun.lock'],
+  merged: {
+    json: [{ path: 'tools/package.json', fields: [], objects: ['devDependencies'] }],
+    text: [],
+  },
 });
 const packageText = JSON.stringify({
   name: '{{name}}-tooling',
@@ -32,7 +37,7 @@ function projectFiles(folder: string, name: string): [string, string][] {
     [`${folder}/tools/bunfig.toml`, 'bunfig'],
     [`${folder}/tools/package.json`, packageText.replace('{{name}}', name)],
     [`${folder}/tools/docs/conventions/shared/style.md`, 'style'],
-    [`${folder}/tools/project-tooling.json`, `{ "commit": "${COMMIT}" }\n`],
+    [`${folder}/.project-template.json`, markerText({ commit: COMMIT, layers: ['tooling'] })],
   ];
 }
 
@@ -49,11 +54,11 @@ interface World {
 
 function worldOf(world: World) {
   const files = new Map<string, string>([
-    ['/repo/template/sync.json', manifest],
-    ['/repo/template/tools/package.json', packageText],
-    ['/repo/template/tools/bunfig.toml', 'bunfig'],
-    ['/repo/template/tools/bun.lock', lockText],
-    ['/repo/template/tools/docs/conventions/shared/style.md', 'style'],
+    ['/repo/layers/tooling/sync.json', manifest],
+    ['/repo/layers/tooling/tools/package.json', packageText],
+    ['/repo/layers/tooling/tools/bunfig.toml', 'bunfig'],
+    ['/repo/layers/tooling/tools/bun.lock', lockText],
+    ['/repo/layers/tooling/tools/docs/conventions/shared/style.md', 'style'],
     ['/owner/.meta/templates/base/docs/conventions/shared/style.md', 'style'],
     ...projectFiles('/repo', 'repo'),
     ...projectFiles('/p/proj', 'proj'),
@@ -65,7 +70,7 @@ function worldOf(world: World) {
   const steps: string[] = [];
   const stdout: Readonly<Record<string, string>> = {
     'git rev-parse': '/repo/.git\n',
-    'git log of the template': `${COMMIT}\n`,
+    'git log of the layers': `${COMMIT}\n`,
     'git branch --show-current': 'template\n',
     'git for-each-ref': 'refs/heads/main\n',
     'arc projects local': '/p/proj\n',
@@ -174,18 +179,18 @@ describe('run-update-deps', () => {
         'out:   oxlint: 1.0.0 → 1.1.0',
         'out: Newer versions are available for 1 template pin.',
       ]);
-      expect(world.files.get('/repo/template/tools/package.json')).toBe(packageText);
+      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
       expect(world.steps.join('\n')).not.toContain('git');
     });
 
     it('refuses to update when the template has uncommitted files', async () => {
       const world = worldOf({
         newest: '1.1.0',
-        stdout: { 'git status of the template': ' M template/tools/package.json\n' },
+        stdout: { 'git status of the layers': ' M layers/tooling/tools/package.json\n' },
       });
       expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(1);
-      expect(world.files.get('/repo/template/tools/package.json')).toBe(packageText);
-      expect(world.shown.at(-1)).toContain('uncommitted or ignored files under template/');
+      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
+      expect(world.shown.at(-1)).toContain('uncommitted or ignored files under layers/');
     });
 
     it('leaves the template as it is when .meta is missing', async () => {
@@ -194,7 +199,7 @@ describe('run-update-deps', () => {
         missing: ['/owner/.meta/templates/base/docs/conventions/shared/style.md'],
       });
       expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(1);
-      expect(world.files.get('/repo/template/tools/package.json')).toBe(packageText);
+      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
       expect(world.steps.join('\n')).not.toContain('git commit');
       expect(world.shown.at(-1)).toContain('is missing or empty');
     });
@@ -205,7 +210,7 @@ describe('run-update-deps', () => {
         stdout: { 'git branch --show-current': 'master\n' },
       });
       expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(1);
-      expect(world.files.get('/repo/template/tools/package.json')).toBe(packageText);
+      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
       expect(world.steps.join('\n')).not.toContain('git commit');
       expect(world.shown.at(-1)).toContain('on its main branch master');
     });
@@ -216,10 +221,10 @@ describe('run-update-deps', () => {
         stdout: { 'git status': ' M tools/bun.lock\n' },
       });
       expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(1);
-      expect(world.files.get('/repo/template/tools/package.json')).toBe(packageText);
+      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
       expect(world.steps.join('\n')).not.toContain('git commit');
       expect(world.steps).toContain(
-        'git status --porcelain --untracked-files=all --ignored -- tools/package.json tools/project-tooling.json tools/bun.lock',
+        'git status --porcelain --untracked-files=all --ignored -- tools/package.json .project-template.json tools/bun.lock',
       );
       expect(world.shown.join('\n')).toContain(
         'This repository has uncommitted or ignored changes in the paths that sync writes',
@@ -229,15 +234,15 @@ describe('run-update-deps', () => {
     it('leaves the template as it is when --only names an unknown project', async () => {
       const world = worldOf({ newest: '1.1.0' });
       expect(await runUpdateDeps(places, { only: ['other'], check: false }, world.effects)).toBe(2);
-      expect(world.files.get('/repo/template/tools/package.json')).toBe(packageText);
+      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
       expect(world.steps.join('\n')).not.toContain('git commit');
     });
 
     it('leaves the template as it is and runs no install when linking the libraries fails', async () => {
       const world = worldOf({ newest: '1.1.0', withoutLibrary: true });
       expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(1);
-      expect(world.files.get('/repo/template/tools/package.json')).toBe(packageText);
-      expect(world.files.get('/repo/template/tools/bun.lock')).toBe(lockText);
+      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
+      expect(world.files.get('/repo/layers/tooling/tools/bun.lock')).toBe(lockText);
       expect(world.steps.join('\n')).not.toContain('bun install --lockfile-only');
       expect(world.steps.join('\n')).not.toContain('git commit');
       expect(world.shown.join('\n')).toContain(
@@ -249,14 +254,15 @@ describe('run-update-deps', () => {
       const world = worldOf({ newest: '1.1.0' });
       await runUpdateDeps(places, { only: ['proj'], check: false }, world.effects);
       expect(
-        JSON.parse(world.files.get('/repo/template/tools/package.json') ?? '').devDependencies,
+        JSON.parse(world.files.get('/repo/layers/tooling/tools/package.json') ?? '')
+          .devDependencies,
       ).toEqual({ oxlint: '1.1.0' });
-      expect(world.files.get('/repo/template/tools/bun.lock')).toBe(
+      expect(world.files.get('/repo/layers/tooling/tools/bun.lock')).toBe(
         '{ "name": "{{name}}-tooling", "oxlint": "1.1.0" }',
       );
       expect(world.steps).toContain('link /scratch/.links/mrzli-jslib/cli -> /owner/cli');
       expect(world.steps).toContain(
-        'git add -- /repo/template/tools/package.json /repo/template/tools/bun.lock',
+        'git add -- /repo/layers/tooling/tools/package.json /repo/layers/tooling/tools/bun.lock',
       );
       expect(
         world.steps.some((step) => step.startsWith('git commit --quiet -m Update the template')),

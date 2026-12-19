@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { mergePackage } from '../src/merge';
+import { mergeJson, mergeTextBlock } from '../src/merge';
 
 const owned = { fields: ['private', 'type'], objects: ['scripts', 'devDependencies'] };
 
@@ -13,10 +13,10 @@ const template = JSON.stringify({
 });
 
 describe('merge', () => {
-  describe('mergePackage()', () => {
+  describe('mergeJson()', () => {
     it('keeps the project own text when nothing owned differs', () => {
       const project = `{"name":"mine","private":true,"type":"module","scripts":{"test":"bun test"},"devDependencies":{"oxlint":"2.0.0","typescript":"7.0.2"}}`;
-      expect(mergePackage(template, project, owned)).toEqual({
+      expect(mergeJson(template, project, owned, 'package.json')).toEqual({
         kind: 'merged',
         text: project,
         changed: [],
@@ -30,7 +30,7 @@ describe('merge', () => {
         scripts: { custom: 'x', test: 'old' },
         devDependencies: { oxlint: '1.0.0', zod: '1.0.0' },
       });
-      const merged = mergePackage(template, project, owned);
+      const merged = mergeJson(template, project, owned, 'package.json');
       expect(merged.kind).toBe('merged');
       if (merged.kind !== 'merged') {
         return;
@@ -54,33 +54,89 @@ describe('merge', () => {
     });
 
     it('adds an owned object that the project lacks', () => {
-      const merged = mergePackage(template, '{"name":"mine"}', owned);
+      const merged = mergeJson(template, '{"name":"mine"}', owned, 'package.json');
       expect(merged.kind === 'merged' ? merged.changed : []).toContain('scripts.test');
     });
 
     it('reports a text that is not JSON or not an object', () => {
-      expect(mergePackage('[', '{}', owned)).toEqual({
+      expect(mergeJson('[', '{}', owned, 'package.json')).toEqual({
         kind: 'problem',
-        message: 'The template package.json is not valid JSON.',
+        message: "The layer's package.json is not valid JSON.",
       });
-      expect(mergePackage(template, '[]', owned)).toEqual({
+      expect(mergeJson(template, '[]', owned, 'package.json')).toEqual({
         kind: 'problem',
         message: 'package.json is not a JSON object.',
       });
     });
 
     it('reports a template without an owned field or object, and a project object that is not one', () => {
-      expect(mergePackage('{}', '{}', owned)).toEqual({
+      expect(mergeJson('{}', '{}', owned, 'package.json')).toEqual({
         kind: 'problem',
-        message: 'The template package.json has no private.',
+        message: "The layer's package.json has no private.",
       });
-      expect(mergePackage('{"private":true,"type":"module"}', '{}', owned)).toEqual({
+      expect(mergeJson('{"private":true,"type":"module"}', '{}', owned, 'package.json')).toEqual({
         kind: 'problem',
-        message: 'The template package.json has no scripts object.',
+        message: "The layer's package.json has no scripts object.",
       });
-      expect(mergePackage(template, '{"scripts":[]}', owned)).toEqual({
+      expect(mergeJson(template, '{"scripts":[]}', owned, 'package.json')).toEqual({
         kind: 'problem',
         message: 'scripts in package.json is not an object.',
+      });
+    });
+  });
+
+  describe('mergeTextBlock()', () => {
+    const begin =
+      "# project-template begin: the template's sync overwrites edits from here to the end line";
+    const block = [begin, '/a/', '/b/', '# project-template end'];
+
+    it('makes a missing file of only the block', () => {
+      expect(mergeTextBlock(undefined, '#', ['/a/', '/b/'], '.gitignore')).toEqual({
+        kind: 'merged',
+        text: `${block.join('\n')}\n`,
+        changed: ['block'],
+      });
+    });
+
+    it('adds the block after the project lines, with an empty line between', () => {
+      expect(mergeTextBlock('/own/', '#', ['/a/', '/b/'], '.gitignore')).toEqual({
+        kind: 'merged',
+        text: `/own/\n\n${block.join('\n')}\n`,
+        changed: ['block'],
+      });
+    });
+
+    it('rewrites only the block, and keeps the lines around it', () => {
+      const own = ['/before/', begin, '/old/', '# project-template end', '/after/', ''].join('\n');
+      expect(mergeTextBlock(own, '#', ['/a/', '/b/'], '.gitignore')).toEqual({
+        kind: 'merged',
+        text: ['/before/', ...block, '/after/', ''].join('\n'),
+        changed: ['block'],
+      });
+    });
+
+    it('finds the block by the start of its begin line', () => {
+      const own = `# project-template begin, old words\n/a/\n/b/\n# project-template end\n`;
+      const merged = mergeTextBlock(own, '#', ['/a/', '/b/'], '.gitignore');
+      expect(merged).toEqual({ kind: 'merged', text: `${block.join('\n')}\n`, changed: ['block'] });
+    });
+
+    it('keeps the text and changes nothing when the block is current', () => {
+      const own = `/own/\n\n${block.join('\n')}\n`;
+      expect(mergeTextBlock(own, '#', ['/a/', '/b/'], '.gitignore')).toEqual({
+        kind: 'merged',
+        text: own,
+        changed: [],
+      });
+    });
+
+    it('refuses a file whose marks are not one begin and one end after it', () => {
+      const twice = `${block.join('\n')}\n${block.join('\n')}\n`;
+      expect(mergeTextBlock(twice, '#', [], '.gitignore').kind).toBe('problem');
+      expect(mergeTextBlock(`${begin}\n`, '#', [], '.gitignore').kind).toBe('problem');
+      expect(mergeTextBlock(`# project-template end\n${begin}\n`, '#', [], '.gitignore')).toEqual({
+        kind: 'problem',
+        message: '.gitignore has its "# project-template end" line before its begin line.',
       });
     });
   });

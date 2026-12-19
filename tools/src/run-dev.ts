@@ -1,7 +1,7 @@
 import { read, usageError, type Values } from '@mrzli-jslib/cli';
 
 import { type DevInput, ensureNever, linkEffects, runStepCaptured } from './bootstrap';
-import { devProgram, sync, updateDeps } from './commands';
+import { devProgram, init, sync, updateDeps } from './commands';
 import {
   listFiles,
   makeLink,
@@ -17,6 +17,7 @@ import {
   writeFileWithMode,
   writeText,
 } from './effects';
+import { descriptionProblem } from './init';
 import { runInit, type InitEffects } from './run-init';
 import { runSync, type SyncEffects, type SyncPlaces } from './run-sync';
 import { runUpdateDeps, type UpdateDepsEffects } from './run-update-deps';
@@ -87,7 +88,16 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
       return runVerify(placesOf(input), effects);
     }
     case 'init': {
-      return runInit(input.projectFolder, input.workingFolder, given.positionals.path, effects);
+      const problem = descriptionProblem(given.options.description);
+      if (problem !== undefined) {
+        return Promise.resolve(reportUsage(input, effects, init, problem));
+      }
+      return runInit(
+        input.projectFolder,
+        input.workingFolder,
+        { path: given.positionals.path, description: given.options.description },
+        effects,
+      );
     }
     case 'sync': {
       const only = onlyNames(given.options.only);
@@ -131,7 +141,7 @@ function placesOf(input: DevInput): SyncPlaces {
 function reportUsage(
   input: DevInput,
   effects: DevEffects,
-  command: typeof sync | typeof updateDeps,
+  command: typeof init | typeof sync | typeof updateDeps,
   problem: string,
 ): number {
   const error = usageError(command, [devProgram.name], problem, input.width);

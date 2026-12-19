@@ -1,16 +1,16 @@
 import { dirname, join } from 'node:path';
 
 import { linkManifestLibraries, type Step } from './bootstrap';
-import { loadManifest, TEMPLATE_FOLDER } from './manifest';
+import { layerFilePath, TOOLING_LAYER, TOOLING_PACKAGE } from './layers';
 import {
   prepareSync,
   selfSyncProblem,
-  sourcePackage,
   type SyncEffects,
   syncProjects,
   type SyncPlaces,
 } from './run-sync';
 import type { ProjectQuery } from './sync';
+import { withLayerFile } from './template';
 import {
   depsCommitMessage,
   depsReportLines,
@@ -56,13 +56,8 @@ export async function runUpdateDeps(
   args: UpdateDepsArgs,
   effects: UpdateDepsEffects,
 ): Promise<number> {
-  const read = await loadManifest(places.repositoryFolder, effects.readText);
-  if (read.kind === 'problem') {
-    effects.err(read.message);
-    return 1;
-  }
-  const templateFolder = join(places.repositoryFolder, TEMPLATE_FOLDER);
-  const packagePath = join(templateFolder, read.manifest.package.path);
+  const packageLabel = layerFilePath(TOOLING_LAYER, TOOLING_PACKAGE);
+  const packagePath = join(places.repositoryFolder, packageLabel);
   const toolsFolder = dirname(packagePath);
   const bunfigPath = join(toolsFolder, bunfigName);
   const lockPath = join(toolsFolder, lockfileName);
@@ -71,11 +66,11 @@ export async function runUpdateDeps(
   const lockText = await effects.readText(lockPath);
   if (packageText === undefined || bunfigText === undefined || lockText === undefined) {
     effects.err(
-      `Could not read the template's ${read.manifest.package.path}, ${bunfigName} and ${lockfileName}.`,
+      `Could not read ${packageLabel} and the ${bunfigName} and ${lockfileName} beside it.`,
     );
     return 1;
   }
-  const pins = readPins(packageText, `${TEMPLATE_FOLDER}/${read.manifest.package.path}`);
+  const pins = readPins(packageText, packageLabel);
   if (pins.kind === 'problem') {
     effects.err(pins.message);
     return 1;
@@ -101,7 +96,14 @@ export async function runUpdateDeps(
     return prepared.exitCode;
   }
   const newPackage = withPins(packageText, changes.changes);
-  const self = await selfSyncProblem(places, prepared.prepared, sourcePackage(newPackage), effects);
+  const packageFile = prepared.prepared.source.layers
+    .get(TOOLING_LAYER)
+    ?.files.get(TOOLING_PACKAGE);
+  const newLayers = withLayerFile(prepared.prepared.source.layers, TOOLING_LAYER, TOOLING_PACKAGE, {
+    bytes: new TextEncoder().encode(newPackage),
+    mode: packageFile?.mode ?? 0o644,
+  });
+  const self = await selfSyncProblem(places, prepared.prepared, newLayers, effects);
   if (self !== undefined) {
     effects.err(self);
     return 1;

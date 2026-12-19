@@ -1,121 +1,111 @@
 import { describe, expect, it } from 'bun:test';
 
-import type { Manifest } from '../src/manifest';
-import {
-  fillPlaceholders,
-  normalMode,
-  planProjectFiles,
-  type ProjectFilesEffects,
-  readProjectFiles,
-  type TemplateFile,
-  writeProjectFiles,
-} from '../src/project-files';
+import { combineLayers } from '../src/layers';
+import { fillPlaceholders, planProjectFiles, writeProjectFiles } from '../src/project-files';
+import { bytesOf, fileOf, layerOf, layersOf, textOf } from './layer-fixture';
 
-const manifest: Manifest = {
-  files: ['bin/dev'],
-  folders: ['tools/src/bootstrap'],
-  package: { path: 'tools/package.json', fields: [], objects: [] },
-  starting: ['tools/package.json'],
-};
+const values = { name: 'app', owner: 'me', description: 'An app.' };
 
-const folderFiles = ['tools/src/bootstrap/index.ts'];
-
-// The UTF-8 bytes of a text.
-function bytesOf(text: string): Uint8Array {
-  return new TextEncoder().encode(text);
+// A base layer that starts a README and merges a .gitignore block, and a
+// tooling layer that owns bin/dev and starts and merges a package.json.
+const layers = layersOf(
+  layerOf(
+    'base',
+    {
+      starting: ['README.md'],
+      merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] },
+    },
+    { 'README.md': '# {{name}} by {{owner}}\n\n{{description}}\n', '.gitignore': '/tmp/\n' },
+  ),
+  {
+    ...layerOf(
+      'tooling',
+      {
+        owned: { files: ['bin/dev'], folders: [] },
+        starting: ['tools/package.json'],
+        merged: {
+          json: [{ path: 'tools/package.json', fields: ['type'], objects: [] }],
+          text: [],
+        },
+      },
+      { 'tools/package.json': '{ "name": "{{name}}-tooling", "type": "module" }' },
+    ),
+  },
+);
+const withBinDev = new Map(layers);
+const tooling = layers.get('tooling');
+if (tooling !== undefined) {
+  withBinDev.set('tooling', {
+    ...tooling,
+    files: new Map([...tooling.files, ['bin/dev', { bytes: new Uint8Array([0xff]), mode: 0o755 }]]),
+  });
 }
-
-// Bytes that are not valid UTF-8.
-const notUtf8 = new Uint8Array([0x61, 0xff, 0xfe, 0x00]);
-
-const templateFiles: ReadonlyMap<string, TemplateFile> = new Map([
-  ['bin/dev', { bytes: bytesOf('dev {{kept}}'), mode: 0o755 }],
-  ['tools/src/bootstrap/index.ts', { bytes: bytesOf('index'), mode: 0o644 }],
-  ['tools/package.json', { bytes: bytesOf('{ "name": "{{name}}-tooling" }'), mode: 0o600 }],
-]);
+const set = combineLayers(withBinDev, ['base', 'tooling']);
 
 describe('project-files', () => {
   describe('planProjectFiles()', () => {
-    it('keeps the owned files as they are and fills in the starting files, with their modes', () => {
-      expect(planProjectFiles({ manifest, folderFiles, templateFiles, name: 'app' })).toEqual({
-        kind: 'files',
-        files: [
-          { path: 'bin/dev', bytes: bytesOf('dev {{kept}}'), mode: 0o755 },
-          { path: 'tools/src/bootstrap/index.ts', bytes: bytesOf('index'), mode: 0o644 },
-          { path: 'tools/package.json', bytes: bytesOf('{ "name": "app-tooling" }'), mode: 0o600 },
+    it('fills in the starting files and adds the owned and merged files, with their modes', () => {
+      const planned = planProjectFiles({ set, values, existing: new Map() });
+      expect(planned.kind).toBe('files');
+      if (planned.kind !== 'files') {
+        return;
+      }
+      const written = Object.fromEntries(
+        planned.plan.writes.map(({ path, bytes, mode }) => [path, [textOf(bytes), mode]]),
+      );
+      expect(written).toEqual({
+        'README.md': ['# app by me\n\nAn app.\n', 0o644],
+        'tools/package.json': ['{ "name": "app-tooling", "type": "module" }', 0o644],
+        'bin/dev': [textOf(new Uint8Array([0xff])), 0o755],
+        '.gitignore': [
+          "# project-template begin: the template's sync overwrites edits from here to the end line\n/tmp/\n# project-template end\n",
+          0o644,
         ],
       });
-    });
-
-    it('fills in every placeholder of the name', () => {
-      const files = new Map([
-        ...templateFiles,
-        ['tools/package.json', { bytes: bytesOf('{{name}} {{name}}'), mode: 0o644 }],
-      ]);
-      const actual = planProjectFiles({ manifest, folderFiles, templateFiles: files, name: 'app' });
-      expect(actual.kind === 'files' ? actual.files.at(-1)?.bytes : undefined).toEqual(
-        bytesOf('app app'),
+      expect(planned.plan.writes.find(({ path }) => path === 'bin/dev')?.bytes).toEqual(
+        new Uint8Array([0xff]),
       );
+      expect(planned.plan.kept).toEqual([]);
     });
 
-    it('passes the bytes of an owned file through as they are, also when they are not UTF-8', () => {
-      const files = new Map([...templateFiles, ['bin/dev', { bytes: notUtf8, mode: 0o755 }]]);
-      const actual = planProjectFiles({ manifest, folderFiles, templateFiles: files, name: 'app' });
-      expect(actual.kind === 'files' ? actual.files[0] : undefined).toEqual({
-        path: 'bin/dev',
-        bytes: notUtf8,
-        mode: 0o755,
+    it('keeps the starting files that the project has, and merges into its own files', () => {
+      const planned = planProjectFiles({
+        set,
+        values,
+        existing: new Map([
+          ['README.md', fileOf('# Mine\n')],
+          ['.gitignore', fileOf('/own/\n')],
+        ]),
       });
+      expect(planned.kind === 'files' ? planned.plan.kept : []).toEqual(['README.md']);
+      const paths = planned.kind === 'files' ? planned.plan.writes.map(({ path }) => path) : [];
+      expect(paths.toSorted()).toEqual(['.gitignore', 'bin/dev', 'tools/package.json']);
+      const gitignore =
+        planned.kind === 'files'
+          ? planned.plan.writes.find(({ path }) => path === '.gitignore')
+          : undefined;
+      expect(
+        textOf(gitignore?.bytes ?? new Uint8Array()).startsWith('/own/\n\n# project-template'),
+      ).toBe(true);
     });
 
-    it('reports a starting file that is not UTF-8 text', () => {
-      const files = new Map([
-        ...templateFiles,
-        ['tools/package.json', { bytes: notUtf8, mode: 0o644 }],
-      ]);
+    it('reports a starting file that is not UTF-8 text, and an unknown placeholder', () => {
+      const bad = layersOf({
+        path: 'base',
+        manifest: layerOf('base', { starting: ['a', 'b'] }, {}).manifest,
+        files: new Map([
+          ['a', { bytes: new Uint8Array([0xff]), mode: 0o644 }],
+          ['b', fileOf('{{name}} {{nope}}')],
+        ]),
+      });
       expect(
-        planProjectFiles({ manifest, folderFiles, templateFiles: files, name: 'app' }),
-      ).toEqual({ kind: 'problems', problems: ['template/tools/package.json is not UTF-8 text'] });
-    });
-
-    it('reports every missing file and every unknown placeholder of a starting file', () => {
-      const files = new Map([
-        ['tools/src/bootstrap/index.ts', { bytes: bytesOf('index'), mode: 0o644 }],
-        ['tools/package.json', { bytes: bytesOf('{{name}} {{other}}'), mode: 0o644 }],
-      ]);
-      expect(
-        planProjectFiles({ manifest, folderFiles, templateFiles: files, name: 'app' }),
+        planProjectFiles({ set: combineLayers(bad, ['base']), values, existing: new Map() }),
       ).toEqual({
         kind: 'problems',
         problems: [
-          'template/bin/dev is missing',
-          'template/tools/package.json has an unknown placeholder: {{other}}',
+          'The starting file a is not UTF-8 text',
+          'The starting file b has an unknown placeholder: {{nope}}',
         ],
-      });
-    });
-  });
-
-  describe('readProjectFiles()', () => {
-    it('reads the files of the owned folders too, and plans from what it read', async () => {
-      const effects: ProjectFilesEffects = {
-        listFiles: (folder) =>
-          Promise.resolve(folder === '/repo/template/tools/src/bootstrap' ? ['index.ts'] : []),
-        readTemplateFile: (path) =>
-          Promise.resolve(templateFiles.get(path.slice('/repo/template/'.length))),
-      };
-      expect(await readProjectFiles('/repo/template', manifest, 'app', effects)).toEqual(
-        planProjectFiles({ manifest, folderFiles, templateFiles, name: 'app' }),
-      );
-    });
-
-    it('plans a file it cannot read as missing', async () => {
-      const effects: ProjectFilesEffects = {
-        listFiles: () => Promise.resolve([]),
-        readTemplateFile: () => Promise.resolve(undefined),
-      };
-      expect(await readProjectFiles('/repo/template', manifest, 'app', effects)).toEqual({
-        kind: 'problems',
-        problems: ['template/bin/dev is missing', 'template/tools/package.json is missing'],
       });
     });
   });
@@ -127,7 +117,7 @@ describe('project-files', () => {
         '/work/app',
         [{ path: 'bin/dev', bytes: bytesOf('dev'), mode: 0o755 }],
         (path, bytes, mode) => {
-          written.push(`${path} ${new TextDecoder().decode(bytes)} ${mode.toString(8)}`);
+          written.push(`${path} ${textOf(bytes)} ${mode.toString(8)}`);
           return Promise.resolve();
         },
       );
@@ -135,20 +125,16 @@ describe('project-files', () => {
     });
   });
 
-  describe('normalMode()', () => {
-    it('keeps only whether any execute bit is set', () => {
-      expect(normalMode(0o100644)).toBe(0o644);
-      expect(normalMode(0o664)).toBe(0o644);
-      expect(normalMode(0o600)).toBe(0o644);
-      expect(normalMode(0o100755)).toBe(0o755);
-      expect(normalMode(0o775)).toBe(0o755);
-      expect(normalMode(0o744)).toBe(0o755);
-    });
-  });
-
   describe('fillPlaceholders()', () => {
-    it('fills every name placeholder', () => {
-      expect(fillPlaceholders('{{name}}-tooling {{name}}', 'app')).toBe('app-tooling app');
+    it('fills every placeholder, each time it occurs', () => {
+      expect(fillPlaceholders('{{name}}-tooling {{name}} {{owner}}: {{description}}', values)).toBe(
+        'app-tooling app me: An app.',
+      );
+    });
+
+    it('leaves the fill marks for the skill', () => {
+      const mark = "<!-- fill: the project's purpose -->";
+      expect(fillPlaceholders(mark, values)).toBe(mark);
     });
   });
 });

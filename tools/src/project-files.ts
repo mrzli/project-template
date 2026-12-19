@@ -1,53 +1,46 @@
 import { join } from 'node:path';
 
-import { type Manifest, TEMPLATE_FOLDER } from './manifest';
+import { decodeUtf8, type ProjectFile, type TemplateFile } from './files';
+import type { LayerSet } from './layers';
+import { type FilesPlan, planOwnedCopies } from './owned-copies';
 
-// The files that a new project gets from the template: the owned files, the
-// files of the owned folders, and the starting files with the project's name
-// filled in. Both init and verify's copy of the template make a project from
+// The files that a project gets when it takes layers: the starting files it
+// lacks, with the placeholders filled in, then the owned files, the files of
+// the owned folders and the layers' parts of the merged files, as a sync
+// would write them. Both init and verify's copy of the template plan with
 // planProjectFiles, so the two cannot differ in what they copy or refuse.
 
-// The placeholder in the starting files for the project's name.
-const namePlaceholder = '{{name}}';
-
-// The mode of a file as Git stores it, which keeps only whether the file is
-// executable: 0o755 when any execute bit of mode is set, otherwise 0o644. The
-// readers of the template, a checkout, a worktree and a committed tree use it,
-// so that they agree whatever the umask.
-export function normalMode(mode: number): number {
-  return (mode & 0o111) === 0 ? 0o644 : 0o755;
+// The values that the placeholders in the starting files stand for.
+export interface Placeholders {
+  // The project's repository name, for {{name}}.
+  readonly name: string;
+  // Its GitHub owner, for {{owner}}.
+  readonly owner: string;
+  // Its one-sentence description, for {{description}}.
+  readonly description: string;
 }
 
-// The text of a starting file with the placeholders filled in for the
-// project named name.
-export function fillPlaceholders(text: string, name: string): string {
-  return text.replaceAll(namePlaceholder, name);
-}
-
-// A file of the template: its bytes and its mode, 0o644 or 0o755, as
-// normalMode gives it.
-export interface TemplateFile {
-  readonly bytes: Uint8Array;
-  readonly mode: number;
-}
-
-// A file to write in a project, relative to it.
-export interface ProjectFile {
-  readonly path: string;
-  readonly bytes: Uint8Array;
-  readonly mode: number;
+// The text of a starting file with the placeholders filled in.
+export function fillPlaceholders(text: string, values: Placeholders): string {
+  return text
+    .replaceAll('{{name}}', values.name)
+    .replaceAll('{{owner}}', values.owner)
+    .replaceAll('{{description}}', values.description);
 }
 
 // What planProjectFiles takes.
 export interface ProjectFilesInput {
-  readonly manifest: Manifest;
-  // The files of the manifest's owned folders, relative to the template.
-  readonly folderFiles: readonly string[];
-  // The template's files, by their path relative to the template. A file that
-  // the project gets and that is not here is missing.
-  readonly templateFiles: ReadonlyMap<string, TemplateFile>;
-  // The project's name, which the placeholder stands for.
-  readonly name: string;
+  readonly set: LayerSet;
+  readonly values: Placeholders;
+  // The project's files at the starting paths, the owned paths, below the
+  // owned folders, and at the merged paths, which a new project lacks.
+  readonly existing: ReadonlyMap<string, TemplateFile>;
+}
+
+// The files to write and remove in a project.
+export interface ProjectFilesPlan extends FilesPlan {
+  // The starting files that the project has already, and keeps.
+  readonly kept: readonly string[];
 }
 
 export const PROJECT_FILES_KINDS = ['files', 'problems'] as const;
@@ -59,7 +52,7 @@ export interface ProjectFilesBase {
 
 export interface ProjectFilesFiles extends ProjectFilesBase {
   readonly kind: 'files';
-  readonly files: readonly ProjectFile[];
+  readonly plan: ProjectFilesPlan;
 }
 
 export interface ProjectFilesProblems extends ProjectFilesBase {
@@ -68,84 +61,63 @@ export interface ProjectFilesProblems extends ProjectFilesBase {
   readonly problems: readonly string[];
 }
 
-// The files to write in a new project, or the problems with the template that
-// prevent it.
+// What to write in a project, or the problems with the layers that prevent it.
 export type ProjectFiles = ProjectFilesFiles | ProjectFilesProblems;
 
-// What readProjectFiles uses of the outside world.
-export interface ProjectFilesEffects {
-  // The paths of the files below a folder, relative to it, or none when the
-  // folder is missing.
-  readonly listFiles: (folder: string) => Promise<readonly string[]>;
-  // Reads a file's bytes with its permission bits, or returns undefined when
-  // it is missing.
-  readonly readTemplateFile: (path: string) => Promise<TemplateFile | undefined>;
-}
-
-// The paths, relative to the template and to a project, of the files that a
-// project gets: the owned files, the files of the owned folders, and the
-// starting files.
-function projectPaths(manifest: Manifest, folderFiles: readonly string[]): string[] {
-  return [...manifest.files, ...folderFiles, ...manifest.starting];
-}
-
-// The files to write in a new project named input.name, or every problem: a
-// file that is missing, a starting file that is not UTF-8 text, and a starting
-// file that still holds a placeholder after the filling. The owned files and
-// the files of the owned folders keep their bytes. The starting files are
-// UTF-8 text with the placeholders filled in.
+// What the project at input.existing gets from the layer set, or every
+// problem: a starting file that is not UTF-8 text or still holds a placeholder
+// after the filling, and a merged file that cannot be merged. A starting file
+// that the project has already stays as it is.
 export function planProjectFiles(input: ProjectFilesInput): ProjectFiles {
-  const { manifest, folderFiles, templateFiles, name } = input;
-  const starting = new Set(manifest.starting);
-  const files: ProjectFile[] = [];
+  const { set, values, existing } = input;
+  const starting: ProjectFile[] = [];
+  const kept: string[] = [];
   const problems: string[] = [];
-  for (const path of projectPaths(manifest, folderFiles)) {
-    const file = templateFiles.get(path);
-    if (file === undefined) {
-      problems.push(`${TEMPLATE_FOLDER}/${path} is missing`);
-      continue;
-    }
-    if (!starting.has(path)) {
-      files.push({ path, ...file });
+  for (const [path, file] of set.starting) {
+    if (existing.has(path)) {
+      kept.push(path);
       continue;
     }
     const text = decodeUtf8(file.bytes);
     if (text === undefined) {
-      problems.push(`${TEMPLATE_FOLDER}/${path} is not UTF-8 text`);
+      problems.push(`The starting file ${path} is not UTF-8 text`);
       continue;
     }
-    const content = fillPlaceholders(text, name);
+    const content = fillPlaceholders(text, values);
     const leftover = leftoverPlaceholder(content);
     if (leftover === undefined) {
-      files.push({ path, bytes: new TextEncoder().encode(content), mode: file.mode });
+      starting.push({ path, bytes: new TextEncoder().encode(content), mode: file.mode });
     } else {
-      problems.push(`${TEMPLATE_FOLDER}/${path} has an unknown placeholder: ${leftover}`);
+      problems.push(`The starting file ${path} has an unknown placeholder: ${leftover}`);
     }
   }
-  return problems.length === 0 ? { kind: 'files', files } : { kind: 'problems', problems };
-}
-
-// Reads the template in templateFolder and plans the files of a new project
-// named name, as planProjectFiles does.
-export async function readProjectFiles(
-  templateFolder: string,
-  manifest: Manifest,
-  name: string,
-  effects: ProjectFilesEffects,
-): Promise<ProjectFiles> {
-  const folderFiles = await listFolderFiles(templateFolder, manifest, effects.listFiles);
-  const read = await Promise.all(
-    projectPaths(manifest, folderFiles).map(
-      async (path) => [path, await effects.readTemplateFile(join(templateFolder, path))] as const,
-    ),
-  );
-  const templateFiles = new Map<string, TemplateFile>();
-  for (const [path, file] of read) {
-    if (file !== undefined) {
-      templateFiles.set(path, file);
-    }
+  if (problems.length > 0) {
+    return { kind: 'problems', problems };
   }
-  return planProjectFiles({ manifest, folderFiles, templateFiles, name });
+  const project = new Map([...existing, ...starting.map((file) => [file.path, file] as const)]);
+  const owned = planOwnedCopies(set, project);
+  if (owned.kind === 'problems') {
+    return owned;
+  }
+  const { plan } = owned;
+  const rewritten = new Set(plan.writes.map(({ path }) => path));
+  const writes = [...starting.filter(({ path }) => !rewritten.has(path)), ...plan.writes];
+  return {
+    kind: 'files',
+    plan: {
+      changes: [
+        ...starting
+          .filter(({ path }) => !rewritten.has(path))
+          .map(({ path }) => ({ kind: 'add' as const, path, parts: [] })),
+        ...plan.changes.map((change) =>
+          existing.has(change.path) ? change : { ...change, kind: 'add' as const, parts: [] },
+        ),
+      ],
+      writes,
+      removals: plan.removals,
+      kept,
+    },
+  };
 }
 
 // Writes the files into the project folder, with their permission bits.
@@ -156,31 +128,6 @@ export async function writeProjectFiles(
 ): Promise<void> {
   for (const { path, bytes, mode } of files) {
     await writeFile(join(projectFolder, path), bytes, mode);
-  }
-}
-
-// The paths, relative to the template, of the files in the manifest's owned
-// folders, folder by folder.
-async function listFolderFiles(
-  templateFolder: string,
-  manifest: Manifest,
-  listFiles: (folder: string) => Promise<readonly string[]>,
-): Promise<string[]> {
-  const perFolder = await Promise.all(
-    manifest.folders.map(async (folder) =>
-      (await listFiles(join(templateFolder, folder))).map((file) => join(folder, file)),
-    ),
-  );
-  return perFolder.flat();
-}
-
-// The text that the bytes encode in UTF-8, or undefined when they are not
-// valid UTF-8.
-function decodeUtf8(bytes: Uint8Array): string | undefined {
-  try {
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-  } catch {
-    return undefined;
   }
 }
 
