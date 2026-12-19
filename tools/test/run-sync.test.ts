@@ -48,6 +48,14 @@ const SOURCE_FILES: Readonly<Record<string, string>> = {
   '/repo/layers/tooling/tools/src/run-dev.ts': 'run',
   '/repo/layers/tooling/tools/src/bootstrap/index.ts': 'index',
   '/repo/layers/tooling/tools/docs/conventions/shared/typescript/code-style.md': 'style',
+  '/repo/layers/languages/typescript/sync.json': JSON.stringify({
+    description: 'TypeScript.',
+    requires: [],
+    owned: { files: [], folders: ['docs/conventions/shared/typescript'] },
+    starting: [],
+    merged: { json: [], text: [] },
+  }),
+  '/repo/layers/languages/typescript/docs/conventions/shared/typescript/code-style.md': 'style',
 };
 
 // A project that equals the template, with the marker of an old commit.
@@ -566,15 +574,8 @@ describe('run-sync', () => {
       expect(world.shown).toContain('out:   committed on the current branch');
     });
 
-    // The TypeScript layer's rules, and the tooling layer's stale copy of them.
+    // A rule of the TypeScript layer, and the tooling layer's stale copy of it.
     const TYPESCRIPT: Readonly<Record<string, string>> = {
-      '/repo/layers/languages/typescript/sync.json': JSON.stringify({
-        description: 'TypeScript.',
-        requires: [],
-        owned: { files: [], folders: ['docs/conventions/shared/typescript'] },
-        starting: [],
-        merged: { json: [], text: [] },
-      }),
       '/repo/layers/languages/typescript/docs/conventions/shared/typescript/a.md': 'new',
       '/repo/layers/tooling/tools/docs/conventions/shared/typescript/a.md': 'old',
       '/repo/tools/docs/conventions/shared/typescript/a.md': 'old',
