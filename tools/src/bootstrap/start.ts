@@ -10,7 +10,7 @@ import type { Environment } from './steps';
 // The environment variable that marks the new process. Its value is the
 // project's folder, so that bin/dev of another project, run from a command,
 // does not take the mark as its own.
-export const RESTART_VARIABLE = 'PROJECT_TOOLING_RESTARTED';
+export const RESTART_VARIABLE = 'PROJECT_TEMPLATE_RESTARTED';
 
 export const START_ACTION_KINDS = ['run', 'restart', 'fail'] as const;
 export type StartActionKind = (typeof START_ACTION_KINDS)[number];
