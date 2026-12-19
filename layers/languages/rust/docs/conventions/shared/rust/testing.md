@@ -70,13 +70,8 @@ mod tests {
             #[test]
             fn parses_each_example() {
                 for example in EXAMPLES {
-                    let actual = parse_price(example.input).map(|price| price.cents());
-                    assert_eq!(
-                        actual.ok(),
-                        Some(example.expected),
-                        "{}",
-                        example.description
-                    );
+                    let actual = parse_price(example.input).expect(example.description);
+                    assert_eq!(actual.cents(), example.expected, "{}", example.description);
                 }
             }
         }
@@ -89,7 +84,10 @@ mod tests {
                 let actual = parse_price("-1");
                 let error = actual.unwrap_err();
                 assert!(matches!(error, PriceError::Negative { .. }));
-                assert_eq!(error.to_string(), "'price' must not be negative, got \"-1\"");
+                assert_eq!(
+                    error.to_string(),
+                    "'price' must not be negative, got \"-1\""
+                );
             }
         }
     }

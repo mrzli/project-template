@@ -42,8 +42,8 @@ section says. The rest are review checks.
 - Only the binary's `main` turns an error into a message and an exit code.
   It prints the error and each of its sources. Erasing the error's type,
   such as with `Box<dyn Error>`, happens only there.
-- An error message follows the general rule on invalid input: what the
-  value must be and what it was.
+- An error's message follows the general code style's rule on invalid
+  input.
 
 ## Types and data
 
@@ -73,7 +73,8 @@ section says. The rest are review checks.
   format uses serde. A format others read carries a version.
 - Write a file that others read so that they never see it half written:
   write a temporary file in the same folder, flush it with `sync_all`, then
-  rename it over the target.
+  rename it over the target. Then open the folder and call `sync_all` on
+  it, so that the rename survives a crash.
 
 Clippy's `pedantic` group reports casts that can truncate or lose the sign,
 such as `cast_possible_truncation` and `cast_sign_loss`. A `match` with no

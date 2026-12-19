@@ -1,4 +1,4 @@
-# The conventions rules only for libraries
+# Conventions rules only for libraries
 
 The template's conventions split `.meta`'s three shared conventions files
 (`templates/base/docs/conventions/shared/` in the mrzli-jslib meta

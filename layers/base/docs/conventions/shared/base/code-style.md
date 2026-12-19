@@ -4,8 +4,8 @@ The template in mrzli/project-template owns this file, and its sync copies it he
 
 These rules apply to the code of every project, in any language. The rules
 of a language, in its own folder under `docs/conventions/shared/`, such as
-`typescript/`, add to them and do not repeat them. Its tools enforce some of the rules, as its
-files say. The rest are review checks.
+`typescript/`, add to them and do not repeat them. A language's tools
+enforce some of the rules, as its files say. The rest are review checks.
 
 A unit is any code with its own interface, such as a module, a class or a
 function. The rules are defaults for code that is maintained. A project's

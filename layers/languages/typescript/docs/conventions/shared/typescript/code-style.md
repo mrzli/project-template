@@ -10,7 +10,8 @@ enforce some of them, as each section says. The rest are review checks.
 ## Design
 
 - A unit reads no effect directly, such as `Math.random`, `Date.now`,
-  `performance.now`, `crypto.randomUUID`, `process.env`, `process.argv` or
+  `performance.now`, `crypto.randomUUID`, `crypto.getRandomValues`,
+  `process.env`, `process.argv` or
   `process.cwd()`. Only the program's entry point reads them and passes the
   values down.
 - A function returns `undefined` for invalid input only when its name ends in
@@ -145,6 +146,9 @@ Oxlint enforces the extensions with `import/extensions` and cycles with
 message speaks of loading speed, while the reason here is to keep internal
 exports internal. These parts are review checks:
 
+- The import paths and the absence of `export *`, unless the package's
+  Oxlint configuration enforces them.
+- The imports in `test/`, where Oxlint checks no folder rule.
 - That a folder's `index.ts` exports only what code outside the folder uses.
 - That an `index.ts` exports types with `export type { … } from`, not with an
   inline `type`.

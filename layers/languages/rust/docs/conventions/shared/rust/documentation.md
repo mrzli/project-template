@@ -15,8 +15,9 @@ cannot, as the general code style's comments rule says. A doc comment says:
 
 - what the item does, in its first sentence, which rustdoc shows in lists,
 - when it returns an error, under `# Errors`,
-- when it panics, under `# Panics`, which is only for a guarantee the code
-  itself breaks,
+- when it panics, under `# Panics`. Clippy asks for it on any public
+  function that can panic, such as through `expect`. State the guarantee
+  that would have to break,
 - a short example, under `# Examples`, in a code block that `cargo test`
   compiles and runs. A line that starts with `# ` runs but is hidden from
   the rendered docs, such as the example's imports.
