@@ -90,6 +90,29 @@ files, the marker listing layers and the template commit, the `create`,
   Existing projects add the run of `tools/checks.json` to their `verify`
   when they adopt the template.
 
+## Conventions
+
+### Agreed
+
+- `.meta`'s three shared conventions files are split by scope, since most
+  of their text is about TypeScript libraries:
+  - general rules (design, data and state, comments, what docs say, what a
+    test covers) go to the `base` layer;
+  - TypeScript rules go to a new `languages/typescript` layer;
+  - Rust rules are written new for `languages/rust`;
+  - rules only for libraries stay in `.meta`, whose libraries then take
+    `base`, `languages/typescript` and its own layer.
+- Each layer owns whole files in a folder of its own, so `sync` overwrites
+  them without merging: `docs/conventions/shared/base/`,
+  `docs/conventions/shared/typescript/`, `docs/conventions/shared/rust/`.
+  Everything under `shared/` is the template's; the project's own rules sit
+  beside it in `docs/conventions/`.
+- The tooling layer's `tools/` is TypeScript in every project, so the
+  tooling layer owns a copy of the TypeScript rules in
+  `tools/docs/conventions/shared/typescript/`. The template keeps one
+  source, and its verify checks that the copy equals it.
+- The user reviews the split and the Rust rules on a branch.
+
 ## `unfilled`
 
 ### Agreed
