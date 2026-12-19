@@ -7,8 +7,8 @@ import { type FilesPlan, planOwnedCopies } from './owned-copies';
 // The files that a project gets when it takes layers: the starting files it
 // lacks, with the placeholders filled in, then the owned files, the files of
 // the owned folders and the layers' parts of the merged files, as a sync
-// would write them. Both init and verify's copy of the template plan with
-// planProjectFiles, so the two cannot differ in what they copy or refuse.
+// would write them. create, add and verify's copy of the template plan with
+// planProjectFiles, so they cannot differ in what they copy or refuse.
 
 // The values that the placeholders in the starting files stand for.
 export interface Placeholders {

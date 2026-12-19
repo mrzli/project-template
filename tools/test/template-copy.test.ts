@@ -9,7 +9,7 @@ const repository = '/repo';
 const base = '/repo/.scratch/temp/template-check';
 const project = `${base}/owner/project`;
 
-// The base and tooling layers that init sets up, and a layer it leaves out.
+// The base and tooling layers of a project with tooling, and a layer the copy leaves out.
 function layersWith(readme: string): Layers {
   const tooling = layerOf(
     'tooling',
@@ -76,7 +76,7 @@ describe('template-copy', () => {
       expect(world.shown.at(-1)).toBe("err: the template's verify failed: exit status 4");
     });
 
-    it('fails, and touches nothing, on layers that init would refuse', async () => {
+    it('fails, and touches nothing, on layers that create would refuse', async () => {
       const world = effectsOf();
       expect(
         await checkTemplateCopy(repository, '/owner', layersWith('{{other}}'), world.effects),

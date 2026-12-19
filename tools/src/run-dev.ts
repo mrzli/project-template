@@ -1,7 +1,7 @@
-import { read, usageError, type Values } from '@mrzli-jslib/cli';
+import { type Command, read, usageError, type Values } from '@mrzli-jslib/cli';
 
 import { type DevInput, ensureNever, linkEffects, runStepCaptured } from './bootstrap';
-import { devProgram, init, sync, updateDeps } from './commands';
+import { add, create, devProgram, repo, repoCreate, sync, updateDeps } from './commands';
 import {
   listFiles,
   makeLink,
@@ -17,9 +17,13 @@ import {
   writeFileWithMode,
   writeText,
 } from './effects';
-import { descriptionProblem } from './init';
-import { runInit, type InitEffects } from './run-init';
+import { descriptionProblem, parseLayerList } from './project-target';
+import { runAdd, type AddEffects } from './run-add';
+import { runCreate, type CreateEffects } from './run-create';
+import { runLayers, type LayersEffects } from './run-layers';
+import { runRepoCreate } from './run-repo-create';
 import { runSync, type SyncEffects, type SyncPlaces } from './run-sync';
+import { runUnfilled, type UnfilledEffects } from './run-unfilled';
 import { runUpdateDeps, type UpdateDepsEffects } from './run-update-deps';
 import { runVerify, type VerifyEffects } from './run-verify';
 import { onlyNames } from './sync';
@@ -33,7 +37,10 @@ type Given = Values<typeof devProgram>['subcommand'];
 
 // What the commands use of the outside world.
 type DevEffects = VerifyEffects &
-  InitEffects &
+  CreateEffects &
+  AddEffects &
+  LayersEffects &
+  UnfilledEffects &
   SyncEffects &
   UpdateDepsEffects & { readonly writeOut: (chunk: Uint8Array | string) => void };
 
@@ -87,22 +94,63 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
     case 'verify': {
       return runVerify(placesOf(input), effects);
     }
-    case 'init': {
-      const problem = descriptionProblem(given.options.description);
-      if (problem !== undefined) {
-        return Promise.resolve(reportUsage(input, effects, init, problem));
+    case 'create': {
+      const list = parseLayerList(given.options.layers);
+      const problem =
+        descriptionProblem(given.options.description) ??
+        (list.kind === 'problem' ? list.message : undefined);
+      if (problem !== undefined || list.kind === 'problem') {
+        return Promise.resolve(reportUsage(input, effects, create, [], problem ?? ''));
       }
-      return runInit(
+      return runCreate(
         input.projectFolder,
         input.workingFolder,
-        { path: given.positionals.path, description: given.options.description },
+        {
+          path: given.positionals.path,
+          layers: list.names,
+          description: given.options.description,
+          visibility: given.options.repo,
+        },
         effects,
       );
+    }
+    case 'repo': {
+      const problem = descriptionProblem(given.subcommand.options.description);
+      if (problem !== undefined) {
+        return Promise.resolve(reportUsage(input, effects, repoCreate, [repo.name], problem));
+      }
+      return runRepoCreate(
+        input.workingFolder,
+        {
+          path: given.subcommand.positionals.path,
+          visibility: given.subcommand.options.visibility,
+          description: given.subcommand.options.description,
+        },
+        effects,
+      );
+    }
+    case 'add': {
+      const list = parseLayerList(given.positionals.layers);
+      if (list.kind === 'problem') {
+        return Promise.resolve(reportUsage(input, effects, add, [], list.message));
+      }
+      return runAdd(
+        input.projectFolder,
+        input.workingFolder,
+        { path: given.positionals.path, layers: list.names },
+        effects,
+      );
+    }
+    case 'layers': {
+      return runLayers(input.projectFolder, effects);
+    }
+    case 'unfilled': {
+      return runUnfilled(input.projectFolder, input.workingFolder, given.positionals.path, effects);
     }
     case 'sync': {
       const only = onlyNames(given.options.only);
       if (only.kind === 'problem') {
-        return Promise.resolve(reportUsage(input, effects, sync, only.message));
+        return Promise.resolve(reportUsage(input, effects, sync, [], only.message));
       }
       return runSync(
         placesOf(input),
@@ -113,7 +161,7 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
     case 'update-deps': {
       const only = onlyNames(given.options.only);
       if (only.kind === 'problem') {
-        return Promise.resolve(reportUsage(input, effects, updateDeps, only.message));
+        return Promise.resolve(reportUsage(input, effects, updateDeps, [], only.message));
       }
       return runUpdateDeps(
         placesOf(input),
@@ -137,14 +185,15 @@ function placesOf(input: DevInput): SyncPlaces {
 }
 
 // Reports a problem with the words of a command, with its usage, and returns
-// the exit code.
+// the exit code. parents are the names of the commands above it, such as repo.
 function reportUsage(
   input: DevInput,
   effects: DevEffects,
-  command: typeof init | typeof sync | typeof updateDeps,
+  command: Command,
+  parents: readonly string[],
   problem: string,
 ): number {
-  const error = usageError(command, [devProgram.name], problem, input.width);
+  const error = usageError(command, [devProgram.name, ...parents], problem, input.width);
   effects.err(error.message);
   return error.exitCode;
 }

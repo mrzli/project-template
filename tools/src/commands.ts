@@ -14,19 +14,41 @@ const verify = {
   arguments: { kind: 'positionals', positionals: [] },
 } as const satisfies Command;
 
-export const init = {
-  name: 'init',
-  summary: 'Set up the base and tooling layers in an existing Git repository',
+const layersOption = {
+  long: 'layers',
   description:
-    "Set up the template's base and tooling layers from this repository in the Git repository at <path>, which must be an existing folder with a .git, with none of bin/dev, tools/ and .project-template.json, and with no uncommitted changes in the paths init writes. The folder name is the project's name: lowercase letters, digits, dots, hyphens and underscores, at most 206 characters. Refuses, and writes nothing, when this repository has uncommitted or ignored files under layers/.\n\n" +
-    "Copies the layers' starting files that the project lacks, with its name, its owner (the folder above it) and the description filled in, and keeps those it has. Writes the owned files and the layers' parts of the merged files, such as the block in .gitignore, and .project-template.json with this repository's commit and the layers, then runs the new project's bin/dev verify, which installs the packages from the lockfile first, and exits with its status. Commits nothing in the project.",
+    'Every layer of the project, as comma-separated paths below layers/, such as base,tooling,languages/rust. It names each layer, including those that another requires.',
+  value: { kind: 'text' },
+  placeholder: 'layers',
+  required: true,
+} as const;
+
+const visibilityChoices = ['private', 'public'] as const;
+
+const repoDescriptionOption = {
+  long: 'description',
+  description: "The project's one-sentence description, which is also the GitHub description.",
+  value: { kind: 'text' },
+  placeholder: 'text',
+  required: true,
+} as const;
+
+export const create = {
+  name: 'create',
+  summary: 'Create a new project from the template layers',
+  description:
+    "Create the project at <path>, which must not exist yet, from the template's layers named by --layers. The last two folders of <path> are the project's owner and name, such as ~/projects/personal/<owner>/<name>: the owner folder must exist, and the name is lowercase letters, digits, dots, hyphens and underscores, at most 206 characters. A list of layers that lacks a layer that one of them requires is refused, naming it. Nothing is implicit.\n\n" +
+    "Runs in three stages. First the checks, which write nothing, so a failure changes nothing: the path, the name, the layers and their requirements, this repository having no uncommitted or ignored files under layers/, and with --repo, the GitHub CLI (gh) logged in and no GitHub repository of that name. Then the local project: the layers' files with {{name}}, {{owner}} and {{description}} filled in and the fill marks left for the create-project skill, the marker file .project-template.json, git init with Git's default branch, the new project's bin/dev verify when it has the tooling layer, and its first commit. A failure removes the unfinished folder, so the same command can run again, and the output of verify stays printed. Last, with --repo, the GitHub repository as repo create makes it; a failure keeps the local project and says to run repo create. Pushes nothing: push once the starting files are filled in.",
   options: {
-    description: {
-      long: 'description',
-      description: "The project's one-sentence description, for the README.",
-      value: { kind: 'text' },
-      placeholder: 'text',
-      required: true,
+    layers: layersOption,
+    description: repoDescriptionOption,
+    repo: {
+      long: 'repo',
+      description:
+        'Then create the GitHub repository <owner>/<name> with this visibility and set origin, as repo create does.',
+      value: { kind: 'choice', choices: visibilityChoices },
+      placeholder: 'visibility',
+      required: false,
     },
   },
   arguments: {
@@ -34,8 +56,105 @@ export const init = {
     positionals: [
       {
         name: 'path',
+        description: 'The new project: a folder that does not exist, in its owner folder.',
+        value: { kind: 'path' },
+        required: true,
+      },
+    ],
+  },
+} as const satisfies Command;
+
+export const repoCreate = {
+  name: 'create',
+  summary: 'Create the GitHub repository of a local project and connect it',
+  description:
+    "Create the GitHub repository <owner>/<name> of the local project at <path>, owner and name from the last two folders of <path>, with the visibility and the description given, and set the project's origin remote to its SSH address. Clones and pushes nothing.\n\n" +
+    'Checks first, and changes nothing when a check fails: the project is a Git repository with no origin remote yet, the GitHub CLI (gh) is logged in, and the owner has no repository of that name. Reports each step.',
+  options: {
+    visibility: {
+      long: 'visibility',
+      description: 'Whether the repository is private or public.',
+      value: { kind: 'choice', choices: visibilityChoices },
+      placeholder: 'visibility',
+      required: true,
+    },
+    description: repoDescriptionOption,
+  },
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'path',
         description: 'The project, an existing Git repository.',
+        value: { kind: 'path' },
+        required: true,
+      },
+    ],
+  },
+} as const satisfies Command;
+
+export const repo = {
+  name: 'repo',
+  summary: 'Work on the GitHub repository of a project',
+  description: 'Work on the GitHub repository of a local project.',
+  epilogue: 'bin/dev repo <command> --help describes a command.',
+  options: {},
+  arguments: {
+    kind: 'subcommands',
+    placeholder: 'command',
+    heading: 'Commands',
+    commands: [repoCreate],
+  },
+} as const satisfies Command;
+
+export const add = {
+  name: 'add',
+  summary: 'Add layers to an existing Git repository',
+  description:
+    "Add the template's layers, comma-separated paths below layers/, to the Git repository at <path>, which may have layers already: its marker file .project-template.json lists them, and a repository with no marker has none. Refuses, and writes nothing, a layer the project has already, a layer whose requirements the project's layers and the list lack, a repository with uncommitted changes in the paths add writes, and a name that is no repository name, as create does.\n\n" +
+    "Writes the owned files and the layers' parts of the merged files, such as the block in .gitignore, of all the project's layers, as a sync would, and the starting files of the layers added that the project lacks, with its name, its owner (the folder above it) filled in, and a fill mark for the description. Keeps the starting files the project has, and reports them. Writes .project-template.json with this repository's commit and the layers, replacing the old tools/project-tooling.json, then runs the project's bin/dev verify, which installs the packages from the lockfile first, when it has the tooling layer, and exits with its status. Commits nothing in the project.",
+  options: {},
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'path',
+        description: 'The project, an existing Git repository.',
+        value: { kind: 'path' },
+        required: true,
+      },
+      {
+        name: 'layers',
+        description: 'The layers to add, as comma-separated paths below layers/.',
         value: { kind: 'text' },
+        required: true,
+      },
+    ],
+  },
+} as const satisfies Command;
+
+export const layers = {
+  name: 'layers',
+  summary: "List the template's layers",
+  description:
+    'List each layer of the template, with its path below layers/, its purpose, the layers it requires and its starting files, which are the files a project owns after it takes the layer.',
+  options: {},
+  arguments: { kind: 'positionals', positionals: [] },
+} as const satisfies Command;
+
+export const unfilled = {
+  name: 'unfilled',
+  summary: "List the fill marks left in a project's starting files",
+  description:
+    "List the fill marks that the starting files of the project at <path> still hold, as path:line: mark, and exit 1 when any is left. The project's marker file .project-template.json names its layers, and each layer's sync.json names its starting files. A Markdown file's mark is <!-- fill: … -->, as the table of formats in fill-marks.ts defines; a file of a format without a mark is not searched. The create-project skill runs it to find what it has left to fill in.",
+  options: {},
+  arguments: {
+    kind: 'positionals',
+    positionals: [
+      {
+        name: 'path',
+        description: 'The project.',
+        value: { kind: 'path' },
         required: true,
       },
     ],
@@ -111,7 +230,7 @@ export const devProgram = {
     kind: 'subcommands',
     placeholder: 'command',
     heading: 'Commands',
-    commands: [verify, init, sync, updateDeps],
+    commands: [verify, create, repo, add, layers, unfilled, sync, updateDeps],
   },
 } as const satisfies Command;
 

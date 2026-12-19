@@ -24,17 +24,37 @@ describe('commands', () => {
       expect(result.outcome === 'error' ? result.exitCode : undefined).toBe(2);
     });
 
-    it('reads init with a path and a description', async () => {
-      const result = await read(devProgram, ['init', '../app', '--description', 'An app.']);
-      expect(result.outcome).toBe('parsed');
+    it('reads create with a path, layers, a description and a visibility for --repo', async () => {
+      const words = ['create', '../o/app', '--layers', 'base,tooling', '--description', 'An app.'];
+      expect((await read(devProgram, words)).outcome).toBe('parsed');
+      expect((await read(devProgram, [...words, '--repo', 'private'])).outcome).toBe('parsed');
     });
 
-    it('refuses init without a path, with two, or without a description with exit code 2', async () => {
+    it('refuses create without a path, layers or a description, and a bad visibility, with exit code 2', async () => {
       for (const words of [
-        ['init', '--description', 'd'],
-        ['init', 'a', 'b', '--description', 'd'],
-        ['init', 'a'],
+        ['create', '--layers', 'base', '--description', 'd'],
+        ['create', 'a', '--description', 'd'],
+        ['create', 'a', '--layers', 'base'],
+        ['create', 'a', '--layers', 'base', '--description', 'd', '--repo', 'secret'],
+        ['create', 'a', '--layers', 'base', '--description', 'd', '--push'],
       ]) {
+        const result = await read(devProgram, words);
+        expect(result.outcome === 'error' ? result.exitCode : undefined).toBe(2);
+      }
+    });
+
+    it('reads repo create with a path, a visibility and a description', async () => {
+      const words = ['repo', 'create', 'a', '--visibility', 'public', '--description', 'd'];
+      expect((await read(devProgram, words)).outcome).toBe('parsed');
+      const result = await read(devProgram, ['repo', 'create', 'a', '--description', 'd']);
+      expect(result.outcome === 'error' ? result.exitCode : undefined).toBe(2);
+    });
+
+    it('reads add with a path and layers, layers and unfilled', async () => {
+      expect((await read(devProgram, ['add', 'a', 'base,tooling'])).outcome).toBe('parsed');
+      expect((await read(devProgram, ['layers'])).outcome).toBe('parsed');
+      expect((await read(devProgram, ['unfilled', 'a'])).outcome).toBe('parsed');
+      for (const words of [['add', 'a'], ['layers', 'x'], ['unfilled']]) {
         const result = await read(devProgram, words);
         expect(result.outcome === 'error' ? result.exitCode : undefined).toBe(2);
       }
@@ -43,7 +63,7 @@ describe('commands', () => {
     it('completes the commands on an empty word', async () => {
       expect(await read(devProgram, ['__complete', ''])).toEqual({
         outcome: 'completion',
-        text: 'words\nverify\ninit\nsync\nupdate-deps\n',
+        text: 'words\nverify\ncreate\nrepo\nadd\nlayers\nunfilled\nsync\nupdate-deps\n',
       });
     });
   });

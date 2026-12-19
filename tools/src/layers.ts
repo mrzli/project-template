@@ -21,6 +21,12 @@ export const LAYER_MANIFEST = 'sync.json';
 // dependencies that update-deps moves, and whose verify sync runs.
 export const TOOLING_LAYER = 'tooling';
 
+// Whether the layers named have the tooling layer, so that a project made of
+// them has bin/dev with its verify.
+export function hasToolingLayer(names: readonly string[]): boolean {
+  return names.includes(TOOLING_LAYER);
+}
+
 // The tooling layer's package.json, relative to a project.
 export const TOOLING_PACKAGE = 'tools/package.json';
 

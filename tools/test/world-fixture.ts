@@ -1,0 +1,137 @@
+import type { ProgramEnd, Step } from '../src/bootstrap';
+import type { PathKind } from '../src/effects';
+import type { AddEffects } from '../src/run-add';
+import type { CreateEffects } from '../src/run-create';
+import type { LayersEffects } from '../src/run-layers';
+import type { UnfilledEffects } from '../src/run-unfilled';
+import { manifestOf } from './layer-fixture';
+
+// A fake outside world for the commands: files, the kinds of paths, and the
+// answers of the programs, with a record of what the commands did.
+
+export const COMMIT = '0123456789abcdef0123456789abcdef01234567';
+
+// What the fake world holds.
+export interface World {
+  // Files, by absolute path. Each has the mode 0o755.
+  readonly files?: Readonly<Record<string, string>>;
+  // What exists, by absolute path.
+  readonly kinds?: Readonly<Record<string, PathKind>>;
+  // The standard output of the captured steps, by step name.
+  readonly stdout?: Readonly<Record<string, string>>;
+  // How the steps that run on the terminal end, by step name.
+  readonly ends?: Readonly<Record<string, ProgramEnd>>;
+  // Step names whose captured run fails.
+  readonly failing?: readonly string[];
+  // Paths whose writing throws.
+  readonly throwing?: readonly string[];
+}
+
+// The template's layers: base with a README and a .gitignore block, tooling,
+// and a rust layer that requires both.
+export const LAYER_FILES: Readonly<Record<string, string>> = {
+  '/repo/layers/base/sync.json': JSON.stringify(
+    manifestOf({
+      description: 'Every project.',
+      starting: ['README.md'],
+      merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] },
+    }),
+  ),
+  '/repo/layers/base/README.md': '# {{name}}\n\n{{description}}\n\n<!-- fill: the purpose -->\n',
+  '/repo/layers/base/.gitignore': '/tmp/\n',
+  '/repo/layers/tooling/sync.json': JSON.stringify(
+    manifestOf({
+      description: 'bin/dev.',
+      requires: ['base'],
+      owned: { files: ['bin/dev'], folders: ['tools/src/bootstrap'] },
+      starting: ['tools/package.json'],
+    }),
+  ),
+  '/repo/layers/tooling/bin/dev': 'dev',
+  '/repo/layers/tooling/tools/src/bootstrap/index.ts': 'index',
+  '/repo/layers/tooling/tools/package.json': '{ "name": "{{name}}-tooling" }',
+  '/repo/layers/languages/rust/sync.json': JSON.stringify(
+    manifestOf({
+      description: 'Rust.',
+      requires: ['base', 'tooling'],
+      owned: { files: ['rustfmt.toml'], folders: [] },
+    }),
+  ),
+  '/repo/layers/languages/rust/rustfmt.toml': 'edition = "2024"\n',
+};
+
+export const BLOCK =
+  "# project-template begin: the template's sync overwrites edits from here to the end line\n/tmp/\n# project-template end\n";
+
+export type WorldEffects = CreateEffects & AddEffects & LayersEffects & UnfilledEffects;
+
+// Fake effects for the world, with what they did.
+export function worldOf(world: World = {}) {
+  const done: string[] = [];
+  const captured: Step[] = [];
+  const shown: string[] = [];
+  const files = world.files ?? LAYER_FILES;
+  const kinds = world.kinds ?? {};
+  const stdout: Readonly<Record<string, string>> = {
+    'git log of the layers': `${COMMIT}\n`,
+    'list repositories': '[]',
+    'list remotes': '',
+    ...world.stdout,
+  };
+  const effects: WorldEffects = {
+    out: (line) => {
+      shown.push(`out: ${line}`);
+    },
+    err: (line) => {
+      shown.push(`err: ${line}`);
+    },
+    writeText: (path, content) => {
+      if (world.throwing?.includes(path) === true) {
+        return Promise.reject(new Error(`cannot write ${path}`));
+      }
+      done.push(`write ${path}: ${content}`);
+      return Promise.resolve();
+    },
+    readText: (path) => Promise.resolve(files[path]),
+    readTemplateFile: (path) => {
+      const content = files[path];
+      return Promise.resolve(
+        content === undefined
+          ? undefined
+          : { bytes: new TextEncoder().encode(content), mode: 0o755 },
+      );
+    },
+    writeFile: (path, bytes, mode) => {
+      done.push(`write ${path} ${mode.toString(8)}: ${new TextDecoder().decode(bytes)}`);
+      return Promise.resolve();
+    },
+    removeFile: (path) => {
+      done.push(`remove ${path}`);
+      return Promise.resolve();
+    },
+    removeFolder: (path) => {
+      done.push(`remove folder ${path}`);
+      return Promise.resolve();
+    },
+    listFiles: (folder) =>
+      Promise.resolve(
+        Object.keys(files)
+          .filter((path) => path.startsWith(`${folder}/`))
+          .map((path) => path.slice(folder.length + 1))
+          .toSorted(),
+      ),
+    pathKind: (path) => Promise.resolve(kinds[path] ?? 'missing'),
+    runStepCaptured: (step: Step) => {
+      captured.push(step);
+      return Promise.resolve({
+        problem: world.failing?.includes(step.name) === true ? `${step.name} failed` : undefined,
+        stdout: stdout[step.name] ?? '',
+      });
+    },
+    runStep: (step: Step) => {
+      done.push(`run ${step.cwd}: ${step.argv.join(' ')}`);
+      return Promise.resolve(world.ends?.[step.name] ?? { status: 0, problem: undefined });
+    },
+  };
+  return { done, shown, captured, effects };
+}

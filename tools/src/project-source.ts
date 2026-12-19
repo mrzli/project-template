@@ -4,7 +4,7 @@ import type { TemplateFile } from './files';
 import { type LayerSet, layerSetPaths } from './layers';
 
 // Reading a project's files: from a checkout, or from a branch's commit, so
-// that sync, its check and init plan from the same reads.
+// that sync, its check and add plan from the same reads.
 
 // Where a project's files are read from.
 export interface FileSource {

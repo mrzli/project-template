@@ -19,37 +19,78 @@ layer's.
   3. the template's own verify, in a new project copied from the `base` and
      `tooling` layers into `.scratch/temp/template-check/owner/project/`,
      beside a link `.scratch/temp/template-check/mrzli-jslib` to the owner
-     folder, as `init` would set it up. It plans the copy as `init` does, so
-     it fails where `init` would refuse the layers.
+     folder, as `create` would set it up. It plans the copy as `create`
+     does, so it fails where `create` would refuse the layers.
 
   It stops at the first that fails and exits with its status.
 
-- `bin/dev init <path> --description <text>` sets up the `base` and
-  `tooling` layers in the existing Git repository at `<path>`. A
-  description that is not one line of text is a usage error (exit 2). It
-  refuses, and writes nothing, when:
-  - a layer is unsound;
-  - a starting file is not UTF-8 text or holds a placeholder other than
-    `{{name}}`, `{{owner}}` and `{{description}}`, or a merged file of the
-    target cannot be merged;
-  - the path is not an existing folder, its name cannot be part of a package
-    name (lowercase letters, digits, dots, hyphens, underscores, at most 206
-    characters, so that `<name>-tooling` fits npm's 214), it has no `.git`,
-    or it has `bin/dev`, `tools/` or `.project-template.json` already;
-  - the target has uncommitted changes in the paths init would write;
-  - this repository has uncommitted or ignored files under `layers/`,
-    because the commit init records would not describe what it copies.
+- `bin/dev create <path> --layers <layers> --description <text> [--repo
+  private|public]` makes a new project. A description that is not one line of
+  text, and a list of layers with an empty item or a layer twice, are usage
+  errors (exit 2). Stages, as README.md documents them:
+  1. Checks that write nothing, all reported at once; a failure exits 1 and
+     changes nothing: the path does not exist, its owner folder does, its
+     last two folders give an owner and a name (lowercase letters, digits,
+     dots, hyphens, underscores, at most 206 characters, so that
+     `<name>-tooling` fits npm's 214), every layer exists and every layer
+     required by one in the list is in the list, a starting file is UTF-8
+     text with no placeholder other than `{{name}}`, `{{owner}}` and
+     `{{description}}`, a merged file can be merged, this repository has no
+     uncommitted or ignored files under `layers/`, and with `--repo`, `gh` is
+     logged in and the owner's listing (`gh repo list`, at most 1,000) has no
+     repository of that name.
+  2. The local project: the starting files with the placeholders filled in
+     (fill marks stay), the owned files and the layers' parts of the merged
+     files as a sync would write them, `.project-template.json` with the
+     template commit and the layers as given, `git init`, `bin/dev verify`
+     in the new project when the layers include `tooling` (its output stays
+     on the terminal), `git add --all` and the first commit. Files get their
+     modes as Git stores them. A failed step, or a thrown error, removes the
+     whole new folder and exits with the step's status (1 for an error).
+  3. With `--repo`, `createRepository` (below). A failure keeps the project,
+     says to run `repo create`, and exits with the step's status.
+     Choice taken: the first commit's message is "Create the project from the
+     project template", with no trailer.
 
-  Otherwise it copies the layers' starting files that the target lacks
-  (with their modes as Git stores them, 0o644 or 0o755, so `bin/dev` stays
-  executable), with `{{name}}` filled with the target's folder name,
-  `{{owner}}` with the folder above it, and `{{description}}` with the
-  description, and keeps the starting files the target has. It then writes
-  the owned files and the layers' parts of the merged files as a sync would,
-  writes `.project-template.json` with the template commit (below) and the
-  two layers, and runs the target's `bin/dev verify`, whose start-up
-  installs from the lockfile first. It exits with verify's status and
-  commits nothing.
+- `bin/dev repo create <path> --visibility private|public --description
+  <text>` creates the GitHub repository `<owner>/<name>` of the Git
+  repository at `<path>` (owner and name from the last two folders), as
+  `.meta`'s `libs repo create` does, with `gh repo create --private|--public
+  --description=…` without cloning or pushing, then `git remote add origin
+  git@github.com:<owner>/<name>.git`. Its checks change nothing: the path is
+  a folder with `.git`, its path gives an owner and a valid name, it has no
+  `origin`, `gh auth status` succeeds, and the owner's repository listing
+  lacks the name (case ignored). A failed `gh repo create` says to check
+  whether the repository exists before running again; a failed `git remote
+  add` says how to set origin by hand. `create --repo` runs
+  `createRepository`, the part after the checks, with the same messages.
+
+- `bin/dev add <path> <layers>` adds layers to the Git repository at
+  `<path>`. The project's layers are those of its marker, `tooling` for the
+  old marker (replaced, and the old file removed), and none without a marker;
+  an invalid marker is refused. It refuses, writing nothing: a project layer
+  or a given layer the template lacks, a layer the project has, a given layer
+  whose requirements the project's and given layers lack, a path that is not
+  an existing Git repository folder or whose name does not fit, a starting
+  file that cannot be filled, and uncommitted changes in the paths it writes.
+  It writes the owned files and merged parts of all the project's layers
+  (the marker records one template commit for all), the starting files of the
+  given layers that the project lacks, `{{description}}` filled with
+  `<!-- fill: the project's description -->`, and the marker with the project's
+  layers followed by the given ones. It runs the project's `bin/dev verify`
+  when the project has `tooling`, exits with its status, and commits nothing.
+
+- `bin/dev layers` prints each layer sorted by path: its path, then its
+  description, its requirements and its starting files, indented, `none` for
+  an empty list.
+
+- `bin/dev unfilled <path>` reads the project's marker (the old one means
+  `tooling`; none or an invalid one fails), looks in the starting files of
+  its layers for the fill marks of each file's format, prints
+  `file:line: mark` for each, and exits 1 when any is left. The formats are
+  the table `FILL_MARK_FORMATS` in `src/fill-marks.ts`: by extension, a
+  one-line pattern each. Only `.md` has one, `<!-- fill: … -->`; a file of
+  another format is not searched.
 
 - `bin/dev sync [paths...] [--only <names>] [--check]` brings each project
   equal to what its layers give it:
@@ -84,7 +125,7 @@ layer's.
   - The marker records the template commit: the newest commit of this
     repository that changed `layers/` (`git log -1 --format=%H --
     layers/`). Its layers equal the ones copied, because sync refuses, as
-    `init` does, when `layers/` has uncommitted or ignored files. A commit
+    `create` and `add` do, when `layers/` has uncommitted or ignored files. A commit
     outside `layers/`, such as a sync of this repository, does not move it,
     so a sync settles. The marker is written whenever it is missing or
     records another commit, and the run's other changes do not decide it.
@@ -200,9 +241,17 @@ so run `bin/dev verify` after changing it.
 - `src/run-verify.ts`: the order of `verify`'s checks.
 - `src/verify.ts`: the steps that the template's verify also runs, and
   running steps.
-- `src/init.ts`: the policy of `init`: the layers it sets up, the target
-  checks and the placeholders' values.
-- `src/run-init.ts`: the order of `init`'s steps.
+- `src/project-target.ts`: what the commands take from the words: name and
+  owner from a path, the description, the list of layers and its problems.
+- `src/repo.ts`: the policy of `repo create`: the `gh` and `git` steps and
+  what their answers mean.
+- `src/run-repo-create.ts`: `repo create`, and `createRepository`, which
+  `create --repo` shares.
+- `src/run-create.ts`: the order of `create`'s stages.
+- `src/run-add.ts`: the order of `add`'s steps.
+- `src/run-layers.ts`: `layers`.
+- `src/run-unfilled.ts`: `unfilled`.
+- `src/fill-marks.ts`: the fill marks of each file format, and finding them.
 - `src/sync.ts`: the policy of `sync`: choosing projects, the branches it
   starts from and commits on, the branch and commit names, the reports.
 - `src/run-sync.ts`: the order of `sync`'s steps, for one project and for all.
@@ -216,14 +265,14 @@ so run `bin/dev verify` after changing it.
 - `src/marker.ts`: the marker file, the old one, and what a sync changes in
   them.
 - `src/template-commit.ts`: the template commit that the marker records,
-  shared by `init` and `sync`.
+  shared by `create`, `add` and `sync`.
 - `src/merge.ts`: the merges of a layer's parts into a JSON file and into a
   text file's block.
 - `src/files.ts`: files as bytes and modes.
 - `src/project-source.ts`: reading a project's files from a checkout or a
   commit.
 - `src/project-files.ts`: the files a project gets from its layers, which
-  `init` and the template copy plan from.
+  `create`, `add` and the template copy plan from.
 - `src/owned-copies.ts`: the comparison of a project's copies with what its
   layers give it.
 - `src/template-copy.ts`: the template's verify in a copy.

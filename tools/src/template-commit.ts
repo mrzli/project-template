@@ -2,7 +2,7 @@ import type { Step } from './bootstrap';
 import { LAYERS_FOLDER } from './layers';
 
 // The commit of this repository that a project records in its marker file, and
-// the checks that make the commit describe what init and sync copy. Pure,
+// the checks that make the commit describe what create, add and sync copy. Pure,
 // apart from readTemplateCommit, which runs the Git steps it is given.
 
 // The commit that a Git step printed, or undefined when it is not a full
@@ -14,7 +14,7 @@ export function parseCommit(stdout: string): string | undefined {
 
 // The problem with the changes that Git reports, given `git status
 // --porcelain` output, or undefined when there are none. what says where the
-// changes are, such as "The target has uncommitted changes in the paths init
+// changes are, such as "The target has uncommitted changes in the paths add
 // writes".
 export function changesProblem(porcelain: string, what: string): string | undefined {
   const lines = porcelain.split('\n').filter((line) => line.trim() !== '');
@@ -57,7 +57,7 @@ export type TemplateCommit = TemplateCommitCommit | TemplateCommitProblem;
 // checking that the layers have no uncommitted or ignored files, so that the
 // commit's layers equal the ones that are copied. A commit that changes
 // nothing under the layers, such as a sync of this repository, does not
-// move it. copier names what copies the template, such as "init".
+// move it. copier names what copies the template, such as "create".
 export async function readTemplateCommit(
   repositoryFolder: string,
   copier: string,

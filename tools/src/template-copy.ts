@@ -1,16 +1,18 @@
 import { join } from 'node:path';
 
 import type { ProgramEnd, Step } from './bootstrap';
-import { INIT_LAYERS } from './init';
 import { combineLayers, type Layers } from './layers';
 import { type Placeholders, planProjectFiles, writeProjectFiles } from './project-files';
 
 // The check that the template works as a project: bin/dev verify copies the
-// layers that init sets up into a new project under .scratch/temp/ and runs
+// layers of a project with tooling into a new project under .scratch/temp/ and runs
 // that project's own bin/dev verify. The copy sits in the folder layout of a
 // real project, ~/projects/personal/<owner>/<repository> beside mrzli-jslib,
 // with mrzli-jslib a link to the real owner folder, and is a Git repository of
 // its own.
+
+// The layers of the copy: those of a project that has the template's tooling.
+const copyLayers: readonly string[] = ['base', 'tooling'];
 
 // The folder of the copy and its owner folder, relative to this repository.
 const checkFolder = '.scratch/temp/template-check';
@@ -48,7 +50,7 @@ export async function checkTemplateCopy(
   const base = join(repositoryFolder, checkFolder);
   const project = join(base, copyValues.owner, copyValues.name);
   const planned = planProjectFiles({
-    set: combineLayers(layers, INIT_LAYERS),
+    set: combineLayers(layers, copyLayers),
     values: copyValues,
     existing: new Map(),
   });

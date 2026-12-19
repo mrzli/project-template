@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'bun:test';
+
+import { runAdd } from '../src/run-add';
+import { BLOCK, COMMIT, LAYER_FILES, worldOf, type World } from './world-fixture';
+
+const KINDS: World['kinds'] = {
+  '/work/mrzli/my-app': 'folder',
+  '/work/mrzli/my-app/.git': 'folder',
+};
+
+const ARGS = { path: 'mrzli/my-app', layers: ['base', 'tooling'] };
+
+const VERIFY = "the project's bin/dev verify";
+
+function marker(layers: readonly string[]): string {
+  return `${JSON.stringify({ commit: COMMIT, layers }, undefined, 2)}\n`;
+}
+
+describe('run-add', () => {
+  describe('runAdd()', () => {
+    it('writes the layers, fills the placeholders, writes the marker and runs verify', async () => {
+      const world = worldOf({ kinds: KINDS });
+      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(0);
+      expect(world.done).toEqual([
+        "write /work/mrzli/my-app/README.md 755: # my-app\n\n<!-- fill: the project's description -->\n\n<!-- fill: the purpose -->\n",
+        'write /work/mrzli/my-app/tools/package.json 755: { "name": "my-app-tooling" }',
+        `write /work/mrzli/my-app/.gitignore 755: ${BLOCK}`,
+        'write /work/mrzli/my-app/bin/dev 755: dev',
+        'write /work/mrzli/my-app/tools/src/bootstrap/index.ts 755: index',
+        `write /work/mrzli/my-app/.project-template.json: ${marker(['base', 'tooling'])}`,
+        `run /work/mrzli/my-app: /work/mrzli/my-app/bin/dev verify`,
+      ]);
+      expect(world.done.some((line) => line.includes('git commit'))).toBe(false);
+    });
+
+    it("keeps the project's own starting files and reports them", async () => {
+      const world = worldOf({
+        kinds: KINDS,
+        files: {
+          ...LAYER_FILES,
+          '/work/mrzli/my-app/README.md': '# Mine\n',
+          '/work/mrzli/my-app/.gitignore': '/own/\n',
+        },
+      });
+      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(0);
+      expect(world.done.some((line) => line.includes('README.md'))).toBe(false);
+      expect(world.done).toContain(`write /work/mrzli/my-app/.gitignore 755: /own/\n\n${BLOCK}`);
+      expect(world.shown).toContain("out:   kept the project's own README.md");
+    });
+
+    it('adds a layer to a project with a marker, keeps its layers in the marker, and skips verify without tooling', async () => {
+      const world = worldOf({
+        kinds: KINDS,
+        files: {
+          ...LAYER_FILES,
+          '/work/mrzli/my-app/.project-template.json': marker(['base']),
+        },
+      });
+      expect(await runAdd('/repo', '/work', { ...ARGS, layers: ['tooling'] }, world.effects)).toBe(
+        0,
+      );
+      expect(world.done.at(-2)).toBe(
+        `write /work/mrzli/my-app/.project-template.json: ${marker(['base', 'tooling'])}`,
+      );
+      expect(world.done.at(-1)).toContain('bin/dev verify');
+      expect(world.done.some((line) => line.endsWith('README.md'))).toBe(false);
+
+      const base = worldOf({ kinds: KINDS });
+      expect(await runAdd('/repo', '/work', { ...ARGS, layers: ['base'] }, base.effects)).toBe(0);
+      expect(base.done.some((line) => line.includes('verify'))).toBe(false);
+    });
+
+    it('replaces the old marker with the new one, listing tooling and the layers added', async () => {
+      const world = worldOf({
+        kinds: KINDS,
+        files: {
+          ...LAYER_FILES,
+          '/work/mrzli/my-app/tools/project-tooling.json': `{"commit":"${COMMIT}"}`,
+        },
+      });
+      expect(await runAdd('/repo', '/work', { ...ARGS, layers: ['base'] }, world.effects)).toBe(0);
+      expect(world.done).toContain('remove /work/mrzli/my-app/tools/project-tooling.json');
+      expect(world.done).toContain(
+        `write /work/mrzli/my-app/.project-template.json: ${marker(['tooling', 'base'])}`,
+      );
+    });
+
+    it('refuses a layer that the project has already', async () => {
+      const world = worldOf({
+        kinds: KINDS,
+        files: { ...LAYER_FILES, '/work/mrzli/my-app/.project-template.json': marker(['base']) },
+      });
+      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(1);
+      expect(world.done).toEqual([]);
+      expect(world.shown).toEqual([
+        'err: /work/mrzli/my-app has the layer base already',
+        'err: add failed; nothing was written',
+      ]);
+    });
+
+    it('refuses a layer whose requirements the project and the list lack', async () => {
+      const world = worldOf({ kinds: KINDS });
+      expect(await runAdd('/repo', '/work', { ...ARGS, layers: ['tooling'] }, world.effects)).toBe(
+        1,
+      );
+      expect(world.done).toEqual([]);
+      expect(world.shown[0]).toBe(
+        "err: tooling requires the layer base, which the project's layers and the list lacks",
+      );
+    });
+
+    it('refuses an invalid marker, a missing folder, and a folder that is no Git repository', async () => {
+      const invalid = worldOf({
+        kinds: KINDS,
+        files: { ...LAYER_FILES, '/work/mrzli/my-app/.project-template.json': 'nope' },
+      });
+      expect(await runAdd('/repo', '/work', ARGS, invalid.effects)).toBe(1);
+      expect(invalid.shown[0]).toContain('is not a valid marker file');
+
+      const missing = worldOf();
+      expect(await runAdd('/repo', '/work', ARGS, missing.effects)).toBe(1);
+      expect(missing.shown[0]).toBe('err: /work/mrzli/my-app is not an existing folder');
+
+      const noGit = worldOf({ kinds: { '/work/mrzli/my-app': 'folder' } });
+      expect(await runAdd('/repo', '/work', ARGS, noGit.effects)).toBe(1);
+      expect(noGit.shown[0]).toContain('is not a Git repository');
+    });
+
+    it('refuses uncommitted changes in the paths it writes', async () => {
+      const world = worldOf({
+        kinds: KINDS,
+        stdout: { 'git status of the project': ' D tools/package.json\n' },
+      });
+      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(1);
+      expect(world.done).toEqual([]);
+      expect(world.shown[0]).toContain('uncommitted changes in the paths add writes');
+    });
+
+    it("exits with verify's status when it fails", async () => {
+      const world = worldOf({
+        kinds: KINDS,
+        ends: { [VERIFY]: { status: 3, problem: 'exit status 3' } },
+      });
+      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(3);
+      expect(world.shown).toContain(`err: ${VERIFY} failed: exit status 3`);
+    });
+  });
+});

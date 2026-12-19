@@ -2,7 +2,7 @@ import { ensureNever, isRecord } from './bootstrap';
 import { parseCommit } from './template-commit';
 
 // The marker file: which template commit a project was set up or last synced
-// from, and which layers it has. Only init and sync write it. A project from
+// from, and which layers it has. Only create, add and sync write it. A project from
 // before the layers has the old marker, which named no layers: its next sync
 // replaces it with the new one, listing only the tooling layer. Pure.
 

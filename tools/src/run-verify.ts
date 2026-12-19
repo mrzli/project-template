@@ -5,7 +5,7 @@ import { runSteps, type StepEffects, verifySteps } from './verify';
 
 // bin/dev verify in this repository: sync --check on itself, which is a
 // project of the template, then the steps that the template's verify runs,
-// then the template's verify in a copy of the layers that init sets up.
+// then the template's verify in a copy of the base and tooling layers.
 
 // What verify uses of the outside world.
 export interface VerifyEffects extends StepEffects, SyncEffects, TemplateCopyEffects {}
