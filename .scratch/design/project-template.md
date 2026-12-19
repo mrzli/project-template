@@ -36,14 +36,20 @@ files, the marker listing layers and the template commit, the `create`,
   lacks a required layer, and names it. Nothing is implicit, so a project
   has one spelling, and the marker lists exactly the layers given.
 
-### Proposed, not agreed
-
-- **Order and failures:** check everything first (the path does not exist,
-  the name is valid, the layers exist, the template is clean, and with
-  `--repo` the GitHub repository does not exist), then make the local
-  project, then the GitHub repository, then push. As in `libs create`, a
-  failure in the local steps removes the unfinished folder, and a failure in
-  a later step keeps what the earlier ones made.
+- **Order and failures,** as in `libs create`, in stages:
+  1. Checks that write nothing: the path does not exist, its owner folder
+     does, the name is valid, the layers exist and their requirements are
+     met, the template is clean, and with `--repo` GitHub is logged in and
+     has no repository of that name. A failure changes nothing.
+  2. The local project: the layers' files, the name filled in, the marker,
+     `git init`, `bin/dev verify`, the first commit. A failure removes the
+     unfinished folder, so the same command can run again, and verify's
+     output stays printed.
+  3. With `--repo`, `repo create`. A failure keeps the local project and
+     says to run `repo create`.
+  4. With `--push`, if it stays: a failure keeps everything and says how to
+     push.
+  The README documents this.
 
 ## Open
 
