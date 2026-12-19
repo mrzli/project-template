@@ -90,15 +90,32 @@ files, the marker listing layers and the template commit, the `create`,
   Existing projects add the run of `tools/checks.json` to their `verify`
   when they adopt the template.
 
+## The marker file
+
+### Agreed
+
+- `.project-template.json` at the project root, since a project without
+  the tooling layer has no `tools/`. Only `create`, `add` and `sync` write
+  it: `{ "commit": "<template commit>", "layers": ["base", "tooling", ...] }`.
+
+### Listed choices, refined while building
+
+- The projects with `tools/project-tooling.json` (this repository, the
+  trading app and the lab) have it replaced by the new marker, listing only
+  `tooling`, at their next sync, on the usual sync branch. They join `base`
+  later with `add`. Until then `sync` reports that `tooling` requires `base`
+  and still syncs `tooling`.
+- The names from the old repository name follow the new one: the sync branch
+  `sync-project-template-<commit>`, the sync commit message, and the restart
+  variable.
+
 ## Open
 
-- What the skill needs from the layer format: a purpose line per layer and
-  a way to list layers, and a way to find each layer's starting files with
-  a placeholder mark to check that none is left unfilled.
-
-- Layer format: `sync.json` per layer, merged files, layer requirements.
-- Marker file: path and format, and moving from `tools/project-tooling.json`.
-- `add` and `sync` details, the sync branch name and commit message.
+- How the `create-project` skill checks that no fill mark is left: a
+  command `bin/dev unfilled <path>` that knows each format's mark
+  (recommended), or one mark form a text search finds.
+- `add` and `sync` details beyond the handoff's.
+- What goes into each first layer: `base`, `tooling`, `languages/rust`.
 
 ## For the implementation
 
