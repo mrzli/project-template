@@ -34,8 +34,10 @@ split between items. Session topic D.
 - **Model:** most capable; writing that needs judgment on each rule.
 - **Footprint:** those new folders and one `.scratch/` note.
 - **Depends on:** nothing.
-- **Status:** in progress.
-- **Times:** started 2026-12-19 17:23.
+- **Status:** integrated; the user reviews the text, and four questions are open (Rust case tables, Rust type-parameter names, the Rust lint table, and the Oxlint messages pointing to the old path, for item 4).
+- **Commits:** a818023, 2f5c0c8, 0e0449b, b34a56b.
+- **Times:** started 2026-12-19 17:23, integrated 2026-12-19 17:33, 10 min; implementer 551 s.
+- **Measurements:** Opus implementer, no restarts; its Opus review: 0 blocking, 1 major (left as a question), 7 minor (5 fixed, 2 left as questions), 9 nits (6 fixed, 3 left); 2 fix rounds; `git diff --check` passed first; 130,986 tokens.
 
 ## 3. The commands (D3)
 
