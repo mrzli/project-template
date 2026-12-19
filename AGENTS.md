@@ -27,10 +27,12 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
     `json` file, the owned fields and object entries, as in
     `tools/package.json`; in a `text` file, the layer's lines in a block
     between `<comment> project-template begin` and
-    `<comment> project-template end` lines, such as `.gitignore`'s; a
-    layer's file that is also its starting file, such as `Cargo.toml`,
-    holds its lines in that block. Several layers may merge into one file,
-    in `requires` order.
+    `<comment> project-template end` lines, such as `.gitignore`'s. Each
+    `text` entry names its `source`, the layer file that holds the lines,
+    such as `{ "path": ".gitignore", "source": "gitignore.lines",
+    "comment": "#" }`, under a name that no tool reads in place; no layer
+    file is named `.gitignore`, and the check refuses one. Several layers
+    may merge into one file, in `requires` order.
 - Two layers may not own or start the same path, and the check refuses it.
 - `bin/dev` and `tools/` are this repository's own tooling, itself a project
   of the template with the `tooling` layer. Its owned files are copies of

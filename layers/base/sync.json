@@ -8,6 +8,6 @@
   "starting": ["AGENTS.md", "README.md", "docs/architecture.md", ".scratch/backlog.md"],
   "merged": {
     "json": [],
-    "text": [{ "path": ".gitignore", "comment": "#" }]
+    "text": [{ "path": ".gitignore", "source": "gitignore.lines", "comment": "#" }]
   }
 }

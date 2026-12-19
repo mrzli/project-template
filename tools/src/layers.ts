@@ -1,8 +1,8 @@
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { isRecord } from './bootstrap';
 import { comparePaths, decodeUtf8, type TemplateFile } from './files';
-import { blockLines, isBlockBegin, isBlockEnd } from './merge';
+import { isBlockBegin, isBlockEnd } from './merge';
 
 // The template's layers: each folder under layers/ that holds a sync.json is a
 // layer, named by its path below layers/, such as base or languages/rust, and
@@ -43,6 +43,10 @@ export interface JsonMerge {
 // comment lines that start with comment, such as #.
 export interface TextMerge {
   readonly path: string;
+  // The layer's file that holds its lines for the block, by its path in the
+  // layer, such as gitignore.lines. It is no project file, so its name is one
+  // that no tool reads in place.
+  readonly source: string;
   readonly comment: string;
 }
 
@@ -62,8 +66,7 @@ export interface LayerManifest {
   readonly starting: readonly string[];
   // Merged files: sync keeps the layer's parts of them current. The layer's
   // file at a JSON merge's path holds its values, and may also be its
-  // starting file; its file at a text merge's path holds its lines, or when
-  // it is also its starting file, holds them in its block.
+  // starting file; its file at a text merge's source holds its lines.
   readonly merged: {
     readonly json: readonly JsonMerge[];
     readonly text: readonly TextMerge[];
@@ -140,7 +143,7 @@ export function readLayerManifest(text: string): LayerManifestRead {
   }
   if (!textMerges.every((entry) => entry !== undefined)) {
     return manifestProblem(
-      'has a merged.text entry that is not an object with path and comment texts',
+      'has a merged.text entry that is not an object with path, source and comment texts',
     );
   }
   return {
@@ -169,9 +172,13 @@ function readTextMerge(value: unknown): TextMerge | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
-  const { path, comment } = value;
-  return typeof path === 'string' && typeof comment === 'string' && comment !== ''
-    ? { path, comment }
+  const { path, source, comment } = value;
+  return typeof path === 'string' &&
+    typeof source === 'string' &&
+    source !== '' &&
+    typeof comment === 'string' &&
+    comment !== ''
+    ? { path, source, comment }
     : undefined;
 }
 
@@ -302,7 +309,13 @@ function requirementProblems(layer: Layer, layers: Layers): string[] {
 function coverageProblems(layer: Layer): string[] {
   const { manifest } = layer;
   const listed = claims(manifest);
-  const listedPaths = new Set(listed.map(([path]) => path));
+  const sources = manifest.merged.text.map(({ source }) => source);
+  // The layer's files that its sync.json lists: not the path of a text merge,
+  // which the layer holds as its source, unless it also owns or starts the path.
+  const listedPaths = new Set([
+    ...listed.filter(([, role]) => role !== 'text').map(([path]) => path),
+    ...sources,
+  ]);
   const files = [...layer.files.keys()];
   const prefix = `${LAYERS_FOLDER}/${layer.path}`;
   const unlisted = files.filter(
@@ -318,7 +331,21 @@ function coverageProblems(layer: Layer): string[] {
     manifest.owned.folders.some((folder) => path.startsWith(`${folder}/`)),
   );
   const doubled = roleClashes(listed.map(([path, role]) => [path, role, layer.path] as const));
+  const projectPaths = new Set(listed.map(([path]) => path));
+  const sourceClaims = sources.filter(
+    (source) =>
+      projectPaths.has(source) ||
+      manifest.owned.folders.some((folder) => source.startsWith(`${folder}/`)),
+  );
+  const gitignores = files.filter((file) => basename(file) === '.gitignore');
   return [
+    ...gitignores.map(
+      (file) =>
+        `${prefix}/${file} is named .gitignore, which Git reads in place: give its lines another name, such as gitignore.lines, as a merged text source`,
+    ),
+    ...sourceClaims.map(
+      (source) => `${where(layer)}: the source ${source} is also a file of the project`,
+    ),
     ...unlisted.map((file) => `${prefix}/${file} is not in its ${LAYER_MANIFEST}`),
     ...missing.map((file) => `${prefix}/${file} is in its ${LAYER_MANIFEST} but missing`),
     ...emptyFolders.map(
@@ -435,21 +462,17 @@ function fieldObjectProblems(layers: Layers): string[] {
   );
 }
 
-// The problems with a layer's lines for a text file's block: a file that is
-// not UTF-8 text, a starting file without one block, a line that a sync would
-// take for a mark of the block, and a placeholder, which a sync would not
-// fill.
+// The problems with a layer's lines for a text file's block: a source that is
+// not UTF-8 text, a line that a sync would take for a mark of the block, and a
+// placeholder, which a sync would not fill.
 function textSourceProblems(layer: Layer, merge: TextMerge): string[] {
-  const prefix = `${LAYERS_FOLDER}/${layer.path}/${merge.path}`;
-  const file = layer.files.get(merge.path);
+  const prefix = `${LAYERS_FOLDER}/${layer.path}/${merge.source}`;
+  const file = layer.files.get(merge.source);
   const text = file === undefined ? undefined : decodeUtf8(file.bytes);
   if (text === undefined) {
     return [`${prefix} is missing or not UTF-8 text`];
   }
-  const lines = textSourceLines(layer.manifest, merge, text, prefix);
-  if (typeof lines === 'string') {
-    return [lines];
-  }
+  const lines = textLines(text);
   if (lines.some((line) => isBlockBegin(line, merge.comment) || isBlockEnd(line, merge.comment))) {
     return [`${prefix} has a line that marks the begin or the end of a block`];
   }
@@ -459,21 +482,6 @@ function textSourceProblems(layer: Layer, merge: TextMerge): string[] {
     : [
         `${prefix} has a placeholder in its lines for the block, which sync does not fill: ${placeholder}`,
       ];
-}
-
-// The lines that a layer merges into a text file's block, from the text of its
-// file at the merge's path: the whole text, or when the layer also starts the
-// file, the lines inside the file's block. Or the problem with that block, for
-// the file named name.
-function textSourceLines(
-  manifest: LayerManifest,
-  merge: TextMerge,
-  text: string,
-  name: string,
-): string[] | string {
-  return manifest.starting.includes(merge.path)
-    ? blockLines(text, merge.comment, name)
-    : textLines(text);
 }
 
 // The first placeholder, such as {{name}}, in a JSON value, or undefined when
@@ -658,20 +666,13 @@ export function combineLayers(layers: Layers, names: readonly string[]): LayerSe
       target.sources.push({ text: new TextDecoder().decode(file.bytes), fields, objects });
       json.set(path, target);
     }
-    for (const { path, comment } of manifest.merged.text) {
-      const file = layer.files.get(path);
+    for (const { path, source, comment } of manifest.merged.text) {
+      const file = layer.files.get(source);
       if (file === undefined) {
         continue;
       }
-      const lines = textSourceLines(
-        manifest,
-        { path, comment },
-        new TextDecoder().decode(file.bytes),
-        path,
-      );
       const target = text.get(path) ?? { comment, lines: [], mode: file.mode };
-      // The layer check refuses a starting file without its block.
-      target.lines.push(...(typeof lines === 'string' ? [] : lines));
+      target.lines.push(...textLines(new TextDecoder().decode(file.bytes)));
       text.set(path, target);
     }
   }

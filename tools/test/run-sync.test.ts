@@ -637,10 +637,13 @@ describe('run-sync', () => {
         requires: [],
         owned: { files: [], folders: [] },
         starting: ['README.md'],
-        merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] },
+        merged: {
+          json: [],
+          text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
+        },
       }),
       '/repo/layers/base/README.md': '# {{name}}\n',
-      '/repo/layers/base/.gitignore': '/.scratch/temp/\n',
+      '/repo/layers/base/gitignore.lines': '/.scratch/temp/\n',
       '/repo/layers/tooling/sync.json': manifest.replace('"requires":[]', '"requires":["base"]'),
     };
     const BLOCK =

@@ -10,9 +10,12 @@ const set = combineLayers(
       'tooling',
       {
         owned: { files: ['bin/dev'], folders: ['tools/src/bootstrap'] },
-        merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] },
+        merged: {
+          json: [],
+          text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
+        },
       },
-      { 'bin/dev': 'dev', 'tools/src/bootstrap/a.ts': 'a', '.gitignore': '/x/\n' },
+      { 'bin/dev': 'dev', 'tools/src/bootstrap/a.ts': 'a', 'gitignore.lines': '/x/\n' },
     ),
   ),
   ['tooling'],

@@ -34,11 +34,11 @@ export const LAYER_FILES: Readonly<Record<string, string>> = {
     manifestOf({
       description: 'Every project.',
       starting: ['README.md'],
-      merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] },
+      merged: { json: [], text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }] },
     }),
   ),
   '/repo/layers/base/README.md': '# {{name}}\n\n{{description}}\n\n<!-- fill: the purpose -->\n',
-  '/repo/layers/base/.gitignore': '/tmp/\n',
+  '/repo/layers/base/gitignore.lines': '/tmp/\n',
   '/repo/layers/tooling/sync.json': JSON.stringify(
     manifestOf({
       description: 'bin/dev.',

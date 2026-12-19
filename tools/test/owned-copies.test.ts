@@ -22,13 +22,13 @@ const layers = layersOf(
         starting: ['tools/package.json'],
         merged: {
           json: [{ path: 'tools/package.json', fields: ['type'], objects: ['devDependencies'] }],
-          text: [{ path: '.gitignore', comment: '#' }],
+          text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
         },
       },
       {
         'tools/src/bootstrap/a.ts': 'a',
         'tools/package.json': templatePackage,
-        '.gitignore': '/a/\n',
+        'gitignore.lines': '/a/\n',
       },
     ),
   },
@@ -38,10 +38,13 @@ const layers = layersOf(
       requires: ['tooling'],
       merged: {
         json: [{ path: 'tools/package.json', fields: [], objects: ['devDependencies'] }],
-        text: [{ path: '.gitignore', comment: '#' }],
+        text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
       },
     },
-    { 'tools/package.json': '{ "devDependencies": { "extra": "1.0.0" } }', '.gitignore': '/b/\n' },
+    {
+      'tools/package.json': '{ "devDependencies": { "extra": "1.0.0" } }',
+      'gitignore.lines': '/b/\n',
+    },
   ),
 );
 
@@ -219,9 +222,12 @@ describe('owned-copies', () => {
           'rust',
           {
             starting: ['Cargo.toml'],
-            merged: { json: [], text: [{ path: 'Cargo.toml', comment: '#' }] },
+            merged: {
+              json: [],
+              text: [{ path: 'Cargo.toml', source: 'Cargo.toml.lines', comment: '#' }],
+            },
           },
-          { 'Cargo.toml': `[package]\n\n${block}` },
+          { 'Cargo.toml': '[package]\n', 'Cargo.toml.lines': '[lints]\n' },
         ),
       );
       expect(planOwnedCopies(combineLayers(cargo, ['rust']), new Map())).toEqual({

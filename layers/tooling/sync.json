@@ -4,7 +4,6 @@
   "owned": {
     "files": [
       "bin/dev",
-      "tools/.gitignore",
       "tools/.oxfmtrc.json",
       "tools/.oxlintrc.json",
       "tools/AGENTS.md",
@@ -47,6 +46,6 @@
       },
       { "path": "tools/checks.json", "fields": [], "objects": [] }
     ],
-    "text": []
+    "text": [{ "path": "tools/.gitignore", "source": "tools/gitignore.lines", "comment": "#" }]
   }
 }

@@ -20,8 +20,11 @@ const pkg = JSON.stringify({ name: '{{name}}', type: 'module', scripts: { test: 
 // package.json, and adds its own .gitignore lines.
 const base = layerOf(
   'base',
-  { starting: ['README.md'], merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] } },
-  { 'README.md': '# {{name}}\n', '.gitignore': '/.scratch/temp/\n' },
+  {
+    starting: ['README.md'],
+    merged: { json: [], text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }] },
+  },
+  { 'README.md': '# {{name}}\n', 'gitignore.lines': '/.scratch/temp/\n' },
 );
 const tooling = layerOf(
   'tooling',
@@ -31,14 +34,14 @@ const tooling = layerOf(
     starting: ['tools/package.json'],
     merged: {
       json: [{ path: 'tools/package.json', fields: ['type'], objects: ['scripts'] }],
-      text: [{ path: '.gitignore', comment: '#' }],
+      text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
     },
   },
   {
     'bin/dev': 'dev',
     'tools/src/bootstrap/a.ts': 'a',
     'tools/package.json': pkg,
-    '.gitignore': '/tools/x/\n',
+    'gitignore.lines': '/tools/x/\n',
   },
 );
 const layers = layersOf(base, tooling);
@@ -52,7 +55,7 @@ describe('layers', () => {
       starting: ['c'],
       merged: {
         json: [{ path: 'd.json', fields: ['f'], objects: ['o'] }],
-        text: [{ path: 'e', comment: '#' }],
+        text: [{ path: 'e', source: 's', comment: '#' }],
       },
     });
 
@@ -103,9 +106,15 @@ describe('layers', () => {
       },
       {
         description: 'a text merge with an empty comment',
-        input: { ...valid, merged: { json: [], text: [{ path: 'e', comment: '' }] } },
+        input: { ...valid, merged: { json: [], text: [{ path: 'e', source: 's', comment: '' }] } },
         expected:
-          'sync.json has a merged.text entry that is not an object with path and comment texts',
+          'sync.json has a merged.text entry that is not an object with path, source and comment texts',
+      },
+      {
+        description: 'a text merge without a source',
+        input: { ...valid, merged: { json: [], text: [{ path: 'e', comment: '#' }] } },
+        expected:
+          'sync.json has a merged.text entry that is not an object with path, source and comment texts',
       },
     ];
     for (const example of INVALID_EXAMPLES) {
@@ -222,24 +231,25 @@ describe('layers', () => {
         {
           merged: {
             json: [{ path: 'tools/package.json', fields: [], objects: ['scripts'] }],
-            text: [{ path: '.gitignore', comment: '#' }],
+            text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
           },
         },
-        { 'tools/package.json': '{ "scripts": { "lint": "l" } }', '.gitignore': '/o/\n' },
+        { 'tools/package.json': '{ "scripts": { "lint": "l" } }', 'gitignore.lines': '/o/\n' },
       );
       expect(layerProblems(layersOf(base, tooling, other))).toEqual([]);
     });
 
-    it('lets a layer merge a block into its own starting text file, which holds the block', () => {
+    it('lets a layer merge a block into its own starting text file, whose lines sit in a source', () => {
       const rust = layerOf(
         'rust',
         {
           starting: ['Cargo.toml'],
-          merged: { json: [], text: [{ path: 'Cargo.toml', comment: '#' }] },
+          merged: {
+            json: [],
+            text: [{ path: 'Cargo.toml', source: 'Cargo.toml.lines', comment: '#' }],
+          },
         },
-        {
-          'Cargo.toml': '[package]\n\n# project-template begin\n[lints]\n# project-template end\n',
-        },
+        { 'Cargo.toml': '[package]\n', 'Cargo.toml.lines': '[lints]\n' },
       );
       expect(layerProblems(layersOf(rust))).toEqual([]);
       expect(combineLayers(layersOf(rust), ['rust']).text).toEqual([
@@ -247,24 +257,46 @@ describe('layers', () => {
       ]);
     });
 
-    it('reports a starting text file without its block, and a placeholder in the lines of a block', () => {
-      const rust = layerOf(
-        'rust',
+    it('reports a missing source, a source that is a file of the project, and a .gitignore file', () => {
+      const bad = layerOf(
+        'bad',
         {
           starting: ['Cargo.toml'],
+          owned: { files: [], folders: ['f'] },
           merged: {
             json: [],
             text: [
-              { path: 'Cargo.toml', comment: '#' },
-              { path: '.gitignore', comment: '#' },
+              { path: 'a', source: 'a.lines', comment: '#' },
+              { path: 'b', source: 'Cargo.toml', comment: '#' },
+              { path: 'c', source: 'f/c.lines', comment: '#' },
             ],
           },
         },
-        { 'Cargo.toml': '[package]\n', '.gitignore': '/{{name}}/\n' },
+        { 'Cargo.toml': '[package]\n', 'f/c.lines': 'c\n', 'sub/.gitignore': '/x/\n' },
       );
-      expect(layerProblems(layersOf(rust))).toEqual([
-        'layers/rust/Cargo.toml has no block between "# project-template begin" and "# project-template end" lines.',
-        'layers/rust/.gitignore has a placeholder in its lines for the block, which sync does not fill: {{name}}',
+      expect(layerProblems(layersOf(bad))).toEqual([
+        'layers/bad/sub/.gitignore is named .gitignore, which Git reads in place: give its lines another name, such as gitignore.lines, as a merged text source',
+        'layers/bad/sync.json: the source Cargo.toml is also a file of the project',
+        'layers/bad/sync.json: the source f/c.lines is also a file of the project',
+        'layers/bad/sub/.gitignore is not in its sync.json',
+        'layers/bad/a.lines is in its sync.json but missing',
+        'layers/bad/a.lines is missing or not UTF-8 text',
+      ]);
+    });
+
+    it('lets layers use the same source name, and reports a placeholder in the lines of a block', () => {
+      const rust = layerOf(
+        'rust',
+        {
+          merged: {
+            json: [],
+            text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
+          },
+        },
+        { 'gitignore.lines': '/{{name}}/\n' },
+      );
+      expect(layerProblems(layersOf(base, rust))).toEqual([
+        'layers/rust/gitignore.lines has a placeholder in its lines for the block, which sync does not fill: {{name}}',
       ]);
     });
 
@@ -277,13 +309,13 @@ describe('layers', () => {
               { path: 'tools/package.json', fields: ['type'], objects: ['scripts'] },
               { path: 'x.json', fields: ['f'], objects: [] },
             ],
-            text: [{ path: '.gitignore', comment: '//' }],
+            text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '//' }],
           },
         },
         {
           'tools/package.json': '{ "type": "commonjs", "scripts": { "test": "u" } }',
           'x.json': '{}',
-          '.gitignore': '/o/\n',
+          'gitignore.lines': '/o/\n',
         },
       );
       expect(layerProblems(layersOf(base, tooling, other))).toEqual([
@@ -343,14 +375,14 @@ describe('layers', () => {
         {
           merged: {
             json: [{ path: 'x.json', fields: ['f'], objects: [] }],
-            text: [{ path: 'y.txt', comment: '#' }],
+            text: [{ path: 'y.txt', source: 'y.lines', comment: '#' }],
           },
         },
-        { 'x.json': '{ "f": "{{name}}" }', 'y.txt': '/a/\n# project-template end\n' },
+        { 'x.json': '{ "f": "{{name}}" }', 'y.lines': '/a/\n# project-template end\n' },
       );
       expect(layerProblems(layersOf(other))).toEqual([
         'layers/other/x.json has a placeholder in a part it owns, which sync does not fill: {{name}}',
-        'layers/other/y.txt has a line that marks the begin or the end of a block',
+        'layers/other/y.lines has a line that marks the begin or the end of a block',
       ]);
     });
   });

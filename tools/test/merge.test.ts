@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { blockLines, mergeJson, mergeTextBlock } from '../src/merge';
+import { mergeJson, mergeTextBlock } from '../src/merge';
 
 const owned = { fields: ['private', 'type'], objects: ['scripts', 'devDependencies'] };
 
@@ -104,24 +104,6 @@ describe('merge', () => {
         kind: 'problem',
         message: 'scripts in package.json is not an object.',
       });
-    });
-  });
-
-  describe('blockLines()', () => {
-    const begin = '# project-template begin: words';
-
-    it('gives the lines inside the block', () => {
-      const text = `[package]\n\n${begin}\na = 1\nb = 2\n# project-template end\n`;
-      expect(blockLines(text, '#', 'Cargo.toml')).toEqual(['a = 1', 'b = 2']);
-    });
-
-    it('reports a text without one block', () => {
-      expect(blockLines('[package]\n', '#', 'Cargo.toml')).toBe(
-        'Cargo.toml has no block between "# project-template begin" and "# project-template end" lines.',
-      );
-      expect(blockLines(`${begin}\n`, '#', 'Cargo.toml')).toBe(
-        'Cargo.toml must have one line that starts with "# project-template begin" and one "# project-template end" line, or neither.',
-      );
     });
   });
 

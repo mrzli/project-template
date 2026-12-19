@@ -116,8 +116,15 @@ A layer's files come in three kinds:
     `# project-template begin` line and a `# project-template end` line, in
     the file's comment syntax. The begin line says that edits inside the
     block are overwritten. The project's lines outside it stay. A layer may
-    also start such a file, such as `Cargo.toml`, which then holds the
-    block from the start.
+    also start such a file, such as `Cargo.toml`, which then gets the block
+    at its end.
+
+    The layer's `sync.json` names each text entry's `source`, the layer file
+    that holds the lines, such as `{ "path": ".gitignore", "source":
+    "gitignore.lines", "comment": "#" }`. The source sits under a name that
+    nothing reads in place, since Git would take a file named `.gitignore`
+    in a layer as ignore rules of this repository. The check refuses a layer
+    file named `.gitignore`, anywhere in a layer.
 
   Several layers may merge into one file. Their parts come in `requires`
   order.

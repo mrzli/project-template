@@ -220,27 +220,6 @@ function findBlock(lines: readonly string[], comment: string, path: string): Blo
   return { kind: 'block', begin, end };
 }
 
-// The lines inside the block of a text at path, between its marks, or the
-// problem: a text without a block, or one that findBlock refuses.
-export function blockLines(text: string, comment: string, path: string): string[] | string {
-  const lines = text.split('\n');
-  const place = findBlock(lines, comment, path);
-  switch (place.kind) {
-    case 'none': {
-      return `${path} has no block between "${comment} ${blockBegin}" and "${comment} ${blockEnd}" lines.`;
-    }
-    case 'problem': {
-      return place.message;
-    }
-    case 'block': {
-      return lines.slice(place.begin + 1, place.end);
-    }
-    default: {
-      return ensureNever(place);
-    }
-  }
-}
-
 // Gives a project's text file at path the layers' lines in its block, and
 // leaves the lines outside the block. A file without a block gets one at its
 // end, after an empty line, and a missing file, projectText undefined, is only

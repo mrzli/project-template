@@ -9,9 +9,9 @@
   "merged": {
     "json": [{ "path": "tools/checks.json", "fields": ["languages/rust"], "objects": [] }],
     "text": [
-      { "path": ".gitignore", "comment": "#" },
-      { "path": "Cargo.toml", "comment": "#" },
-      { "path": "clippy.toml", "comment": "#" }
+      { "path": ".gitignore", "source": "gitignore.lines", "comment": "#" },
+      { "path": "Cargo.toml", "source": "Cargo.toml.lines", "comment": "#" },
+      { "path": "clippy.toml", "source": "clippy.toml.lines", "comment": "#" }
     ]
   }
 }

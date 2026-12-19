@@ -13,9 +13,9 @@ const layers = layersOf(
     'base',
     {
       starting: ['README.md'],
-      merged: { json: [], text: [{ path: '.gitignore', comment: '#' }] },
+      merged: { json: [], text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }] },
     },
-    { 'README.md': '# {{name}} by {{owner}}\n\n{{description}}\n', '.gitignore': '/tmp/\n' },
+    { 'README.md': '# {{name}} by {{owner}}\n\n{{description}}\n', 'gitignore.lines': '/tmp/\n' },
   ),
   {
     ...layerOf(

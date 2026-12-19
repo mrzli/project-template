@@ -216,7 +216,10 @@ The template is sound when:
 - each layer's `sync.json` lists exactly its files: no file unlisted, no
   listed file or owned folder missing, no path listed in two roles (a
   merged file may be a starting file), and no listed path inside one of its
-  owned folders;
+  owned folders; each text merge's source is a listed file that is no file of
+  the project (not a path the layer owns, starts or merges into, and not in
+  an owned folder); no file is named `.gitignore`, which Git would read in
+  place;
 - no two layers own or start the same path, and no layer has a path inside
   another layer's owned folder;
 - each merged JSON file of a layer has the fields and objects it names, and
@@ -226,8 +229,9 @@ The template is sound when:
 - each layer's lines for a text file's block are UTF-8 text with no line
   that marks a block and no placeholder, and the layers that merge into one
   text file mark its block with the same comment. A layer's file at a text
-  merge's path is its lines, or when the layer also starts that file, holds
-  them in one block, so that the starting file has the block already.
+  merge's `source` is its lines, so a layer that also starts the file has
+  the lines in a file of their own, and the project's file gets its block
+  at the end, as a sync writes it.
 
 ## Changing an owned file
 
