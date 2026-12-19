@@ -15,7 +15,11 @@ section says. The rest are review checks.
   run `cargo fmt --check`.
 - The checks run Clippy on all targets, also the tests, with warnings
   denied, so a warning fails them as an error does. The crate's `[lints]`
-  table in `Cargo.toml` turns on Clippy's `pedantic` group as warnings.
+  tables sit in the template's block at the end of `Cargo.toml`, which the
+  template's sync keeps current: they forbid `unsafe_code`, turn on Clippy's
+  `pedantic` group as warnings, and warn on `allow_attributes_without_reason`,
+  `mod_module_files` and `min_ident_chars`. `clippy.toml` gives
+  `min_ident_chars` no names that it allows.
 - Silence a lint only on the smallest item that needs it, with
   `#[expect(lint, reason = "…")]`, never with `#[allow]` or for the whole
   crate. `expect` reports when the lint no longer fires, so a stale exception
@@ -23,6 +27,11 @@ section says. The rest are review checks.
 - Use no `unsafe` code. A project that needs it says why in its own
   conventions, keeps each `unsafe` block small, and gives it a `// SAFETY:`
   comment on why it is sound.
+
+The `unsafe_code` lint forbids `unsafe` code, and
+`allow_attributes_without_reason` reports an `#[allow]` or `#[expect]`
+without a `reason`. That an exception uses `#[expect]` on the smallest item
+is a review check.
 
 ## Errors
 
@@ -97,9 +106,14 @@ such as `cast_possible_truncation` and `cast_sign_loss`. A `match` with no
   for a new value, and `into_` for one that consumes the original. A getter
   has no `get_` prefix. A function that can fail says so in its return type,
   `Result` or `Option`, and needs no suffix.
-- Name a generic parameter `T` followed by what it holds, such as `TItem`,
-  and a lifetime after what it borrows from, such as `'input`, since the
-  general code style allows no one-letter names.
+- Name a type parameter after what it holds, such as `Item` or `Key`, in
+  `UpperCamelCase` without a prefix. Here Rust differs from the TypeScript
+  rules' `TItem`: Rust names its type parameters as it names its types. Name
+  a lifetime after what it borrows from, such as `'input`. Neither has one
+  letter, as the general code style asks.
+
+`min_ident_chars` reports a one-letter name of a variable, a parameter or a
+function. A one-letter type parameter or lifetime is a review check.
 
 ## Modules
 
@@ -116,7 +130,8 @@ such as `cast_possible_truncation` and `cast_sign_loss`. A `match` with no
   functions they call, and the test module last.
 
 Clippy enforces the glob imports with `wildcard_imports`, in its `pedantic`
-group.
+group, and a module's file with `mod_module_files`, which reports a
+`mod.rs`.
 
 ## Dependencies
 

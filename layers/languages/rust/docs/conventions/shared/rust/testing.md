@@ -10,7 +10,7 @@ repeat them.
 
 - `cargo test` runs the tests, also the examples in doc comments.
 - A source file's unit tests are in a `#[cfg(test)] mod tests` at the end of
-  that file, which starts with `use super::*;`. This module is the file's one
+  that file, which imports `use super::*;`. This module is the file's one
   place for its tests, so it can also test private functions that have cases
   of their own.
 - Integration tests are in `tests/` and use only the crate's public
@@ -29,10 +29,13 @@ repeat them.
   `rejects_a_negative_price`.
 - A function's valid and invalid cases sit in nested modules `valid` and
   `invalid`.
-- Rust creates no test at runtime, so a table of cases runs in one test
-  function. The table is a `const EXAMPLES: &[Example]`, where `Example` has
-  `description`, `input` and `expected` fields. Each assertion passes the
-  case's `description` as its message, so a failure names the case.
+- A table of cases gives each case its own test, with `rstest`, a dev
+  dependency in the crate's `Cargo.toml`. The test function is marked
+  `#[rstest]` and takes the case's values as parameters marked `#[case]`,
+  usually its input and its expected result. Each case is a
+  `#[case::description(...)]` attribute above the function, with the values
+  in order, and its description in `snake_case` names the test, so a failure
+  names the case.
 - Write the action as `let actual = function(...);` and then check `actual`.
   Check an error's variant with `matches!`, and its exact message through
   `to_string()`.
@@ -40,6 +43,8 @@ repeat them.
 ```rust
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::*;
 
     mod parse_price {
@@ -48,31 +53,12 @@ mod tests {
         mod valid {
             use super::*;
 
-            struct Example {
-                description: &'static str,
-                input: &'static str,
-                expected: i64,
-            }
-
-            const EXAMPLES: &[Example] = &[
-                Example {
-                    description: "a whole price",
-                    input: "12",
-                    expected: 1_200,
-                },
-                Example {
-                    description: "a price with cents",
-                    input: "1.05",
-                    expected: 105,
-                },
-            ];
-
-            #[test]
-            fn parses_each_example() {
-                for example in EXAMPLES {
-                    let actual = parse_price(example.input).expect(example.description);
-                    assert_eq!(actual.cents(), example.expected, "{}", example.description);
-                }
+            #[rstest]
+            #[case::a_whole_price("12", 1_200)]
+            #[case::a_price_with_cents("1.05", 105)]
+            fn parses_the_price(#[case] input: &str, #[case] expected: i64) {
+                let actual = parse_price(input).unwrap();
+                assert_eq!(actual.cents(), expected);
             }
         }
 
