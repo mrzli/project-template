@@ -410,8 +410,8 @@ function mergeProblems(layers: Layers): string[] {
 }
 
 // The problems with a field of a JSON file whose whole value one layer owns
-// and whose entries another layer owns as an object, which would break the
-// first layer's ownership.
+// and whose entries a layer, the same or another, owns as an object, which
+// each layer's sync would overwrite for the other.
 function fieldObjectProblems(layers: Layers): string[] {
   const merges = [...layers.values()].flatMap((layer) =>
     layer.manifest.merged.json.map((merge) => ({ layer: layer.path, merge })),
@@ -419,12 +419,7 @@ function fieldObjectProblems(layers: Layers): string[] {
   return merges.flatMap(({ layer, merge }) =>
     merge.fields.flatMap((field) =>
       merges
-        .filter(
-          (other) =>
-            other.layer !== layer &&
-            other.merge.path === merge.path &&
-            other.merge.objects.includes(field),
-        )
+        .filter((other) => other.merge.path === merge.path && other.merge.objects.includes(field))
         .map(
           (other) =>
             `The layer ${layer} owns the field ${field} of ${merge.path}, whose entries ${other.layer} owns`,

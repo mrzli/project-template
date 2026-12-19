@@ -272,6 +272,33 @@ describe('layers', () => {
       ]);
     });
 
+    it('reports a field whose entries another layer owns, in the other direction', () => {
+      const other = layerOf(
+        'other',
+        {
+          merged: {
+            json: [{ path: 'tools/package.json', fields: [], objects: ['type'] }],
+            text: [],
+          },
+        },
+        { 'tools/package.json': '{ "type": { "kind": "module" } }' },
+      );
+      expect(layerProblems(layersOf(base, tooling, other))).toEqual([
+        'The layer tooling owns the field type of tools/package.json, whose entries other owns',
+      ]);
+    });
+
+    it('reports a name that one layer lists both as a field and as an object', () => {
+      const both = layerOf(
+        'both',
+        { merged: { json: [{ path: 'x.json', fields: ['f'], objects: ['f'] }], text: [] } },
+        { 'x.json': '{ "f": { "k": "v" } }' },
+      );
+      expect(layerProblems(layersOf(both))).toEqual([
+        'The layer both owns the field f of x.json, whose entries both owns',
+      ]);
+    });
+
     it('reports a placeholder in an owned JSON part, and a block mark among a layer lines', () => {
       const other = layerOf(
         'other',
