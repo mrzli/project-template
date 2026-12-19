@@ -63,9 +63,9 @@ template by hand adds the run of `tools/checks.json` to its `verify`.
 
 A starting file holds fill marks where the project's own text belongs. `create`
 and `add` leave them, the `create-project` skill replaces them, and
-`bin/dev unfilled <path>` lists those left. A Markdown file's mark is
-`<!-- fill: what goes here -->` on one line. The starting files that hold
-them:
+`bin/dev unfilled <path>` lists those left. A Markdown file's mark is an HTML
+comment on one line whose text starts with `fill:`, then what goes here. The
+starting files that hold them:
 
 - `base`: `README.md` (what the project does and for whom, what it needs to
   build and run, how to build, run and use it), `AGENTS.md` (what the project
@@ -106,9 +106,9 @@ A layer's files come in three kinds:
   owned folder that the layer lacks.
 - Starting files: copied once, then the project's own; sync never touches
   them. Their placeholders `{{name}}`, `{{owner}}` and `{{description}}` are
-  filled in when they are copied. Marks such as
-  `<!-- fill: the project's purpose -->` are left for the `create-project`
-  skill to fill.
+  filled in when they are copied. Marks, HTML comments whose
+  text starts with `fill:`, such as `fill: the project's purpose`, are left
+  for the `create-project` skill to fill.
 - Merged files: the layer owns parts of them, and sync keeps those current:
   - in a JSON file, such as `tools/package.json`, the fields and object
     entries the layer names, keeping the project's own;
@@ -234,8 +234,8 @@ starting files.
 Lists the fill marks that the starting files of the project at `<path>` still
 hold, as `file:line: mark`, and exits 1 when any is left. It reads the layers
 from the project's marker, and looks in each layer's starting files for the
-mark of the file's format. Only Markdown has one so far: `<!-- fill: … -->`
-on one line. Other formats are added to the table in `tools/src/fill-marks.ts`.
+mark of the file's format. Only Markdown has one so far: an HTML comment
+whose text starts with `fill:`, on one line. Other formats are added to the table in `tools/src/fill-marks.ts`.
 The `create-project` skill runs it to find what is left to fill in.
 
 ### `bin/dev sync [paths...] [--only <names>] [--check]`

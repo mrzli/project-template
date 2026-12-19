@@ -83,7 +83,7 @@ layer's.
   It writes the owned files and merged parts of all the project's layers
   (the marker records one template commit for all), the starting files of the
   given layers that the project lacks, `{{description}}` filled with
-  `<!-- fill: the project's description -->`, and the marker with the project's
+  a fill mark for the description, and the marker with the project's
   layers followed by the given ones. It runs the project's `bin/dev verify`
   when the project has `tooling`, exits with its status, and commits nothing.
 
@@ -96,7 +96,7 @@ layer's.
   its layers for the fill marks of each file's format, prints
   `file:line: mark` for each, and exits 1 when any is left. The formats are
   the table `FILL_MARK_FORMATS` in `src/fill-marks.ts`: by extension, a
-  one-line pattern each. Only `.md` has one, `<!-- fill: … -->`; a file of
+  one-line pattern each. Only `.md` has one, an HTML comment whose text starts with `fill:`; a file of
   another format is not searched.
 
 - `bin/dev sync [paths...] [--only <names>] [--check]` brings each project

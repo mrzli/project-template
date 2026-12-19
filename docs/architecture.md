@@ -1,0 +1,45 @@
+# Architecture
+
+This repository holds the template's layers and the program that applies
+them. The layers are data; the program reads them, and `create`, `add` and
+`sync` write them into projects.
+
+## Parts
+
+- `layers/`: the layers. Each folder with a `sync.json` is a layer, and its
+  files sit at the paths they have in a project. The layers are `base`
+  (README, AGENTS.md, architecture notes, backlog, general conventions),
+  `tooling` (`bin/dev` and `tools/`), `languages/typescript` and
+  `languages/rust` (their conventions and, for Rust, the crate's
+  configuration and checks). A layer's `sync.json` says which of its files
+  are owned, starting or merged, and which layers it requires.
+- `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
+  reads the layers (`src/template.ts`, `src/layers.ts`), plans the files a
+  project gets (`src/project-files.ts`, `src/owned-copies.ts`,
+  `src/merge.ts`), and runs the commands `create`, `add`, `sync`,
+  `update-deps`, `layers`, `unfilled`, `repo create` and `verify`. Its
+  modules are listed in `tools/docs/conventions/project.md`.
+- `bin/dev`: the entry point of the tools. This repository is itself a
+  project of the `tooling` and `base` layers, so its `bin/dev` and most of
+  `tools/` are copies of `layers/tooling/`, which `bin/dev sync .` keeps
+  equal.
+- `.project-template.json`: this repository's marker, listing its layers and
+  the template commit it was last synced with.
+- `.scratch/`: work in progress, such as the backlog, designs and delivery
+  queues.
+
+## Dependencies
+
+- The layers depend on each other only through `requires`: `tooling` and
+  `languages/typescript` require `base`, and `languages/rust` requires
+  `base` and `tooling`. The layer check refuses a cycle or an unknown layer.
+- The tooling layer holds a copy of the TypeScript rules from
+  `languages/typescript`, since `tools/` is TypeScript in every project.
+  `bin/dev sync .` refreshes the copy from its source, and `verify` checks
+  that they are equal.
+- The programs in `tools/src` depend on the layers only as data read from
+  `layers/`, through the checks in `src/layers.ts`. The layers do not depend
+  on the program, except that a project's `bin/dev` is the tooling layer's
+  own file.
+- The `@mrzli-jslib/cli` library, linked into `tools/.links/` from its
+  checkout, declares the commands and completes them in the shell.
