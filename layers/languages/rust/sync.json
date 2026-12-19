@@ -1,0 +1,13 @@
+{
+  "description": "Rust: the shared rules for writing, documenting and testing Rust code.",
+  "requires": ["base", "tooling"],
+  "owned": {
+    "files": [],
+    "folders": ["docs/conventions/shared/rust"]
+  },
+  "starting": [],
+  "merged": {
+    "json": [],
+    "text": []
+  }
+}

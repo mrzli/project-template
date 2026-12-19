@@ -1,0 +1,13 @@
+{
+  "description": "TypeScript: the shared rules for writing, documenting and testing TypeScript code.",
+  "requires": ["base"],
+  "owned": {
+    "files": [],
+    "folders": ["docs/conventions/shared/typescript"]
+  },
+  "starting": [],
+  "merged": {
+    "json": [],
+    "text": []
+  }
+}

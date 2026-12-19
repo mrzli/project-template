@@ -3,12 +3,16 @@
 A template for projects, in layers that a project takes and keeps up to date:
 
 - `base`: what every project has: `README.md`, `AGENTS.md`,
-  `docs/architecture.md`, `.scratch/backlog.md`, and the ignored temporary
-  folders in `.gitignore`.
+  `docs/architecture.md`, `.scratch/backlog.md`, the general conventions in
+  `docs/conventions/shared/base/`, and the ignored temporary folders in
+  `.gitignore`.
 - `tooling`, which requires `base`: `bin/dev`, one command for the project's
   development tasks, and `tools/`, the Bun package behind it. The commands
   are declared once with `@mrzli-jslib/cli`. It reads them, writes their
   help, and completes them in the shell through Archon.
+- `languages/typescript`, which requires `base`, and `languages/rust`, which
+  requires `base` and `tooling`: each language's shared conventions in
+  `docs/conventions/shared/<language>/`.
 
 ## Requirements
 

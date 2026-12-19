@@ -1,9 +1,9 @@
 {
-  "description": "What every project has: its README, AGENTS.md, architecture notes, backlog and ignored temporary folders.",
+  "description": "What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions and ignored temporary folders.",
   "requires": [],
   "owned": {
     "files": [],
-    "folders": []
+    "folders": ["docs/conventions/shared/base"]
   },
   "starting": ["AGENTS.md", "README.md", "docs/architecture.md", ".scratch/backlog.md"],
   "merged": {
