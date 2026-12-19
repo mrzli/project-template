@@ -168,7 +168,7 @@ files, the marker listing layers and the template commit, the `create`,
 
 ## `add`, `sync` and `update-deps`
 
-### Listed choices
+### Agreed
 
 - `add <path> <layers>`, the same comma-separated list as `create`: writes
   the layers' owned and merged files and the marker; keeps a starting file
