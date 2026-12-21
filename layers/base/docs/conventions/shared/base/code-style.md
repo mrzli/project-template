@@ -1,4 +1,4 @@
-The template in mrzli/project-template owns this file, and its sync copies it here. Edit it there, in `layers/base/docs/conventions/shared/base/`, not in this project.
+The template in mrzli/project-template owns this file. Edit it there, in `layers/base/docs/conventions/shared/base/`, not in this copy, which a sync overwrites.
 
 # Code style
 
