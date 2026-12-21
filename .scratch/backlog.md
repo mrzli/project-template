@@ -17,14 +17,23 @@ Review both projects against the template and bring them up to date with it.
 The order agreed on 2026-12-21: `trading-data` first, then the lab, and the app
 at any time. The review also decides whether they take a layer for their main
 language: Python (item 2) or TypeScript for the lab, C++ (item 3) for the app.
-The user also asked whether front-end and back-end projects should get layers
-of their own, such as one that brings Vitest with its settings, packages and
-checks. Decide it with the lab, from its `apps/*/fe` and `libs/fe` and
-`libs/be`, and from the libraries' `universal` and `react` types. Both projects
-still have the template's version from before it had layers.
+Both projects still have the template's version from before it had layers.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
 layers its files justify. It lists the decisions that are open.
+
+Agreed on 2026-12-21:
+
+- The lab takes the small update first: the current tools and `base`.
+- `languages/typescript` holds what every TypeScript project needs, with
+  Vitest. A `react` layer on top holds what pages need. There is no back-end
+  layer, since it would be empty today.
+- For later, from the user: there will be more kinds of TypeScript project than
+  these, as the libraries have several types already. The layers must allow
+  adding them.
+- To settle in the design: a monorepo, such as the lab, with packages of its
+  own in `libs/`, and a library in a repository of its own have different
+  root files. The layers must serve the first without shutting out the second.
 
 What is known already:
 
@@ -62,9 +71,9 @@ branches together and packing.
   in their parent folder, `~/projects/personal/mrzli-jslib`.
 - **Agreed on 2026-12-21:** the shared TypeScript rules name no test runner.
   The `tooling` layer's own rules say Bun's, and the library rules Vitest.
-  This is the step for now. Once layers for kinds of project exist, such as
-  front-end and back-end ones (item 4), each names its test runner with its
-  settings and packages, and the library rules drop theirs.
+  This is the step for now. Once `languages/typescript` brings Vitest with its
+  settings and packages (item 4), its rules name it, and the library rules
+  drop theirs.
 - **Order, agreed on 2026-12-21:** the trading lab (item 4), whose work gives
   `languages/typescript` what a whole TypeScript project needs; then the move
   of the library layers, if it still pays.
