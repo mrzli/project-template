@@ -18,7 +18,8 @@ The user set the order on 2026-12-21: first `trading-data`, then `.meta` and
 the libraries (item 9), then these two. The review also decides whether they
 take a layer for their main language: Python (item 2) or TypeScript for the
 lab, C++ (item 3) for the app. Both projects still have the template's version
-from before it had layers.
+from before it had layers. So does `.meta`, the third project that syncs
+from the template, which is item 11.
 
 What is known already:
 
@@ -59,3 +60,21 @@ branches together and packing.
   files well, the commands badly. It lists the decisions still open, and
   recommends only the first step until `languages/typescript` has a root
   `package.json`.
+
+## 11. Bring `.meta` up to date with the template
+
+`~/projects/personal/mrzli-jslib/.meta` is a project of the template too: its
+`tools/project-tooling.json` names `6af6303`, from before the template had
+layers. Do not sync it yet. The hub session of the `trading-data` effort holds
+this work until the user has decided on item 9, and then writes one handoff
+for `.meta` with that decision, the move of its conventions and the two
+problems below. `.scratch/investigations/library-layers-fit.md` has the
+evidence.
+
+- **A sync would overwrite two of its files.** The `tooling` layer owns
+  `tools/src/checks.ts` and `tools/test/checks.test.ts` since `299c604`, and
+  `.meta` has other code at both paths. It must rename its two first.
+- **It cannot set up the libraries on a new machine.** In fresh clones,
+  `bin/dev libs setup --only cli` stops because `assert` is not set up, and
+  the command that it suggests, `libs setup --only assert`, stops the same
+  way. The first libraries must be linked and installed by hand.
