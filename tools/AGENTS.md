@@ -156,7 +156,7 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   end.
 - The tools test with Bun's runner, through the package's `test` script. Tests
   import `describe`, `it` and `expect` from `bun:test`, and `expectTypeOf` for
-  type tests from there too. They are in `test/`, and the tools have one kind
+  type tests from there too, in the ordinary test file. They are in `test/`, and the tools have one kind
   of test, so there is no `test/unit/`. A test file sits at the path of the
   source file it tests, such as `src/parse-float.ts` in
   `test/parse-float.test.ts`.
