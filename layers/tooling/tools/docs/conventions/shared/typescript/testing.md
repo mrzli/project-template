@@ -8,22 +8,22 @@ repeat them.
 
 ## Where tests go
 
-- Bun's test runner runs the tests, through the package's `test` script.
-  Tests import `describe`, `it` and `expect` from `bun:test`.
-- Tests are in `test/`. A source file's runtime behavior is tested in one
-  test file, named after it, at the same path under `test/` as the source
-  file under `src/`: `src/parse-float.ts` is tested in
-  `test/parse-float.test.ts`, and `src/parsing/scan.ts` in
-  `test/parsing/scan.test.ts`.
+- The project's test runner runs the tests, through the package's `test`
+  script. The project's own rules name the runner, where tests import
+  `describe`, `it` and `expect` from, and which test folders it uses.
+- A source file's runtime behavior is tested in one test file, named after
+  it, at the same path under the test folder as the source file under
+  `src/`: `src/parse-float.ts` is tested in `parse-float.test.ts`, and
+  `src/parsing/scan.ts` in `parsing/scan.test.ts`, both in the test folder.
 - A package with more than one kind of test puts each kind in its own folder
   under `test/`, such as `test/unit/` and `test/integration/`, with the same
   paths as under `src/` below it. The `test` script runs the unit tests. A
   kind that runs separately gets one script, `test:<kind>`, named after its
   folder. There are no scripts for combinations of kinds.
 - A type's behavior, such as the type that a function narrows to or a type
-  helper's result, is tested with `expectTypeOf` from `bun:test`. It does
-  nothing at runtime. The type check checks it, so the package's
-  TypeScript configuration includes `test/`.
+  helper's result, is tested with `expectTypeOf`, imported from the
+  project's runner. It does nothing at runtime. The type check checks it,
+  so the package's TypeScript configuration includes the test folders.
 - A file of types has a test file only for type behavior, such as the result
   of a type helper.
 
@@ -54,8 +54,11 @@ repeat them.
   `unicorn/consistent-function-scoping` is off in `test/`, because such a
   lambda stays local even when it captures nothing.
 
+In the example, `<runner>` stands for the module that the project's runner
+exports `describe`, `it` and `expect` from.
+
 ```ts
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it } from '<runner>';
 
 import { parseFloatOrThrow } from '../src/parse-float';
 
