@@ -9,12 +9,12 @@ not repeat them.
 ## JSDoc
 
 In a package that other repositories use, such as a published library, every
-export of the public interface, meaning what those repositories import, has a
-full JSDoc comment, so that editors show it on hover.
+export of the public interface, meaning what those repositories can import,
+has a full JSDoc comment, so that editors show it on hover.
 
 A package used only inside its own repository, such as an application, a
-monorepo's shared package or a project's own tooling, does not need them. A
-comment there says what the code cannot, as the general code style's comments
+monorepo's shared package or a project's own tooling, does not need full JSDoc
+comments. A comment there says what the code cannot, as the general code style's comments
 rule says, and has only the tags that add to it.
 
 A full JSDoc comment says:
@@ -57,9 +57,10 @@ none.
 Oxlint's `jsdoc` rules check the tags that a comment has: that each tag name
 is valid and not one that TypeScript makes redundant, that `@param`,
 `@returns` and `@throws` have a description and `@throws` a type, that no
-block is empty and that no tag gives a default value. In a package that other
-repositories use, they also check that a comment has `@param` for each
-parameter, and `@returns` when the function returns a value. They check only
-comments that exist. These are review checks: that a public export has a
+block is empty and that no tag gives a default value. A package that other
+repositories use also turns on `jsdoc/require-param` and
+`jsdoc/require-returns`, which check that a comment has `@param` for each
+parameter, and `@returns` when the function returns a value. All these rules
+check only comments that exist. These are review checks: that a public export has a
 comment, its `@template` and `@example` tags, the layout, and that only
 `@throws` gives a type.
