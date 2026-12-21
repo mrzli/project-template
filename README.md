@@ -276,10 +276,10 @@ How it commits:
   that the marker records the commit with the refreshed copies. It runs the
   refusals of the sync that follows first, so that a refused sync leaves no
   refresh commit.
-- Sync of other projects alone does not refresh the copies. When a copy
-  differs from its source, it refuses, writes nothing and names the copies
-  that differ, and `bin/dev sync .` comes first. A check refuses the same
-  way and exits with code 1.
+- A check, and a sync that leaves this repository out, do not refresh the
+  copies. When a copy differs from its source, they refuse, write nothing
+  and name the copies that differ, so `bin/dev sync .` comes first. A check
+  exits with code 1.
 
 With `--check`, sync writes nothing. It checks each other project's main
 branch as a sync would, and exits with code 1 when a project differs.

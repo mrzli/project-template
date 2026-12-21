@@ -10,17 +10,17 @@ layer's.
 - `bin/dev verify` runs, in order:
   1. `sync --check` on this repository: every layer is sound (as "The
      layers" below says), its owned files, owned folders and merged parts
-     equal its layers'. It does not need `layers/` to be committed;
-  2. the layer copies: each layer's folder that copies another layer's
+     equal its layers', and each layer's folder that copies another layer's
      folder equals its source, as `LAYER_COPIES` in `src/layer-copies.ts`
      lists them. The only one is the tooling layer's
      `tools/docs/conventions/shared/typescript/`, a copy of
      `languages/typescript`'s `docs/conventions/shared/typescript/`. When it
-     differs, `bin/dev sync .` refreshes it from the source;
-  3. `git diff --check` on the worktree and the index, the format check,
+     differs, the check fails and `bin/dev sync .` refreshes it from the
+     source. It does not need `layers/` to be committed;
+  2. `git diff --check` on the worktree and the index, the format check,
      lint, the type check and the tests, then the steps of `tools/checks.json`,
      as the template's verify runs them (this repository's has no entries);
-  4. the template's own verify, in a new project copied from the `base` and
+  3. the template's own verify, in a new project copied from the `base` and
      `tooling` layers into `.scratch/temp/template-check/owner/project/`,
      beside a link `.scratch/temp/template-check/mrzli-jslib` to the owner
      folder, as `create` would set it up. It plans the copy as `create`
@@ -106,10 +106,10 @@ layer's.
   needs a branch other than main and master, and clean paths where it
   writes, which it checks against the refreshed layers first, so that a
   refused sync leaves no refresh commit), and then reads the template
-  again, so that the sync's template commit includes the refresh. When this
-  repository is not among the projects and a copy differs from its source,
-  it refuses and writes nothing, in a check too, and names the copies that
-  differ:
+  again, so that the sync's template commit includes the refresh. In a
+  check, or when this repository is not among the projects, a copy that
+  differs from its source makes it refuse, write nothing and name the
+  copies that differ, whichever projects are included:
   - Projects: the folders given, each the top folder of a Git repository,
     with or without a marker file (so that a project moved onto the
     template by hand gets its first marker, and nothing else changes). With

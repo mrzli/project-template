@@ -61,8 +61,8 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
 ## Checks
 
 - `bin/dev verify` for every change. It also runs `sync --check` on this
-  repository, which checks that every layer is sound and that the owned
-  copies equal the tooling layer's, checks that the tooling layer's copy of
-  the TypeScript rules equals its source, and runs the template's own verify
-  in a new project copied from the `base` and `tooling` layers under
+  repository, which checks that every layer is sound, that the owned copies
+  equal the tooling layer's, and that the tooling layer's copy of the
+  TypeScript rules equals its source. It also runs the template's own
+  verify in a new project copied from the `base` and `tooling` layers under
   `.scratch/temp/template-check/`.

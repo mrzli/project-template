@@ -622,6 +622,18 @@ describe('run-sync', () => {
       expect(world.steps.filter((step) => step.includes('git commit'))).toEqual([]);
     });
 
+    it("checks the sync's dirty paths against the refreshed layers, not the stale ones", async () => {
+      const world = worldOf({
+        ...self,
+        files: { ...SOURCE_FILES, ...SELF, ...TYPESCRIPT },
+        dirty: ['tools/docs/conventions/shared/typescript/a.md'],
+      });
+      expect(await runSync(places, { ...sync, paths: ['/main'] }, world.effects)).toBe(1);
+      expect(world.shown.join('\n')).toContain('uncommitted or ignored changes');
+      expect(world.files.get(COPY)).toBe('old');
+      expect(world.steps.filter((step) => step.includes('git commit'))).toEqual([]);
+    });
+
     it('reads the template commit again after the refresh commit', async () => {
       const later = 'abcdef0123456789abcdef0123456789abcdef01';
       const world = worldOf({
@@ -649,7 +661,8 @@ describe('run-sync', () => {
     it('writes no refresh in a check, and refuses one on the main branch', async () => {
       const files = { ...SOURCE_FILES, ...SELF, ...TYPESCRIPT };
       const checked = worldOf({ ...self, files });
-      await runSync(places, { ...check, paths: ['/main'] }, checked.effects);
+      expect(await runSync(places, { ...check, paths: ['/main'] }, checked.effects)).toBe(1);
+      expect(checked.shown).toContain(`err:   differs ${COPY.slice('/repo/'.length)}`);
       expect(checked.files.get(COPY)).toBe('old');
       const main = worldOf({
         files,

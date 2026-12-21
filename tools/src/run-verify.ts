@@ -1,14 +1,13 @@
-import { LAYER_COPIES, layerCopiesPlan } from './layer-copies';
 import { runSync, type SyncEffects, type SyncPlaces } from './run-sync';
-import { changeLines } from './sync';
 import { readTemplate } from './template';
 import { checkTemplateCopy, type TemplateCopyEffects } from './template-copy';
 import { type ProjectVerifyEffects, verifyProject } from './verify';
 
 // bin/dev verify in this repository: sync --check on itself, which is a
-// project of the template, the check that each layer's copy of another
-// layer's folder equals its source, then the template's verify of a project,
-// then the template's verify in a copy of the base and tooling layers.
+// project of the template, which also checks that each layer's copy of
+// another layer's folder equals its source, then the template's verify of a
+// project, then the template's verify in a copy of the base and tooling
+// layers.
 
 // What verify uses of the outside world.
 export interface VerifyEffects extends ProjectVerifyEffects, SyncEffects, TemplateCopyEffects {}
@@ -30,15 +29,6 @@ export async function runVerify(places: SyncPlaces, effects: VerifyEffects): Pro
   if (template.kind === 'problems') {
     template.problems.forEach(effects.err);
     effects.err('template copy failed');
-    return 1;
-  }
-  effects.out('== layer copies');
-  const copies = layerCopiesPlan(template.layers, LAYER_COPIES);
-  if (copies.changes.length > 0) {
-    changeLines(copies.changes, true).forEach(effects.out);
-    effects.err(
-      'A layer copy differs from its source: run bin/dev sync . to refresh it from the source.',
-    );
     return 1;
   }
   const status = await verifyProject(places.repositoryFolder, places.bun, effects);

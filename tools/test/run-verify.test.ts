@@ -123,7 +123,6 @@ describe('run-verify', () => {
       ]);
       expect(world.shown.filter((line) => line.startsWith('out: =='))).toEqual([
         'out: == sync --check',
-        'out: == layer copies',
         'out: == git diff --check',
         'out: == git diff --cached --check',
         'out: == format check',
@@ -153,9 +152,10 @@ describe('run-verify', () => {
       });
       expect(await runVerify(places, world.effects)).toBe(1);
       expect(world.ran).toEqual([]);
-      expect(world.shown.slice(-2)).toEqual([
-        'out:   differs layers/tooling/tools/docs/conventions/shared/typescript/a.md',
-        'err: A layer copy differs from its source: run bin/dev sync . to refresh it from the source.',
+      expect(world.shown.slice(-3)).toEqual([
+        'err: A layer copy differs from its source. Run bin/dev sync . first, which refreshes the copies:',
+        'err:   differs layers/tooling/tools/docs/conventions/shared/typescript/a.md',
+        'err: sync --check failed',
       ]);
     });
 

@@ -183,22 +183,20 @@ export async function syncProjects(
 ): Promise<number> {
   let read = await prepareSync(places, query, check, effects);
   if (read.kind === 'prepared') {
-    if (read.prepared.projects.some(({ self }) => self)) {
-      if (!check) {
-        // The copies are layer files, so a refresh is a commit that the
-        // template commit of the sync must include.
-        const refresh = await refreshLayerCopies(places, read.prepared, effects);
-        if (refresh.kind === 'failed') {
-          effects.err(refresh.reason);
-          return 1;
-        }
-        if (refresh.kind === 'refreshed') {
-          read = await prepareSync(places, query, check, effects);
-        }
+    if (!check && read.prepared.projects.some(({ self }) => self)) {
+      // The copies are layer files, so a refresh is a commit that the
+      // template commit of the sync must include.
+      const refresh = await refreshLayerCopies(places, read.prepared, effects);
+      if (refresh.kind === 'failed') {
+        effects.err(refresh.reason);
+        return 1;
+      }
+      if (refresh.kind === 'refreshed') {
+        read = await prepareSync(places, query, check, effects);
       }
     } else {
       // Only a sync of this repository refreshes the copies, so another
-      // project's sync would ship the stale ones.
+      // project's sync would ship the stale ones, and a check writes nothing.
       const stale = layerCopiesPlan(read.prepared.layers, LAYER_COPIES);
       if (stale.changes.length > 0) {
         staleCopiesLines(stale.changes).forEach(effects.err);
@@ -263,7 +261,7 @@ type LayerCopiesRefresh =
 // their sources.
 function staleCopiesLines(changes: readonly OwnedChange[]): string[] {
   return [
-    'A layer copy differs from its source, so the sync would ship stale files. Run bin/dev sync . first, which refreshes the copies:',
+    'A layer copy differs from its source. Run bin/dev sync . first, which refreshes the copies:',
     ...changeLines(changes, true),
   ];
 }
