@@ -20,8 +20,8 @@ language: Python (item 2) or TypeScript for the lab, C++ (item 3) for the app.
 Both projects still have the template's version from before it had layers.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
-layers its files justify. Of the decisions it
-lists, the first, which layers, is settled below.
+layers its files justify. Of the
+decisions it lists, the first, which layers, is settled below.
 
 Agreed on 2026-12-21:
 
@@ -46,6 +46,25 @@ sync, each also drops the lines of `tools/.gitignore` and `.gitignore` that
 the template's block now holds, outside the block. Each also copies
 into its own `AGENTS.md` the rule in `layers/base/AGENTS.md` that says to
 read the conventions, since `add` and `sync` leave that file as it is.
+
+Found by the trading app's update to `base`, on its branch
+`tooling/template-base-layer`, and not decided yet:
+
+- **Inheritance.** The shared rule allows it only to implement an interface. The
+  app also allows a base class that a framework provides, which Qt needs, and
+  so do the user's global rules. The shared rule may be the one to widen.
+- **Places.** The app keeps its backlog in `docs/plans/`, its designs in
+  `docs/design/` and its architecture in `docs/design/modules.md`. The shared
+  rules name `.scratch/` and `docs/architecture.md`. The lab has the same
+  question.
+- **Existing code.** The shared rules bring a touched unit's existing code in
+  line. The app's rules check only new and changed code.
+- **Checks that never run.** A project whose own `verify` does not run
+  `tools/checks.json` misses the checks of the first layer that brings some.
+  `add` and `sync` could warn about it. The app and the lab are such projects.
+- **The marker's place.** It is at the root now, so a `verify` that chooses its
+  checks by path, as in the app and the lab, may run every test after a sync
+  that changed only the tools.
 
 ## 8. Move the design's lasting reasons into permanent docs
 
