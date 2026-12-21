@@ -257,8 +257,8 @@ type LayerCopiesRefresh =
   | LayerCopiesRefreshRefreshed
   | LayerCopiesRefreshFailed;
 
-// The lines that refuse a sync of other projects while copies differ from
-// their sources.
+// The lines that refuse a check, or a sync that leaves this repository out,
+// while copies differ from their sources.
 function staleCopiesLines(changes: readonly OwnedChange[]): string[] {
   return [
     'A layer copy differs from its source. Run bin/dev sync . first, which refreshes the copies:',

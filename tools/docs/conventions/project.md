@@ -202,7 +202,7 @@ layer's.
      projects, the layers, `layers/` committed and clean, this
      repository on a branch other than `main` or `master`, and no
      uncommitted or ignored changes in the paths that this repository's sync
-     of the new pins would write;
+     of the new pins would write, with the layer copies refreshed;
   4. writes the new pins, regenerates `layers/tooling/tools/bun.lock` with
      `bun install --lockfile-only` in a throwaway folder (the stand-in
      project name `template` stands for `{{name}}` while Bun runs, and goes

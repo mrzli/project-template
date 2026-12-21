@@ -71,7 +71,7 @@ starting files that hold them:
   build and run, how to build, run and use it), `AGENTS.md` (what the project
   is, its top folders, its own rules, its checks), `docs/architecture.md`
   (its parts and how they depend on each other), and `.scratch/backlog.md`
-  (its first items).
+  (its first items, or the mark is removed when it has none yet).
 
 `add` gives `{{description}}` a mark of its own, `<!-- fill: the project's
 description -->`, since it is given no description.
@@ -271,12 +271,12 @@ How it commits:
 - When a step fails, the worktree stays with the synced files uncommitted,
   and sync prints its path.
 - This repository is a project too. Sync applies to it in the checkout that
-  runs, on its current branch, never on `main` or `master`. Before it
-  writes anything, it runs the refusals of the whole sync. Then it makes
-  each layer's copy of another layer's folder, such as the tooling layer's
-  copy of the TypeScript rules, equal to its source and commits that, so
-  that the marker records the commit with the refreshed copies. A refused
-  sync leaves no refresh commit.
+  runs, on its current branch, never on `main` or `master`. When a layer's
+  copy of another layer's folder, such as the tooling layer's copy of the
+  TypeScript rules, differs from its source, sync first makes it equal and
+  commits that, so that the marker records the commit with the refreshed
+  copies. Before that commit it runs the refusals of this repository's own
+  sync, so a refused sync of this repository leaves no refresh commit.
 - A check, and a sync that leaves this repository out, do not refresh the
   copies. When a copy differs from its source, they refuse, write nothing
   and name the copies that differ, so `bin/dev sync .` comes first. A check
