@@ -94,8 +94,8 @@ layer's.
   not fit `create`'s name rules (the rule that serves the package name
   `<name>-tooling`, which refuses a leading dot and more than 206 characters,
   applies only when it would write a starting `package.json` that takes the
-  name, so that `.meta` fits without it), a name that Cargo
-  refuses when it would write a starting `Cargo.toml` that takes the name, a
+  name, so that `.meta` fits without it), a name that Cargo refuses when it
+  would write a starting `Cargo.toml` that takes the name, a
   starting file that cannot be filled, and uncommitted changes in the paths it
   writes. It writes the owned files and merged parts of all the project's
   layers (the marker records one template commit for all), the starting files
@@ -301,8 +301,7 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/cargo-name.ts`: the project names that Cargo refuses for the starting
   program of the `languages/rust` layer.
 - `src/rust-starting-files.ts`: which starting files of the `languages/rust`
-  layer `add` leaves out, and whether one that it writes takes the project's
-  name for Cargo.
+  layer `add` leaves out.
 - `src/repo.ts`: the policy of `repo create`: the `gh` and `git` steps and
   what their answers mean.
 - `src/run-repo-create.ts`: `repo create`, and `createRepository`, which
@@ -336,7 +335,8 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/project-source.ts`: reading a project's files from a checkout or a
   commit.
 - `src/project-files.ts`: the files a project gets from its layers, which
-  `create`, `add` and the template copy plan from.
+  `create`, `add` and the template copy plan from, and whether one of them
+  that a project lacks takes its name.
 - `src/owned-copies.ts`: the comparison of a project's copies with what its
   layers give it.
 - `src/template-copy.ts`: the verify of a new project copied from layers, for

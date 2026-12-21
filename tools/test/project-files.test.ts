@@ -3,7 +3,12 @@ import { describe, expect, it } from 'bun:test';
 import { TOML } from 'bun';
 
 import { combineLayers } from '../src/layers';
-import { fillPlaceholders, planProjectFiles, writeProjectFiles } from '../src/project-files';
+import {
+  fillPlaceholders,
+  planProjectFiles,
+  takesName,
+  writeProjectFiles,
+} from '../src/project-files';
 import { bytesOf, fileOf, layerOf, layersOf, textOf } from './layer-fixture';
 
 const values = { name: 'app', owner: 'me', description: 'An app.' };
@@ -45,6 +50,38 @@ if (tooling !== undefined) {
 const set = combineLayers(withBinDev, ['base', 'tooling']);
 
 describe('project-files', () => {
+  describe('takesName()', () => {
+    const files = {
+      'Cargo.toml': '[workspace]\n',
+      'apps/cli/Cargo.toml': 'name = "{{name}}"\n',
+      'tools/package.json': '{ "name": "{{name}}-tooling" }\n',
+      'other/package.json': '{ "private": true }\n',
+    };
+    const starting = combineLayers(
+      layersOf(layerOf('base', { starting: Object.keys(files) }, files)),
+      ['base'],
+    ).starting;
+
+    it('is true when a file of that name with {{name}} is to be written, in any folder', () => {
+      expect(takesName(starting, new Map(), 'Cargo.toml')).toBe(true);
+      expect(takesName(starting, new Map(), 'package.json')).toBe(true);
+    });
+
+    it('is false when the project has that file', () => {
+      const existing = new Map([['apps/cli/Cargo.toml', fileOf('own\n')]]);
+      expect(takesName(starting, existing, 'Cargo.toml')).toBe(false);
+    });
+
+    it('is false when the file of that name has no {{name}}', () => {
+      const existing = new Map([['tools/package.json', fileOf('own\n')]]);
+      expect(takesName(starting, existing, 'package.json')).toBe(false);
+    });
+
+    it('is false when only files of other names take the name', () => {
+      expect(takesName(starting, new Map(), 'Dockerfile')).toBe(false);
+    });
+  });
+
   describe('planProjectFiles()', () => {
     it('fills in the starting files and adds the owned and merged files, with their modes', () => {
       const planned = planProjectFiles({ set, values, existing: new Map() });

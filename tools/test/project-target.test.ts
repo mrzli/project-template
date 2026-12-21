@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 
-import { combineLayers } from '../src/layers';
 import {
   descriptionProblem,
   layerListProblems,
@@ -10,10 +9,9 @@ import {
   pathProblems,
   targetName,
   targetOwner,
-  takesPackageName,
   targetValues,
 } from '../src/project-target';
-import { fileOf, layerOf, layersOf } from './layer-fixture';
+import { layerOf, layersOf } from './layer-fixture';
 
 const layers = layersOf(
   layerOf('base', {}, {}),
@@ -82,32 +80,6 @@ describe('project-target', () => {
       expect(nameProblems('..app', false)).toHaveLength(1);
       expect(nameProblems('a'.repeat(300), false)).toEqual([]);
       expect(nameProblems('a'.repeat(300), true)).toHaveLength(1);
-    });
-  });
-
-  describe('takesPackageName()', () => {
-    const files = {
-      'tools/package.json': '{ "name": "{{name}}-tooling" }\n',
-      'tools/other.json': '{{name}}',
-    };
-    const starting = combineLayers(
-      layersOf(layerOf('base', { starting: Object.keys(files) }, files)),
-      ['base'],
-    ).starting;
-
-    it('is true when a package.json with the name is to be written', () => {
-      expect(takesPackageName(starting, new Map())).toBe(true);
-    });
-
-    it('is false when the project has that package.json', () => {
-      expect(takesPackageName(starting, new Map([['tools/package.json', fileOf('{}')]]))).toBe(
-        false,
-      );
-    });
-
-    it('is false when only files other than a package.json take the name', () => {
-      const other = new Map([...starting].filter(([path]) => path === 'tools/other.json'));
-      expect(takesPackageName(other, new Map())).toBe(false);
     });
   });
 

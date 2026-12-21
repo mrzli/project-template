@@ -1,5 +1,3 @@
-import { basename } from 'node:path';
-
 import type { TemplateFile } from './files';
 import { type Layers, RUST_LAYER } from './layers';
 
@@ -8,7 +6,7 @@ import { type Layers, RUST_LAYER } from './layers';
 // Pure.
 
 // Cargo's manifest file, at the root of the workspace and in each crate.
-const cargoManifest = 'Cargo.toml';
+export const cargoManifest = 'Cargo.toml';
 
 // The starting files that add leaves out of starting, those of the layers
 // added, by path: when the project has a root Cargo.toml of its own, the Rust
@@ -25,18 +23,4 @@ export function leftOutStartingFiles(
   }
   const workspace = layers.get(RUST_LAYER)?.manifest.starting ?? [];
   return workspace.filter((path) => starting.has(path) && !existing.has(path));
-}
-
-// Whether one of the starting files that the project lacks is a Cargo.toml
-// that takes the project's name, which must then be one that Cargo accepts.
-export function takesCargoName(
-  starting: ReadonlyMap<string, TemplateFile>,
-  existing: ReadonlyMap<string, TemplateFile>,
-): boolean {
-  return [...starting].some(
-    ([path, { bytes }]) =>
-      basename(path) === cargoManifest &&
-      !existing.has(path) &&
-      new TextDecoder().decode(bytes).includes('{{name}}'),
-  );
 }

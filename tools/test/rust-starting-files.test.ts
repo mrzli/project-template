@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import type { TemplateFile } from '../src/files';
 import { combineLayers } from '../src/layers';
-import { leftOutStartingFiles, takesCargoName } from '../src/rust-starting-files';
+import { leftOutStartingFiles } from '../src/rust-starting-files';
 import { fileOf, layerOf, layersOf } from './layer-fixture';
 
 const FILES = {
@@ -57,24 +57,6 @@ describe('rust-starting-files', () => {
       const { starting } = combineLayers(LAYERS, ['base']);
       const actual = leftOutStartingFiles(LAYERS, starting, projectWith(['Cargo.toml']));
       expect(actual).toEqual([]);
-    });
-  });
-
-  describe('takesCargoName()', () => {
-    it('is true when a Cargo.toml with the name is to be written', () => {
-      const actual = takesCargoName(STARTING, projectWith(['Cargo.toml']));
-      expect(actual).toBe(true);
-    });
-
-    it('is false when the project has that Cargo.toml', () => {
-      const actual = takesCargoName(STARTING, projectWith(['apps/cli/Cargo.toml']));
-      expect(actual).toBe(false);
-    });
-
-    it('is false when only files other than a Cargo.toml take the name', () => {
-      const { starting } = combineLayers(LAYERS, ['base']);
-      const actual = takesCargoName(starting, new Map());
-      expect(actual).toBe(false);
     });
   });
 });

@@ -228,7 +228,8 @@ layers to add. It:
    most 206 characters) applies only when `add` would write a `package.json`
    that takes the name, which is the one of the `tooling` layer's `tools/`:
    without one, such as with `base,languages/typescript`, the name may also
-   start with a dot followed by a letter or digit, as `.meta` does; a name that Cargo refuses, only when `add` would write a `Cargo.toml` that takes
+   start with a dot followed by a letter or digit, as `.meta` does; a name
+   that Cargo refuses, only when `add` would write a `Cargo.toml` that takes
    it, which is the one of the starting program in `apps/cli/`; an invalid
    marker; a layer the project has already (the marker lists the project's
    layers; a repository with no marker has none, and one with the old marker

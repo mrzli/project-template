@@ -1,6 +1,5 @@
 import { basename, dirname } from 'node:path';
 
-import type { TemplateFile } from './files';
 import { type Layers, missingRequirements, unknownLayers } from './layers';
 import type { Placeholders } from './project-files';
 
@@ -66,24 +65,10 @@ export function ownerProblems(path: string): string[] {
 
 // The problems with a project's folder name, as lines to show: none when it
 // works as a repository name and, when a package takes the name (takesPackage,
-// as takesPackageName says), in the package name <name>-tooling. Without a
+// as takesName says), in the package name <name>-tooling. Without a
 // package, the name may also start with a dot, as .meta does.
 export function nameProblems(name: string, takesPackage: boolean): string[] {
   return takesPackage ? packageNameProblems(name) : unpackagedNameProblems(name);
-}
-
-// Whether one of the starting files that the project lacks is a package.json
-// that takes the project's name, which must then fit npm's package name.
-export function takesPackageName(
-  starting: ReadonlyMap<string, TemplateFile>,
-  existing: ReadonlyMap<string, TemplateFile>,
-): boolean {
-  return [...starting].some(
-    ([path, { bytes }]) =>
-      basename(path) === 'package.json' &&
-      !existing.has(path) &&
-      new TextDecoder().decode(bytes).includes('{{name}}'),
-  );
 }
 
 function packageNameProblems(name: string): string[] {

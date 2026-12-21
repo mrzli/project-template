@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { decodeUtf8, type ProjectFile, type TemplateFile } from './files';
 import type { LayerSet } from './layers';
@@ -18,6 +18,23 @@ export interface Placeholders {
   readonly owner: string;
   // Its one-sentence description, for {{description}}.
   readonly description: string;
+}
+
+// Whether one of the starting files that the project lacks is a file named
+// fileName, in any folder, that takes the project's name with {{name}}, so the
+// name must fit what that file's tool accepts, such as npm's package name for
+// package.json. existing holds the project's files at the paths in starting.
+export function takesName(
+  starting: ReadonlyMap<string, TemplateFile>,
+  existing: ReadonlyMap<string, TemplateFile>,
+  fileName: string,
+): boolean {
+  return [...starting].some(
+    ([path, { bytes }]) =>
+      basename(path) === fileName &&
+      !existing.has(path) &&
+      new TextDecoder().decode(bytes).includes('{{name}}'),
+  );
 }
 
 // The text of a starting file with the placeholders filled in.

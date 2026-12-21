@@ -5,7 +5,7 @@ import { cargoNameProblems } from './cargo-name';
 import type { PathKind } from './effects';
 import { combineLayers, hasToolingLayer } from './layers';
 import { MARKER_PATH, markerLayers, markerState, markerText, OLD_MARKER_PATH } from './marker';
-import { planProjectFiles, writeProjectFiles } from './project-files';
+import { planProjectFiles, takesName, writeProjectFiles } from './project-files';
 import { checkoutFiles, readSetFiles } from './project-source';
 import {
   layerListProblems,
@@ -13,9 +13,8 @@ import {
   ownerProblems,
   targetName,
   targetValues,
-  takesPackageName,
 } from './project-target';
-import { leftOutStartingFiles, takesCargoName } from './rust-starting-files';
+import { cargoManifest, leftOutStartingFiles } from './rust-starting-files';
 import { readTemplate, type TemplateEffects } from './template';
 import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from './template-commit';
 
@@ -105,8 +104,8 @@ export async function runAdd(
   const leftOut = leftOutStartingFiles(layers, added, existing);
   const starting = new Map([...added].filter(([path]) => !leftOut.includes(path)));
   const folderNameProblems = [
-    ...nameProblems(targetName(target), takesPackageName(starting, existing)),
-    ...(takesCargoName(starting, existing) ? cargoNameProblems(targetName(target)) : []),
+    ...nameProblems(targetName(target), takesName(starting, existing, 'package.json')),
+    ...(takesName(starting, existing, cargoManifest) ? cargoNameProblems(targetName(target)) : []),
   ];
   const planned = planProjectFiles({
     set: { ...combined, starting },
