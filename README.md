@@ -44,6 +44,11 @@ What each layer gives a project:
   `[lints]` table, which would miss the workspace's lints, and for a lint in
   the settings that is unknown, renamed or removed.
 
+  The layer has no check of which crate may use which. `trading-data` is to
+  have one, which compares each crate's manifest with a table of allowed
+  uses. When a second Rust project needs such a check, move the comparison
+  from `trading-data` into this layer.
+
 ## Checks
 
 A layer lists its checks as data in `tools/checks.json`, a merged JSON file:
