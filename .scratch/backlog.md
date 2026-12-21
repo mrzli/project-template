@@ -20,7 +20,8 @@ language: Python (item 2) or TypeScript for the lab, C++ (item 3) for the app.
 Both projects still have the template's version from before it had layers.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
-layers its files justify. It lists the decisions that are open.
+layers its files justify. Of the decisions it
+lists, the first, which layers, is settled below.
 
 Agreed on 2026-12-21:
 
@@ -28,12 +29,13 @@ Agreed on 2026-12-21:
 - `languages/typescript` holds what every TypeScript project needs, with
   Vitest. A `react` layer on top holds what pages need. There is no back-end
   layer, since it would be empty today.
-- For later, from the user: there will be more kinds of TypeScript project than
-  these, as the libraries have several types already. The layers must allow
-  adding them.
-- To settle in the design: a monorepo, such as the lab, with packages of its
-  own in `libs/`, and a library in a repository of its own have different
-  root files. The layers must serve the first without shutting out the second.
+
+Notes from the user, for later:
+
+- There will be more kinds of TypeScript project than these, as the libraries
+  have several types already.
+- The lab, the trading app and `trading-data` are monorepos, while each library
+  is a repository of its own. The design should perhaps take this into account.
 
 What is known already:
 
@@ -72,8 +74,8 @@ branches together and packing.
 - **Agreed on 2026-12-21:** the shared TypeScript rules name no test runner.
   The `tooling` layer's own rules say Bun's, and the library rules Vitest.
   This is the step for now. Once `languages/typescript` brings Vitest with its
-  settings and packages (item 4), its rules name it, and the library rules
-  drop theirs.
+  settings and packages (item 4), the layer names it outside the shared rules
+  that `tooling` copies, and the library rules drop theirs.
 - **Order, agreed on 2026-12-21:** the trading lab (item 4), whose work gives
   `languages/typescript` what a whole TypeScript project needs; then the move
   of the library layers, if it still pays.
