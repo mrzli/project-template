@@ -154,6 +154,12 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   by importing `./bootstrap/links`. Never link the whole owner folder, because
   it holds the libraries, and a walk that follows symbolic links would never
   end.
+- The tools test with Bun's runner, through the package's `test` script. Tests
+  import `describe`, `it` and `expect` from `bun:test`, and `expectTypeOf` for
+  type tests from there too. They are in `test/`, and the tools have one kind
+  of test, so there is no `test/unit/`. A test file sits at the path of the
+  source file it tests, such as `src/parse-float.ts` in
+  `test/parse-float.test.ts`.
 - `bun test` needs `--conditions=@mrzli-jslib/source`, as the `test` script
   passes it.
 
