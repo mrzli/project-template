@@ -95,8 +95,10 @@ with these rules, unless the code departs from them for a clear reason.
   or `help(command)`. A name established for its kind of function stays, such
   as `invariant`. A function that returns a new value is not named `set…`, and
   one that returns a message is not named as if it answered yes or no.
-- Use no one-letter names, also for loop indexes, lambda parameters and type
-  parameters.
+- Prefer a full, descriptive name. A one-letter name is fine where it is
+  clear, such as `x` and `y` for coordinates. A full name matters most where
+  others read it without the source, such as a parameter of a library's
+  export.
 - A rename renames everything named after the old name in the same change:
   locals, parameters, tests, docs and comments. Inside a repository, a rename
   updates every use and leaves no alias behind.

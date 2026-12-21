@@ -108,15 +108,15 @@ through `export *`, with `typescript/consistent-type-exports`.
 
 ## Names and files
 
-- Name a type parameter `T` followed by what it holds, such as `TItem`. Type
-  parameters that are only positions, such as the steps of a `compose`, are
-  numbered: `T1`, `T2` and so on.
+- Name a type parameter `T` followed by what it holds, such as `TItem`. `T`
+  alone is fine where that is clear. Type parameters that are only positions,
+  such as the steps of a `compose`, are numbered: `T1`, `T2` and so on.
 - Name files in kebab-case, such as `parse-float.ts`. Use named exports, not
   default exports.
 - Separate functions with an empty line.
 
-Oxlint enforces the names' length with `id-length`, the file names with
-`unicorn/filename-case`, and named exports with `import/no-default-export`.
+Oxlint enforces the file names with `unicorn/filename-case`, and named exports
+with `import/no-default-export`.
 oxfmt formats the code and orders the imports.
 
 ## Folders and imports
