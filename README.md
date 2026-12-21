@@ -159,9 +159,9 @@ Makes a new project from the layers, such as
   exist, and the name is lowercase letters, digits, dots, hyphens and
   underscores, starting with a letter or digit, at most 206 characters.
   With `languages/rust` among the layers, the name must also be one that
-  Cargo accepts for a package: no dot, no digit at the start, no Rust
-  keyword, such as `match`, and not `build`, `deps`, `examples`,
-  `incremental` or `test`.
+  Cargo accepts for a package: no dot, no digit at the start, no
+  strict or reserved Rust keyword that Cargo refuses, such as `match`, and
+  not `build`, `deps`, `examples`, `incremental` or `test`.
 - `--layers` is comma-separated layer paths, such as
   `base,tooling,languages/rust`, and names every layer, also those that
   another requires: a list that lacks a required layer is refused, naming

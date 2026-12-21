@@ -46,8 +46,8 @@ layer's.
      last two folders give an owner and a name (lowercase letters, digits,
      dots, hyphens, underscores, at most 206 characters, so that
      `<name>-tooling` fits npm's 214), with `languages/rust` in the list the
-     name is one that Cargo accepts (no dot, no digit at the start, no Rust
-     keyword, and none of `build`, `deps`, `examples`, `incremental` and
+     name is one that Cargo accepts (no dot, no digit at the start, no
+     strict or reserved Rust keyword that Cargo refuses, and none of `build`, `deps`, `examples`, `incremental` and
      `test`, which `cargo new` refuses), every layer exists and every layer
      required by one in the list is in the list, a starting file is UTF-8
      text with no placeholder other than `{{name}}`, `{{owner}}` and

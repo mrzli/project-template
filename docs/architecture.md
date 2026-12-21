@@ -38,7 +38,10 @@ them. The layers are data; the program reads them, and `create`, `add` and
   `bin/dev sync .` refreshes the copy from its source, and `verify` checks
   that they are equal.
 - The programs in `tools/src` depend on the layers only as data read from
-  `layers/`, through the checks in `src/layers.ts`. The layers do not depend
+  `layers/`, through the checks in `src/layers.ts`. They know two layers by
+  name: `tooling`, and `languages/rust`, for Cargo's rules on a project's
+  name and for the pinned Rust version, which `update-deps` moves from
+  Rust's list of releases at `static.rust-lang.org`. The layers do not depend
   on the program, except that a project's `bin/dev` is the tooling layer's
   own file.
 - The `@mrzli-jslib/cli` library, linked into `tools/.links/` from its

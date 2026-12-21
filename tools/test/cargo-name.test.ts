@@ -15,6 +15,7 @@ describe('cargo-name', () => {
         { description: 'accepts hyphens, underscores and digits inside', input: 'my-app_2' },
         { description: 'accepts a name that only contains a keyword', input: 'async-fn' },
         { description: 'accepts a weak keyword, which is an identifier', input: 'union' },
+        { description: 'accepts gen, a keyword that Cargo accepts', input: 'gen' },
       ];
       for (const { description, input } of EXAMPLES) {
         it(description, () => {
@@ -48,7 +49,11 @@ describe('cargo-name', () => {
           expected: ['it has a dot', 'it starts with a digit'],
         },
         { description: 'a strict keyword', input: 'match', expected: ['it is a Rust keyword'] },
-        { description: 'a reserved keyword', input: 'gen', expected: ['it is a Rust keyword'] },
+        {
+          description: 'a reserved keyword',
+          input: 'abstract',
+          expected: ['it is a Rust keyword'],
+        },
         {
           description: 'a build folder of Cargo',
           input: 'build',

@@ -195,7 +195,8 @@ files, the marker listing layers and the template commit, the `create`,
 - `sync` works as today: it finds projects by `.project-template.json` and
   syncs every layer the marker lists (owned files, JSON parts, text blocks),
   never starting files.
-- `update-deps` stays, on the tooling layer's pins.
+- `update-deps` stays, on the tooling layer's pins and the Rust
+  layer's pinned Rust version.
 
 ## For the implementation
 

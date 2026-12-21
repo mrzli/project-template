@@ -368,6 +368,7 @@ describe('run-update-deps', () => {
           newToolchain,
         );
         expect(world.files.get(toolchainPath)).toBe(newToolchain);
+        expect(world.shown).toContain('out: Updated 1 template pin.');
         const verify = world.steps.findIndex((step) => step.startsWith(LAYERS_CHECK));
         const commit = world.steps.findIndex((step) => step.startsWith('git commit'));
         expect(verify).toBeGreaterThan(-1);
@@ -398,6 +399,7 @@ describe('run-update-deps', () => {
         expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
         expect(world.files.get('/repo/layers/tooling/tools/bun.lock')).toBe(lockText);
         expect(world.steps.join('\n')).not.toContain('git commit');
+        expect(world.shown.join('\n')).not.toContain('Updated');
         expect(world.shown.at(-1)).toBe(
           'err: The check of every layer failed with Rust 1.91.0, so no pin was changed and nothing was committed.',
         );

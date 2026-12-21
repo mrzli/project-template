@@ -127,7 +127,9 @@ export async function runUpdateDeps(
   }
   const moved = [...changes.changes, ...(rust.change === undefined ? [] : [rust.change])];
   depsReportLines(moved, args.check).forEach(effects.out);
-  effects.out(depsSummaryLine(moved.length, args.check));
+  if (moved.length === 0 || args.check) {
+    effects.out(depsSummaryLine(moved.length, args.check));
+  }
   if (moved.length === 0) {
     return 0;
   }
@@ -204,6 +206,7 @@ export async function runUpdateDeps(
     effects.err(committed);
     return 1;
   }
+  effects.out(depsSummaryLine(moved.length, false));
   effects.out("Committed the template's new pins on the current branch. Syncing the projects.");
   return syncProjects(places, query, false, effects);
 }
