@@ -15,7 +15,7 @@ const ARGS: CreateArgs = {
 
 const VERIFY = "the new project's bin/dev verify, which installs the packages first";
 
-const MARKER = `write /work/mrzli/my-app/.project-template.json: {\n  "commit": "${COMMIT}",\n  "layers": [\n    "base",\n    "tooling"\n  ]\n}\n`;
+const MARKER = `write /work/mrzli/my-app/.project-template.json: {\n  "commit": "${COMMIT}",\n  "layers": ["base", "tooling"]\n}\n`;
 
 describe('run-create', () => {
   describe('runCreate()', () => {

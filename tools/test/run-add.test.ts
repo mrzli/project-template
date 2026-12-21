@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
+import { markerText } from '../src/marker';
 import { runAdd } from '../src/run-add';
 import { manifestOf } from './layer-fixture';
 import { BLOCK, COMMIT, LAYER_FILES, worldOf, type World } from './world-fixture';
@@ -14,7 +15,7 @@ const ARGS = { path: 'mrzli/my-app', layers: ['base', 'tooling'] };
 const VERIFY = "the project's bin/dev verify";
 
 function marker(layers: readonly string[]): string {
-  return `${JSON.stringify({ commit: COMMIT, layers }, undefined, 2)}\n`;
+  return markerText({ commit: COMMIT, layers });
 }
 
 describe('run-add', () => {

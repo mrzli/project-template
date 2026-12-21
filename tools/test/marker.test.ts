@@ -11,7 +11,7 @@ describe('marker', () => {
   describe('markerText()', () => {
     it('writes the commit and the layers as JSON with a final newline', () => {
       expect(markerText(marker)).toBe(
-        `{\n  "commit": "${COMMIT}",\n  "layers": [\n    "base",\n    "tooling"\n  ]\n}\n`,
+        `{\n  "commit": "${COMMIT}",\n  "layers": ["base", "tooling"]\n}\n`,
       );
     });
   });

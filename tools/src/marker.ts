@@ -22,9 +22,12 @@ export interface Marker {
   readonly layers: readonly string[];
 }
 
-// The text of the marker file.
-export function markerText(marker: Marker): string {
-  return `${JSON.stringify({ commit: marker.commit, layers: marker.layers }, undefined, 2)}\n`;
+// The text of the marker file. The layers are on one line, as Oxfmt writes a
+// list that fits its line width, because a project's own format check may cover
+// the file.
+export function markerText({ commit, layers }: Marker): string {
+  const layerList = layers.map((layer) => JSON.stringify(layer)).join(', ');
+  return `{\n  "commit": ${JSON.stringify(commit)},\n  "layers": [${layerList}]\n}\n`;
 }
 
 // The marker that a marker file's text records, or undefined when the text is
