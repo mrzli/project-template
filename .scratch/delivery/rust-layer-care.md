@@ -59,7 +59,7 @@ agent on Opus: 0 blocking, 0 major, 5 minor, 3 nits, one fix round.
 - **Footprint:** `layers/languages/rust/`, `tools/`, `README.md`,
   `AGENTS.md`, `docs/architecture.md`.
 - **Depends on:** 1 to 3.
-- **Status:** in progress.
+- **Status:** integrated.
 - **Times:** started 2026-12-21 20:42.
 
 ## 5. `add` checks Cargo's name rules only when it uses the name
@@ -69,4 +69,11 @@ agent on Opus: 0 blocking, 0 major, 5 minor, 3 nits, one fix round.
   `Cargo.toml` of the project's own, `add` writes no starting program.
 - **Footprint:** as item 4.
 - **Depends on:** 4, in one chain.
-- **Status:** agreed.
+- **Status:** integrated.
+- **Commits:** item 4: c927c4b, 4dc5a67, c72c68d, 7f21e03. Item 5: 9db4a2b,
+  c72c68d.
+- **Integrated:** 2026-12-21 20:51, with item 4.
+- **Measurements:** one implementer on Opus, about 8 minutes, no restarts.
+  Its review by a fresh agent on Opus: 0 blocking, 1 major, 3 minor, 1 nit,
+  one fix round. The main agent reviewed the fixes and had one rule corrected
+  (7f21e03).
