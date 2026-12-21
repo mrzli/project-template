@@ -1,0 +1,273 @@
+# The TypeScript layers
+
+**A proposal. The user has not agreed to it.** It builds on the decisions in
+backlog item 4 and on `.scratch/investigations/trading-lab-fit.md`. Facts are
+marked as **ran**, **documented** or **assumed**. The trials ran in temporary
+copies on 2026-12-22, with Bun 1.5.0, TypeScript 7.0.2, Oxlint 1.97.0, Oxfmt
+0.82.0 and Vitest 5.1.2.
+
+## In short
+
+- **Two layers instead of one.** `languages/typescript` holds what all
+  TypeScript code shares: the rules and three base files. A new layer,
+  `workspaces/typescript`, holds what a monorepo needs: the root package, the
+  versions, the checks and a starting package.
+- **No list of packages to maintain.** The type check finds every
+  `tsconfig.json` through Git, and fails for a TypeScript file that none of
+  them covers.
+- **Strict lint for everyone from one base file.** A project that adopts it in
+  steps lists the rules it has not taken yet in its own file.
+- **One version of each package in the whole template,** moved together by
+  `update-deps`.
+
+## Decisions for the user
+
+Ordered by what blocks the most.
+
+1. **One TypeScript layer or two.**
+   - (a) Two: `languages/typescript` for the language, `workspaces/typescript`
+     for a monorepo.
+   - (b) One layer with both.
+
+   Recommended: (a). `.meta` already has `languages/typescript`, to pass the
+   rules on to the libraries. With (b), its next sync would give it a root
+   `package.json` and checks that it has no use for. A library in its own
+   repository could not take the layer either. With (a), a kind of project
+   that comes later is one more layer, such as `libraries/typescript`.
+2. **Relying on the order of Oxlint's overrides.** A project that has not taken
+   a rule yet must turn it off, also where the base file sets it for `src/`
+   only. That works in an `overrides` entry of the project's file (ran). Oxlint
+   documents that `extends` merges overrides and that later configurations win,
+   but not outright that the project's own overrides come after the extended
+   ones.
+   - (a) Rely on it, with a test in the template that fails if it changes.
+   - (b) Do not extend. Each project keeps the whole list of rules, which a
+     sync cannot keep current.
+
+   Recommended: (a). A change would show at once, as lint errors.
+3. **The lab's `@/` imports.** The shared rule asks for relative imports. The
+   lab has 449 imports through `@/`, in 213 files.
+   - (a) The lab changes them to relative imports, by script.
+   - (b) The shared rule allows an alias inside an app.
+
+   Recommended: (a). The alias needs a setting in TypeScript, Vite and Vitest,
+   and it breaks when the source gets a `tsconfig.json` of its own. This can
+   wait until the lab takes the layer.
+
+## `languages/typescript`
+
+Requires `base`, as now. It owns:
+
+| File | Holds |
+| --- | --- |
+| `docs/conventions/shared/typescript/` | the rules, as now |
+| `tsconfig.base.json` | the libraries' compiler options, with `noEmit`, no DOM and `types: []` |
+| `.oxlintrc.base.json` | the libraries' lint rules, without `id-length` and the four `jsdoc/require-…` rules, and with `**/src/**` and `**/test/**` in place of `src/**` and `test/**` |
+| `vitest.unit.config.ts` | a Vitest project named `unit`: `**/test/unit/**/*.test.ts`, in Node, with the `@mrzli-jslib/source` condition |
+
+The same three files worked unchanged in a monorepo and in a lone library with
+`src/` and `test/unit/` at its root (ran). A library layer can add
+`declaration`, the four JSDoc rules and its build in files of its own.
+
+## `workspaces/typescript`
+
+Requires `base`, `tooling` and `languages/typescript`.
+
+### A package's folder
+
+```text
+libs/greeting/
+  package.json
+  src/tsconfig.json          extends the base
+  src/index.ts
+  src/greeting.ts
+  test/unit/tsconfig.json    extends the base
+  test/unit/greeting.test.ts
+```
+
+- **A `tsconfig.json` in each code folder,** so that the source cannot see the
+  tests' types. Editors and Oxlint find the nearest one by themselves (Oxlint's
+  help documents it). A folder that runs in Node or Bun names those types in
+  its own file. React's browser code extends React's base file instead.
+- **Rejected:** `tsconfig.src.json` and `tsconfig.test.json` beside
+  `package.json`, as in the libraries. They need a third file that refers to
+  them.
+- **The kinds of test** are folders under `test/`, as the testing rules say:
+  `unit` here, `component` with React.
+
+### What it starts
+
+`libs/greeting`, a small package with one function and its test. Rust starts a
+program in `apps/cli`, because every Rust program runs the same way. A
+TypeScript app runs in a browser, in Node or in Bun, and this layer cannot know
+which. The React layer starts a page. The project adds any other app.
+
+The project owns the list of workspace folders, which starts as `apps/*` and
+`libs/*`. The lab keeps `apps/*/fe` and `libs/fe/**`.
+
+### The files
+
+| File | How | Notes |
+| --- | --- | --- |
+| `package.json` | started and merged | The layer owns `private`, `type`, its entries in the top-level `catalog`, and its `devDependencies`. The project owns `name` and `workspaces`. |
+| `.oxlintrc.json` | started | extends the base file, turns on type-aware rules, which only a root file may do (documented), and holds the project's exceptions |
+| `.oxfmtrc.json` | started and merged | The layer owns `printWidth` (100), `singleQuote` and `sortImports`. Oxfmt has no `extends`. The project owns `ignorePatterns`. |
+| `vitest.config.ts` | started | `projects: ['./vitest.*.config.ts']`, so a React layer's test project joins by being there. Vitest documents globs and this form of file name. |
+| `tsconfig.json` | started | covers the root's own `*.config.ts` files |
+| `bunfig.toml` | merged block | exact versions, three days' minimum age, the isolated linker. The project adds tables such as `[install.cache]` outside the block. |
+| `.gitignore` | merged block | `node_modules/` and `.links/` |
+| `tools/src/typescript/`, `tools/test/typescript/` | owned | the scripts of the checks below |
+| `tools/checks.json` | merged | the checks |
+
+The started `ignorePatterns` leave out `tools/`, which has its own check,
+Markdown, TOML, the lockfile, and two files that a sync writes in its own
+layout: `.oxfmtrc.json` and `.project-template.json`. Without this, the format
+check failed on a new project with six layers (ran).
+
+### The checks
+
+| Step | Runs |
+| --- | --- |
+| packages | links the `@mrzli-jslib` libraries of the root and each package, then `bun install --frozen-lockfile` |
+| format check | `oxfmt --check` |
+| lint | `oxlint --deny-warnings --disable-nested-config` |
+| type check | a script, see below |
+| unit tests | `vitest run --project unit` |
+
+- **`--disable-nested-config` is required.** Without it, Oxlint reads
+  `tools/.oxlintrc.json` although `tools/` is ignored, and refuses its
+  type-aware setting (ran). So exceptions for one package go in the root file,
+  as an override with its path.
+- **Order.** Today the file only says that steps run in order. `packages` gets a
+  new optional field, `"prepares": true`: it runs first and alone. All other
+  steps are independent, so a project may run them side by side. The template's
+  own `verify` keeps running them in order.
+- **The lab** runs these steps as parts of its own `verify`, and drops its own
+  Oxlint, Oxfmt, type check and Node test parts. Its browser tests, Storybook,
+  page tests and Python checks stay.
+
+### The type check
+
+A script runs `tsc --noEmit --listFiles -p` for each `tsconfig.json` that Git
+lists outside `tools/`, several at a time. It fails when one fails, or when Git
+lists a TypeScript file that no run read.
+
+On a copy of the lab (ran):
+
+| | Configurations | Seconds |
+| --- | --- | --- |
+| one at a time | 25 | 13.1 |
+| side by side | 25 | 6.8 |
+| side by side, with a second configuration per package | 49 | 11.5 |
+
+It also found two files that nothing checks today: `vitest.config.ts` and
+`vitest.setup.ts`.
+
+**Rejected:**
+
+- **`tsc --build` with project references.** A referenced project must be
+  `composite` (documented). Then each `tsconfig.json` must also refer to every
+  package that it imports, which repeats `package.json` by hand. Without those
+  references the build fails (ran). Referring to projects that are not
+  `composite` works in the libraries, but goes against the documentation.
+- **One configuration for the whole repository.** Every file would see the
+  same types, so a library could use the DOM or Node unnoticed.
+
+## Where the tools are installed
+
+`oxlint`, `oxlint-tsgolint`, `oxfmt`, `typescript` and `vitest` are installed
+at the project's root, and `tools/` keeps its own copies. Using only those in
+`tools/` fails: Oxlint, started from the root, does not find its type-aware
+program there (ran). Editors also look at the root (assumed).
+
+**One source for versions.** Several layers name the same package. The
+template's check refuses two versions of one package across the layers, and
+`update-deps` resolves all of them together. A shared file of versions was
+rejected: each layer's `package.json` must be complete by itself. A library
+cannot use the catalog, since Bun allows one only with `workspaces` (ran).
+
+## Lint in steps
+
+- `.oxlintrc.json` ends with one override for `**` that turns off the rules the
+  project has not taken yet. Taking a rule means removing its line. An
+  exception for one package is an override with its path.
+- Turning a rule off under the top-level `rules` is not enough for a rule that
+  the base sets for `src/` only (ran).
+- A new project starts with no exceptions.
+
+## The template's commands
+
+| Command | Change |
+| --- | --- |
+| `create`, `add` | With a workspace: link the libraries, then `bun install` at the root before `verify`, which writes `bun.lock`. No layer ships this lockfile, since its content depends on the project's layers. |
+| `sync` | When the root `package.json` changes: link, install, and commit `bun.lock` too. Today a sync passes and commits `package.json` without the lockfile (ran). |
+| `update-deps` | Reads the versions of every layer's `package.json`, also in `catalog`, resolves them once, and writes each place. |
+| `layers`, `verify` | Refuse two versions of one package across layers. |
+| `verify-layers` | Covers `workspaces/` too. It passed with stand-ins for both layers, React and Rust in one project (ran, without the type check script). |
+
+The code that links libraries takes one package today. It gets a form for a
+workspace in `tools/src/bootstrap/`, which `sync` and the `packages` step share.
+
+## `tools/` and the shared files
+
+`tools/` stays a package of its own, since a Rust project has it too. Today it
+copies the TypeScript rules. It would also copy `tsconfig.base.json` and
+`.oxlintrc.base.json`, and its own two files extend them and add only what
+differs, such as Bun's types. The lint rules then exist once instead of twice.
+The same mechanism does it (`LAYER_COPIES`), extended from folders to files.
+
+## React fits without a format change
+
+A stand-in React layer added its versions to the `catalog`, its field to
+`.oxfmtrc.json`, a browser `tsconfig` file, a lint file and a Vitest project.
+`layers` accepted it and `create` passed (ran). One step is by hand: the
+project adds React's lint file to `extends` in `.oxlintrc.json`. The React
+layer's design decides whether that needs help.
+
+## The order
+
+1. **First slice:** the base files in `languages/typescript`, and `tools/`
+   extending its copies of them. Useful alone: one source for the lint rules
+   and compiler options of every project's tools, which `.meta` can also pass
+   on to the libraries.
+2. The commands: installs, the lockfile, `update-deps` and the version check.
+3. `workspaces/typescript`, with its scripts and checks. From here, `create`
+   makes a TypeScript monorepo.
+4. The lab takes it, as below.
+5. The React layer, from its own design.
+
+Slices 2 and 3 go into use together, since the layer needs the commands.
+
+## What the lab does
+
+1. Moves its catalog to the top level, and takes the layer.
+2. Moves tests and stories into test folders, gives each its `tsconfig.json`,
+   and settles its `@/` imports.
+3. Reformats to 100 columns, while no other branch is open.
+4. Takes the lint rules, a few at a time.
+
+Until the React layer exists, it keeps its own browser `tsconfig` file, its
+React `paths` and its browser and story test projects. For its Temporal setup,
+its `vitest.config.ts` lists the unit project itself, with
+`extends: './vitest.unit.config.ts'`, the name `unit` and its `setupFiles`. The
+name must be repeated, since Vitest never inherits it (documented, ran).
+
+## Choices made here
+
+- The layer's name, `workspaces/typescript`.
+- A library as the starting package, not an app.
+- A `tsconfig.json` per code folder.
+- `"prepares"` as a new field in `tools/checks.json`.
+- The TypeScript scripts live in `tools/src/typescript/`, owned by the layer.
+- No lockfile in the layer.
+
+## Not verified
+
+- The scripts for packages and the type check exist only as a small stand-in
+  for the second. Linked libraries were not tried in a new workspace.
+- `tools/` extending copies of the base files, and Vitest's lint rules there,
+  where the tests use Bun's runner.
+- The time of the lab's type check after the real split: the 49 configurations
+  repeat the same files, and the 7 for apps failed because of the `@/` alias.
+- `update-deps` over several layers.
+- The lint findings in the lab under the final base file.
