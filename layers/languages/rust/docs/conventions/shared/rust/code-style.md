@@ -20,9 +20,8 @@ section says. The rest are review checks.
 - The lints sit in `[workspace.lints]`, in the template's block at the end
   of the root `Cargo.toml`, which the template's sync keeps current: they
   deny `unsafe_code`, turn on Clippy's `pedantic` group as warnings, and warn
-  on `allow_attributes`, `allow_attributes_without_reason`,
-  `mod_module_files` and `min_ident_chars`. The template's block in
-  `clippy.toml` gives `min_ident_chars` no names that it allows.
+  on `allow_attributes`, `allow_attributes_without_reason` and
+  `mod_module_files`.
 - Silence a lint only on the smallest item that needs it, with
   `#[expect(lint, reason = "…")]`, never with `#[allow]` or for the whole
   crate. `expect` reports when the lint no longer fires, so a stale exception
@@ -147,11 +146,8 @@ such as `cast_possible_truncation` and `cast_sign_loss`. A `match` with no
 - Name a type parameter after what it holds, such as `Item` or `Key`, in
   `UpperCamelCase` without a prefix. Here Rust differs from the TypeScript
   rules' `TItem`: Rust names its type parameters as it names its types. Name
-  a lifetime after what it borrows from, such as `'input`. Neither has one
-  letter, as the general code style asks.
-
-`min_ident_chars` reports a one-letter name of a variable, a parameter or a
-function. A one-letter type parameter or lifetime is a review check.
+  a lifetime after what it borrows from, such as `'input`. One letter is fine
+  for either where it is clear, as the general code style says.
 
 ## Modules
 

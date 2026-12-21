@@ -10,8 +10,7 @@
     "json": [{ "path": "tools/checks.json", "fields": ["languages/rust"], "objects": [] }],
     "text": [
       { "path": ".gitignore", "source": "gitignore.lines", "comment": "#" },
-      { "path": "Cargo.toml", "source": "Cargo.toml.lines", "comment": "#" },
-      { "path": "clippy.toml", "source": "clippy.toml.lines", "comment": "#" }
+      { "path": "Cargo.toml", "source": "Cargo.toml.lines", "comment": "#" }
     ]
   }
 }

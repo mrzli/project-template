@@ -36,9 +36,9 @@ What each layer gives a project:
   the crates to inherit, and one crate in `apps/cli/`, a small program that
   passes the checks and whose package has the project's name. It merges
   `/target/` into `.gitignore`, the `[workspace.lints]` tables into a block
-  at the end of the root `Cargo.toml`, its Clippy settings into a block in
-  `clippy.toml`, and its checks into `tools/checks.json`, which cover every
-  crate of the workspace: `cargo fmt --all --check`,
+  at the end of the root `Cargo.toml`, and its checks into
+  `tools/checks.json`, which cover every crate of the workspace:
+  `cargo fmt --all --check`,
   `cargo clippy --workspace --all-targets --config 'build.warnings="deny"'`
   and `cargo test --workspace`. The lint check also fails for a crate with no
   `[lints]` table, which would miss the workspace's lints, and for a lint in

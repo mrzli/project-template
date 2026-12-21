@@ -126,8 +126,8 @@ files, the marker listing layers and the template commit, the `create`,
   settings enforce the written rules where a lint exists (`unsafe_code`
   denied, so that a project can allow it on one item only, with
   `#[expect(unsafe_code, reason = "…")]`, `clippy::allow_attributes_without_reason`,
-  `clippy::mod_module_files`, `clippy::min_ident_chars`, `pedantic` as
-  warnings, warnings denied in verify).
+  `clippy::mod_module_files`, `pedantic` as warnings, warnings
+  denied in verify).
 
 ## `unfilled`
 
