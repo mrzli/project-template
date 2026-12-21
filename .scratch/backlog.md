@@ -21,8 +21,8 @@ Both projects still have the template's version from before it had layers.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
 layers its files justify. Of the
-decisions it lists, the first two, which layers and where tests go, are settled
-below.
+decisions it lists, the first three, which layers, where tests go and how strict
+the lint is, are settled below.
 
 Agreed on 2026-12-21:
 
@@ -32,6 +32,12 @@ Agreed on 2026-12-21:
   layer, since it would be empty today.
 - The lab's TypeScript tests and stories move into test folders, as the shared
   rule says, when the lab takes `languages/typescript`.
+- The lab takes the libraries' strict lint rules, a few at a time, with two
+  changes for every project, which are in the shared rules: a one-letter name
+  is allowed where it is clear, and full JSDoc is required only in a package
+  that other repositories use. `languages/typescript` leaves out Oxlint's
+  `jsdoc/require-param`, `require-property`, `require-returns` and
+  `require-yields`, and the libraries keep them.
 
 Notes from the user, for later:
 

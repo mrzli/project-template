@@ -8,10 +8,16 @@ not repeat them.
 
 ## JSDoc
 
-Every export of a package's public interface, meaning what other packages
-import from it, has a JSDoc comment, so that editors show it on hover. A
-package that no other package imports, such as a project's own tooling, needs
-none. Every JSDoc comment says:
+In a package that other repositories use, such as a published library, every
+export of the public interface, meaning what those repositories import, has a
+full JSDoc comment, so that editors show it on hover.
+
+A package used only inside its own repository, such as an application, a
+monorepo's shared package or a project's own tooling, does not need them. A
+comment there says what the code cannot, as the general code style's comments
+rule says, and has only the tags that add to it.
+
+A full JSDoc comment says:
 
 - what the export does,
 - each of its type parameters, with `@template`, when it is generic,
@@ -49,10 +55,11 @@ none.
 ```
 
 Oxlint's `jsdoc` rules check the tags that a comment has: that each tag name
-is valid and not one that TypeScript makes redundant, that `@param` names and
-describes each parameter, that `@returns` describes the value of a function
-that returns one, that `@throws` has a type and a description, that no block
-is empty and that no tag gives a default value. They check only comments
-that exist. These are review checks: that a public export has a comment,
-its `@template` and `@example` tags, the layout, and that only `@throws`
-gives a type.
+is valid and not one that TypeScript makes redundant, that `@param`,
+`@returns` and `@throws` have a description and `@throws` a type, that no
+block is empty and that no tag gives a default value. In a package that other
+repositories use, they also check that a comment has `@param` for each
+parameter, and `@returns` when the function returns a value. They check only
+comments that exist. These are review checks: that a public export has a
+comment, its `@template` and `@example` tags, the layout, and that only
+`@throws` gives a type.
