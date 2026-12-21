@@ -9,7 +9,7 @@ its `sync.json`:
 | `base` | none | What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions, and ignored temporary folders and `.env` files. |
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
 | `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code. |
-| `languages/rust` | `base`, `tooling` | Rust: a crate with a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
+| `languages/rust` | `base`, `tooling` | Rust: a Cargo workspace with a starting program, a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
 
 What each layer gives a project:
 
@@ -30,13 +30,19 @@ What each layer gives a project:
   project needs it.
 - `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
   `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
-  and `rustfmt.toml`; starts `Cargo.toml`, with the newest edition and
-  `rstest` as a dev dependency, and `src/main.rs`, a small program that
-  passes the checks; and merges `/target/` into `.gitignore`, the `[lints]`
-  tables into a block at the end of `Cargo.toml`, its Clippy settings into a
-  block in `clippy.toml`, and its checks into `tools/checks.json`:
-  `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
-  `cargo test`.
+  and `rustfmt.toml`. Every Rust project is a Cargo workspace, with its
+  programs in `apps/` and the crates they share in `libs/`. The layer starts
+  the workspace's root `Cargo.toml`, with the newest edition and `rstest` for
+  the crates to inherit, and one crate in `apps/cli/`, a small program that
+  passes the checks and whose package has the project's name. It merges
+  `/target/` into `.gitignore`, the `[workspace.lints]` tables into a block
+  at the end of the root `Cargo.toml`, its Clippy settings into a block in
+  `clippy.toml`, and its checks into `tools/checks.json`, which cover every
+  crate of the workspace: `cargo fmt --all --check`,
+  `cargo clippy --workspace --all-targets --config 'build.warnings="deny"'`
+  and `cargo test --workspace`. The lint check also fails for a crate with no
+  `[lints]` table, which would miss the workspace's lints, and for a lint in
+  the settings that is unknown, renamed or removed.
 
 ## Checks
 
@@ -48,7 +54,7 @@ A step has a `name`, a `folder` relative to the project's root, and a
 ```json
 {
   "languages/rust": [
-    { "name": "format check", "folder": ".", "command": ["cargo", "fmt", "--check"] }
+    { "name": "format check", "folder": ".", "command": ["cargo", "fmt", "--all", "--check"] }
   ]
 }
 ```
@@ -279,6 +285,13 @@ How it commits:
   project for you to merge, and removes the worktree.
 - When a step fails, the worktree stays with the synced files uncommitted,
   and sync prints its path.
+- A Rust project whose root `Cargo.toml` is a single crate gets
+  `[workspace.lints]` there in place of `[lints]`. Its `verify` then fails in
+  the lint check, because the crate does not inherit the lints, and the
+  worktree stays. The project's agent finishes there: it moves the crate to
+  `apps/cli/`, makes the root `Cargo.toml` a workspace as
+  `layers/languages/rust/Cargo.toml` shows, adds `[lints]` with
+  `workspace = true` to the crate, runs `bin/dev verify` and commits.
 - This repository is a project too. Sync applies to it in the checkout that
   runs, on its current branch, never on `main` or `master`. When a layer's
   copy of another layer's folder, such as the tooling layer's copy of the

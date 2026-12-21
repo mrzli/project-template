@@ -9,17 +9,19 @@ section says. The rest are review checks.
 
 ## Tools
 
-- The crate uses the newest Rust edition. `rust-toolchain.toml` pins the
+- The crates use the newest Rust edition. `rust-toolchain.toml` pins the
   toolchain, so every machine checks with the same compiler and Clippy.
 - rustfmt formats the code, with the settings in `rustfmt.toml`. The checks
-  run `cargo fmt --check`.
-- The checks run Clippy on all targets, also the tests, with warnings
-  denied, so a warning fails them as an error does. The crate's `[lints]`
-  tables sit in the template's block at the end of `Cargo.toml`, which the
-  template's sync keeps current: they deny `unsafe_code`, turn on Clippy's
-  `pedantic` group as warnings, and warn on `allow_attributes`,
-  `allow_attributes_without_reason`, `mod_module_files` and
-  `min_ident_chars`. The template's block in
+  run `cargo fmt --all --check`, which covers every crate of the workspace.
+- The checks run Clippy on every crate of the workspace and all its targets,
+  also the tests, with Cargo's `build.warnings` setting at `deny`, so a
+  warning fails them as an error does. This includes the warning on a lint
+  in the settings that is unknown, renamed or removed.
+- The lints sit in `[workspace.lints]`, in the template's block at the end
+  of the root `Cargo.toml`, which the template's sync keeps current: they
+  deny `unsafe_code`, turn on Clippy's `pedantic` group as warnings, and warn
+  on `allow_attributes`, `allow_attributes_without_reason`,
+  `mod_module_files` and `min_ident_chars`. The template's block in
   `clippy.toml` gives `min_ident_chars` no names that it allows.
 - Silence a lint only on the smallest item that needs it, with
   `#[expect(lint, reason = "…")]`, never with `#[allow]` or for the whole
@@ -34,6 +36,38 @@ The `unsafe_code` lint denies `unsafe` code, `allow_attributes` reports an
 `#[allow]`, and `allow_attributes_without_reason` reports an `#[expect]`
 without a `reason`. That an exception sits on the smallest item is a review
 check.
+
+## Crates
+
+- The project is one Cargo workspace. The root `Cargo.toml` has a
+  `[workspace]` table and no package of its own.
+- Each program is a crate of its own in `apps/<name>/`, and each library that
+  the project's crates share is a crate of its own in `libs/<name>/`.
+- `members` in the root `Cargo.toml` lists each crate's folder. It uses no
+  glob, such as `libs/*`, which fails on a folder without a `Cargo.toml`.
+- Each crate's `Cargo.toml` inherits the workspace's lints:
+
+  ```toml
+  [lints]
+  workspace = true
+  ```
+
+- What the crates share is written once in the root `Cargo.toml`: the
+  version, the edition and `publish` in `[workspace.package]`, which a crate
+  takes with `edition.workspace = true`, and the version of a dependency that
+  several crates use in `[workspace.dependencies]`, which a crate takes with
+  `rstest.workspace = true`. `rstest` is there from the start, for the tests
+  of every crate.
+
+Cargo's `missing_lints_inheritance` lint reports a crate with no `[lints]`
+table, and `unused_workspace_dependencies` a dependency in
+`[workspace.dependencies]` that no crate takes. The lint check then fails.
+These are review checks:
+
+- A crate whose `[lints]` table has lints of its own in place of
+  `workspace = true`, which Cargo takes as a choice.
+- A crate that is in neither `members` nor a member's dependencies. The
+  checks skip it, and nothing reports it.
 
 ## Errors
 
@@ -137,6 +171,6 @@ group, and a module's file with `mod_module_files`, which reports a
 
 ## Dependencies
 
-- Commit `Cargo.lock`.
+- Commit `Cargo.lock`, which the whole workspace shares.
 - Turn off a dependency's default features when the crate uses few of them,
   and turn on only the features it uses.

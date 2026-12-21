@@ -1,11 +1,18 @@
 {
   "languages/rust": [
-    { "name": "format check", "folder": ".", "command": ["cargo", "fmt", "--check"] },
+    { "name": "format check", "folder": ".", "command": ["cargo", "fmt", "--all", "--check"] },
     {
       "name": "lint",
       "folder": ".",
-      "command": ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"]
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--config",
+        "build.warnings=\"deny\""
+      ]
     },
-    { "name": "tests", "folder": ".", "command": ["cargo", "test"] }
+    { "name": "tests", "folder": ".", "command": ["cargo", "test", "--workspace"] }
   ]
 }

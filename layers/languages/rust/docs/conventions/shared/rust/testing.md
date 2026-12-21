@@ -8,13 +8,14 @@ repeat them.
 
 ## Where tests go
 
-- `cargo test` runs the tests, also the examples in doc comments.
+- `cargo test --workspace` runs the tests of every crate, also the examples
+  in a library's doc comments.
 - A source file's unit tests are in a `#[cfg(test)] mod tests` at the end of
   that file, which imports `use super::*;`. This module is the file's one
   place for its tests, so it can also test private functions that have cases
   of their own.
-- Integration tests are in `tests/` and use only the crate's public
-  interface. A binary is tested by running it: the test starts the built
+- Integration tests are in `tests/` in the crate's folder and use only the
+  crate's public interface. A binary is tested by running it: the test starts the built
   program, whose path Cargo gives in `env!("CARGO_BIN_EXE_<name>")`, with
   `std::process::Command`, and checks its exit code, its output and the
   files it writes.
@@ -29,8 +30,10 @@ repeat them.
   `rejects_a_negative_price`.
 - A function's valid and invalid cases sit in nested modules `valid` and
   `invalid`.
-- A table of cases gives each case its own test, with `rstest`, a dev
-  dependency in the crate's `Cargo.toml`. The test function is marked
+- A table of cases gives each case its own test, with `rstest`, which the
+  crate's `Cargo.toml` takes from the workspace with
+  `rstest.workspace = true` under `[dev-dependencies]`. The test function is
+  marked
   `#[rstest]` and takes the case's values as parameters marked `#[case]`,
   usually its input and its expected result. Each case is a
   `#[case::description(...)]` attribute above the function, with the values

@@ -10,8 +10,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
   files sit at the paths they have in a project. The layers are `base`
   (README, AGENTS.md, architecture notes, backlog, general conventions),
   `tooling` (`bin/dev` and `tools/`), `languages/typescript` and
-  `languages/rust` (their conventions and, for Rust, the crate's
-  configuration and checks). A layer's `sync.json` says which of its files
+  `languages/rust` (their conventions and, for Rust, the Cargo workspace's
+  configuration, starting program and checks). A layer's `sync.json` says which of its files
   are owned, starting or merged, and which layers it requires.
 - `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
   reads the layers (`src/template.ts`, `src/layers.ts`), plans the files a
