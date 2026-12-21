@@ -6,7 +6,7 @@ its `sync.json`:
 
 | Layer | Requires | Purpose |
 | --- | --- | --- |
-| `base` | none | What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions and ignored temporary folders. |
+| `base` | none | What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions, and ignored temporary folders and secret files. |
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
 | `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code. |
 | `languages/rust` | `base`, `tooling` | Rust: a crate with a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
@@ -14,8 +14,9 @@ its `sync.json`:
 What each layer gives a project:
 
 - `base`: starts `README.md`, `AGENTS.md`, `docs/architecture.md` and
-  `.scratch/backlog.md`, owns `docs/conventions/shared/base/`, and merges the
-  ignored temporary folders into `.gitignore`.
+  `.scratch/backlog.md`, owns `docs/conventions/shared/base/`, and merges into
+  `.gitignore` the temporary folders and the `.env` files at the root, such as
+  `.env` and `.env.local`, but not their templates, such as `.env.template`.
 - `tooling`: `bin/dev` and `tools/`. The commands are declared once with
   `@mrzli-jslib/cli`, which reads them, writes their help, and completes them
   in the shell through Archon. It owns a copy of the TypeScript rules in

@@ -1,2 +1,5 @@
 /.scratch/temp/
 /.claude/worktrees/
+/.env
+/.env.*
+!/.env*.template
