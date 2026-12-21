@@ -84,25 +84,24 @@ layer's.
   add` says how to set origin by hand. `create --repo` runs
   `createRepository`, the part after the checks, with the same messages.
 
-- `bin/dev add <path> <layers>` adds layers to the Git repository at
-  `<path>`. The project's layers are those of its marker, `tooling` for the
-  old marker (replaced, and the old file removed), and none without a marker;
-  an invalid marker is refused. It refuses, writing nothing: a project layer
-  or a given layer the template lacks, a layer the project has, a given layer
-  whose requirements the project's and given layers lack, a path that is not
-  an existing Git repository folder or whose name does not fit, a name that
-  Cargo refuses when it would write a starting `Cargo.toml` that takes the
-  name, a starting file that cannot be filled, and uncommitted changes in the
-  paths it writes.
-  It writes the owned files and merged parts of all the project's layers
-  (the marker records one template commit for all), the starting files of the
-  given layers that the project lacks (without the other starting files of
-  `languages/rust` when the project has its own root `Cargo.toml`, since they
-  are one workspace with it; it reports them as left out),
-  `{{description}}` filled with
-  a fill mark for the description, and the marker with the project's
-  layers followed by the given ones. It runs the project's `bin/dev verify`
-  when the project has `tooling`, exits with its status, and commits nothing.
+- `bin/dev add <path> <layers>` adds layers to the Git repository at `<path>`.
+  The project's layers are those of its marker, `tooling` for the old marker
+  (replaced, and the old file removed), and none without a marker; an invalid
+  marker is refused. It refuses, writing nothing: a project layer or a given
+  layer the template lacks, a layer the project has, a given layer whose
+  requirements the project's and given layers lack, a path that is not an
+  existing Git repository folder or whose name does not fit, a name that Cargo
+  refuses when it would write a starting `Cargo.toml` that takes the name, a
+  starting file that cannot be filled, and uncommitted changes in the paths it
+  writes. It writes the owned files and merged parts of all the project's
+  layers (the marker records one template commit for all), the starting files
+  of the given layers that the project lacks (without the other starting files
+  of `languages/rust` when the project has its own root `Cargo.toml`, since
+  they are one workspace with it; it reports them as left out),
+  `{{description}}` filled with a fill mark for the description, and the
+  marker with the project's layers followed by the given ones. It runs the
+  project's `bin/dev verify` when the project has `tooling`, exits with its
+  status, and commits nothing.
 
 - `bin/dev layers` prints each layer sorted by path: its path, then its
   description, its requirements and its starting files, indented, `none` for

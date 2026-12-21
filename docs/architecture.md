@@ -11,8 +11,9 @@ them. The layers are data; the program reads them, and `create`, `add` and
   (README, AGENTS.md, architecture notes, backlog, general conventions),
   `tooling` (`bin/dev` and `tools/`), `languages/typescript` and
   `languages/rust` (their conventions and, for Rust, the Cargo workspace's
-  configuration, starting program and checks). A layer's `sync.json` says which of its files
-  are owned, starting or merged, and which layers it requires.
+  configuration, starting program and checks). A layer's `sync.json` says
+  which of its files are owned, starting or merged, and which layers it
+  requires.
 - `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
   reads the layers (`src/template.ts`, `src/layers.ts`), plans the files a
   project gets (`src/project-files.ts`, `src/owned-copies.ts`,
@@ -41,9 +42,9 @@ them. The layers are data; the program reads them, and `create`, `add` and
   `layers/`, through the checks in `src/layers.ts`. They know two layers by
   name: `tooling`, and `languages/rust`, for Cargo's rules on a project's
   name, for the starting program that `add` leaves out of a project with its
-  own `Cargo.toml`, and for the pinned Rust version, which `update-deps` moves from
-  Rust's list of releases at `static.rust-lang.org`. The layers do not depend
-  on the program, except that a project's `bin/dev` is the tooling layer's
-  own file.
+  own `Cargo.toml`, and for the pinned Rust version, which `update-deps` moves
+  from Rust's list of releases at `static.rust-lang.org`. The layers do not
+  depend on the program, except that a project's `bin/dev` is the tooling
+  layer's own file.
 - The `@mrzli-jslib/cli` library, linked into `tools/.links/` from its
   checkout, declares the commands and completes them in the shell.

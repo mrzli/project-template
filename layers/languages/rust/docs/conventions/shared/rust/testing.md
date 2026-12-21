@@ -15,9 +15,9 @@ repeat them.
   place for its tests, so it can also test private functions that have cases
   of their own.
 - Integration tests are in `tests/` in the crate's folder and use only the
-  crate's public interface. A binary is tested by running it: the test starts the built
-  program, whose path Cargo gives in `env!("CARGO_BIN_EXE_<name>")`, with
-  `std::process::Command`, and checks its exit code, its output and the
+  crate's public interface. A binary is tested by running it: the test starts
+  the built program, whose path Cargo gives in `env!("CARGO_BIN_EXE_<name>")`,
+  with `std::process::Command`, and checks its exit code, its output and the
   files it writes.
 - A test that touches files works in a temporary folder of its own, which it
   removes, and never in the repository or a shared path.
@@ -31,11 +31,10 @@ repeat them.
 - A function's valid and invalid cases sit in nested modules `valid` and
   `invalid`.
 - A table of cases gives each case its own test, with `rstest`, which the
-  crate's `Cargo.toml` takes from the workspace with
-  `rstest.workspace = true` under `[dev-dependencies]`. The test function is
-  marked
-  `#[rstest]` and takes the case's values as parameters marked `#[case]`,
-  usually its input and its expected result. Each case is a
+  crate's `Cargo.toml` takes from the workspace with `rstest.workspace = true`
+  under `[dev-dependencies]`. The test function is marked `#[rstest]` and
+  takes the case's values as parameters marked `#[case]`, usually its input
+  and its expected result. Each case is a
   `#[case::description(...)]` attribute above the function, with the values
   in order, and its description in `snake_case` names the test, so a failure
   names the case.

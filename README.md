@@ -225,14 +225,12 @@ layers to add. It:
    folder or whose name does not fit `create`'s general name rules; a name
    that Cargo refuses, only when `add` would write a `Cargo.toml` that takes
    it, which is the one of the starting program in `apps/cli/`; an invalid
-   marker;
-   a layer the project has already (the marker lists the project's layers; a
-   repository with no marker has none, and one with the old marker has
-   `tooling`); a layer, the project's or given, that the template lacks; a
-   layer whose requirements the project's layers and the list lack; a
-   starting file that cannot be filled; this repository having uncommitted or
-   ignored files under `layers/`; and uncommitted changes in the paths it
-   writes.
+   marker; a layer the project has already (the marker lists the project's
+   layers; a repository with no marker has none, and one with the old marker
+   has `tooling`); a layer, the project's or given, that the template lacks; a
+   layer whose requirements the project's layers and the list lack; a starting
+   file that cannot be filled; this repository having uncommitted or ignored
+   files under `layers/`; and uncommitted changes in the paths it writes.
 2. Writes the owned files and the layers' parts of the merged files of all the
    project's layers, as a sync would, and the starting files of the added
    layers that the project lacks, with `{{name}}` and `{{owner}}` filled in
@@ -246,7 +244,12 @@ layers to add. It:
    marker.
 4. Runs the project's `bin/dev verify` when it has the `tooling` layer, which
    installs the packages first. In a project that had a root `Cargo.toml` of
-   its own, it fails until each crate has `[lints]` with `workspace = true`.
+   its own, the lint check fails while a crate has no `[lints]` table. Give
+   each crate `[lints]` with `workspace = true`, also one with lints of its
+   own, which the check accepts although it misses the template's lints. When
+   the root `Cargo.toml` has `[workspace.lints]` tables of its own, move their
+   lints out of the tables that the template's block also has, since Cargo
+   refuses a table given twice.
 
 It commits nothing.
 
@@ -301,7 +304,8 @@ How it commits:
   worktree stays. The project's agent finishes there: it moves the crate to
   `apps/cli/`, makes the root `Cargo.toml` a workspace as
   `layers/languages/rust/Cargo.toml` shows, adds `[lints]` with
-  `workspace = true` to the crate, runs `bin/dev verify` and commits.
+  `workspace = true` to the crate, makes it take `rstest` with
+  `rstest.workspace = true`, runs `bin/dev verify` and commits.
 - This repository is a project too. Sync applies to it in the checkout that
   runs, on its current branch, never on `main` or `master`. When a layer's
   copy of another layer's folder, such as the tooling layer's copy of the
