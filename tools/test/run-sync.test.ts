@@ -82,6 +82,11 @@ interface World {
   // The files committed on the main branch of /p/proj, by path relative to
   // it, when they differ from its checkout's.
   readonly committed?: Readonly<Record<string, string>>;
+  // What the steps print once a commit has been made, over what they printed.
+  readonly afterCommit?: Readonly<Record<string, string>>;
+  // Paths that have uncommitted changes, which git status reports when it is
+  // asked about them.
+  readonly dirty?: readonly string[];
 }
 
 // Where the worktree of the project proj is.
@@ -189,6 +194,9 @@ function worldOf(world: World = {}) {
       steps.push(`${step.cwd}: ${step.argv.join(' ')}`);
       const problem = failing.includes(step.name) ? `${step.name} failed` : undefined;
       // A new worktree holds the files of the project's checkout.
+      if (step.name === 'git commit') {
+        Object.assign(stdout, world.afterCommit);
+      }
       if (step.name === 'git worktree add' && problem === undefined) {
         const worktree = step.argv.at(-2) ?? '';
         for (const path of below(step.cwd)) {
@@ -200,7 +208,15 @@ function worldOf(world: World = {}) {
         .join('');
       return Promise.resolve({
         problem,
-        stdout: step.name === 'git ls-tree' ? tree : (stdout[step.name] ?? ''),
+        stdout:
+          step.name === 'git ls-tree'
+            ? tree
+            : step.name === 'git status' && world.dirty !== undefined
+              ? step.argv
+                  .filter((arg) => world.dirty?.includes(arg) === true)
+                  .map((arg) => ` M ${arg}\n`)
+                  .join('')
+              : (stdout[step.name] ?? ''),
       });
     },
     runStep: (step: Step): Promise<ProgramEnd> => {
@@ -592,6 +608,42 @@ describe('run-sync', () => {
       expect(commits).toHaveLength(2);
       expect(commits[0]).toContain("Refresh the layers' copies");
       expect(commits[1]).toContain('Sync with project-template');
+    });
+
+    it('leaves no refresh commit when the sync that follows would be refused', async () => {
+      const world = worldOf({
+        ...self,
+        files: { ...SOURCE_FILES, ...SELF, ...TYPESCRIPT },
+        dirty: ['.project-template.json'],
+      });
+      expect(await runSync(places, { ...sync, paths: ['/main'] }, world.effects)).toBe(1);
+      expect(world.shown.join('\n')).toContain('uncommitted or ignored changes');
+      expect(world.files.get(COPY)).toBe('old');
+      expect(world.steps.filter((step) => step.includes('git commit'))).toEqual([]);
+    });
+
+    it('reads the template commit again after the refresh commit', async () => {
+      const later = 'abcdef0123456789abcdef0123456789abcdef01';
+      const world = worldOf({
+        ...self,
+        files: { ...SOURCE_FILES, ...SELF, ...TYPESCRIPT },
+        afterCommit: { 'git log of the layers': `${later}\n` },
+      });
+      expect(await runSync(places, { ...sync, paths: ['/main'] }, world.effects)).toBe(0);
+      expect(world.files.get('/repo/.project-template.json')).toBe(markerAt(later));
+    });
+
+    it('refuses to sync other projects while a layer copy differs, in a sync and in a check', async () => {
+      const files = { ...SOURCE_FILES, ...SYNCED, ...TYPESCRIPT };
+      for (const args of [sync, check]) {
+        const world = worldOf({ files });
+        expect(await runSync(places, { ...args, paths: ['/p/proj'] }, world.effects)).toBe(1);
+        expect(world.shown.join('\n')).toContain('Run bin/dev sync . first');
+        expect(world.shown).toContain(`err:   differs ${COPY.slice('/repo/'.length)}`);
+        expect(world.files.get(COPY)).toBe('old');
+        expect(world.steps.filter((step) => step.includes('git worktree'))).toEqual([]);
+        expect(world.steps.filter((step) => step.includes('git commit'))).toEqual([]);
+      }
     });
 
     it('writes no refresh in a check, and refuses one on the main branch', async () => {

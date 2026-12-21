@@ -235,7 +235,8 @@ Lists the fill marks that the starting files of the project at `<path>` still
 hold, as `file:line: mark`, and exits 1 when any is left. It reads the layers
 from the project's marker, and looks in each layer's starting files for the
 mark of the file's format. Only Markdown has one so far: an HTML comment
-whose text starts with `fill:`, on one line. Other formats are added to the table in `tools/src/fill-marks.ts`.
+whose text starts with `fill:`, on one line. Other formats are added to the
+table in `tools/src/fill-marks.ts`.
 The `create-project` skill runs it to find what is left to fill in.
 
 ### `bin/dev sync [paths...] [--only <names>] [--check]`
@@ -272,7 +273,13 @@ How it commits:
   runs, on its current branch, never on `main` or `master`. It first makes
   each layer's copy of another layer's folder, such as the tooling layer's
   copy of the TypeScript rules, equal to its source, and commits that, so
-  that the marker records the commit with the refreshed copies.
+  that the marker records the commit with the refreshed copies. It runs the
+  refusals of the sync that follows first, so that a refused sync leaves no
+  refresh commit.
+- Sync of other projects alone does not refresh the copies. When a copy
+  differs from its source, it refuses, writes nothing and names the copies
+  that differ, and `bin/dev sync .` comes first. A check refuses the same
+  way and exits with code 1.
 
 With `--check`, sync writes nothing. It checks each other project's main
 branch as a sync would, and exits with code 1 when a project differs.

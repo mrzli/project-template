@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 
-import { type LayerCopy, layerCopiesCommitMessage, layerCopiesPlan } from '../src/layer-copies';
+import {
+  type LayerCopy,
+  layerCopiesCommitMessage,
+  layerCopiesPlan,
+  refreshedLayers,
+} from '../src/layer-copies';
 import { layerOf, layersOf } from './layer-fixture';
 
 const copies: readonly LayerCopy[] = [
@@ -45,6 +50,29 @@ describe('layer-copies', () => {
         { kind: 'add', path: 'layers/tooling/tools/docs/rules/a.md', parts: [] },
         { kind: 'add', path: 'layers/tooling/tools/docs/rules/b.md', parts: [] },
       ]);
+    });
+  });
+
+  describe('refreshedLayers()', () => {
+    it('makes the copy equal to its source and keeps the other files of the layer', () => {
+      const tooling = layerOf(
+        'tooling',
+        { owned: { files: [], folders: ['tools/docs/rules'] } },
+        { 'tools/docs/rules/a.md': 'old', 'tools/docs/rules/c.md': 'c', 'bin/dev': 'dev' },
+      );
+      const layers = layersOf(source, tooling);
+      const refreshed = refreshedLayers(layers, copies);
+      expect(layerCopiesPlan(refreshed, copies).changes).toEqual([]);
+      expect([...(refreshed.get('tooling')?.files.keys() ?? [])].toSorted()).toEqual([
+        'bin/dev',
+        'tools/docs/rules/a.md',
+        'tools/docs/rules/b.md',
+      ]);
+      expect(layerCopiesPlan(layers, copies).changes).toHaveLength(3);
+    });
+
+    it('leaves a layer that the template lacks missing', () => {
+      expect(refreshedLayers(layersOf(source), copies).has('tooling')).toBe(false);
     });
   });
 

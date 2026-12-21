@@ -96,16 +96,20 @@ layer's.
   its layers for the fill marks of each file's format, prints
   `file:line: mark` for each, and exits 1 when any is left. The formats are
   the table `FILL_MARK_FORMATS` in `src/fill-marks.ts`: by extension, a
-  one-line pattern each. Only `.md` has one, an HTML comment whose text starts with `fill:`; a file of
-  another format is not searched.
+  one-line pattern each. Only `.md` has one, an HTML comment whose text
+  starts with `fill:`; a file of another format is not searched.
 
 - `bin/dev sync [paths...] [--only <names>] [--check]` brings each project
   equal to what its layers give it. When this repository is among the
   projects and it is no check, it first refreshes the layer copies that
   `LAYER_COPIES` lists, with a commit of their own on the current branch (it
   needs a branch other than main and master, and clean paths where it
-  writes), and then reads the template again, so that the sync's template
-  commit includes the refresh:
+  writes, which it checks against the refreshed layers first, so that a
+  refused sync leaves no refresh commit), and then reads the template
+  again, so that the sync's template commit includes the refresh. When this
+  repository is not among the projects and a copy differs from its source,
+  it refuses and writes nothing, in a check too, and names the copies that
+  differ:
   - Projects: the folders given, each the top folder of a Git repository,
     with or without a marker file (so that a project moved onto the
     template by hand gets its first marker, and nothing else changes). With
@@ -243,9 +247,9 @@ The template is sound when:
 Change it in its layer, commit it, and run `bin/dev sync .` here (or copy it
 by hand), or `sync --check` in `verify` fails. A layer's copy of another
 layer's folder needs no copy by hand: `bin/dev sync .` refreshes it first and
-commits it, so the sync's marker records the commit with the refreshed copy. The tooling layer's
-TypeScript is linted, type-checked and tested only through the copy check,
-so run `bin/dev verify` after changing it.
+commits it, so the sync's marker records the commit with the refreshed copy.
+The tooling layer's TypeScript is linted, type-checked and tested only
+through the copy check, so run `bin/dev verify` after changing it.
 
 ## Modules
 

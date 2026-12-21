@@ -3,7 +3,12 @@ import { dirname, join, resolve } from 'node:path';
 import { type LinkEffects, linkManifestLibraries, type ProgramEnd, type Step } from './bootstrap';
 import type { PathKind } from './effects';
 import type { TemplateFile } from './files';
-import { LAYER_COPIES, layerCopiesCommitMessage, layerCopiesPlan } from './layer-copies';
+import {
+  LAYER_COPIES,
+  layerCopiesCommitMessage,
+  layerCopiesPlan,
+  refreshedLayers,
+} from './layer-copies';
 import {
   combineLayers,
   type Layers,
@@ -177,16 +182,28 @@ export async function syncProjects(
   effects: SyncEffects,
 ): Promise<number> {
   let read = await prepareSync(places, query, check, effects);
-  if (read.kind === 'prepared' && !check && read.prepared.projects.some(({ self }) => self)) {
-    // The copies are layer files, so a refresh is a commit that the template
-    // commit of the sync must include.
-    const refresh = await refreshLayerCopies(places, read.prepared.layers, effects);
-    if (refresh.kind === 'failed') {
-      effects.err(refresh.reason);
-      return 1;
-    }
-    if (refresh.kind === 'refreshed') {
-      read = await prepareSync(places, query, check, effects);
+  if (read.kind === 'prepared') {
+    if (read.prepared.projects.some(({ self }) => self)) {
+      if (!check) {
+        // The copies are layer files, so a refresh is a commit that the
+        // template commit of the sync must include.
+        const refresh = await refreshLayerCopies(places, read.prepared, effects);
+        if (refresh.kind === 'failed') {
+          effects.err(refresh.reason);
+          return 1;
+        }
+        if (refresh.kind === 'refreshed') {
+          read = await prepareSync(places, query, check, effects);
+        }
+      }
+    } else {
+      // Only a sync of this repository refreshes the copies, so another
+      // project's sync would ship the stale ones.
+      const stale = layerCopiesPlan(read.prepared.layers, LAYER_COPIES);
+      if (stale.changes.length > 0) {
+        staleCopiesLines(stale.changes).forEach(effects.err);
+        return 1;
+      }
     }
   }
   if (read.kind === 'problem') {
@@ -242,24 +259,43 @@ type LayerCopiesRefresh =
   | LayerCopiesRefreshRefreshed
   | LayerCopiesRefreshFailed;
 
+// The lines that refuse a sync of other projects while copies differ from
+// their sources.
+function staleCopiesLines(changes: readonly OwnedChange[]): string[] {
+  return [
+    'A layer copy differs from its source, so the sync would ship stale files. Run bin/dev sync . first, which refreshes the copies:',
+    ...changeLines(changes, true),
+  ];
+}
+
 // Makes each layer's copy of another layer's folder in this repository equal
 // to its source and commits that on the current branch, as a sync of this
 // repository does first: the copies are layer files, so the sync's template
-// commit must come after them. Like a sync of this repository, it needs a
-// branch other than main, and clean paths where it writes.
+// commit must come after them. It first runs the refusals of the sync that
+// follows, against the refreshed layers, so that a refused sync leaves no
+// refresh commit: a branch other than main, and clean paths where either
+// writes.
 async function refreshLayerCopies(
   places: SyncPlaces,
-  layers: Layers,
+  prepared: Prepared,
   effects: SyncEffects,
 ): Promise<LayerCopiesRefresh> {
-  const plan = layerCopiesPlan(layers, LAYER_COPIES);
+  const plan = layerCopiesPlan(prepared.layers, LAYER_COPIES);
   if (plan.changes.length === 0) {
     return { kind: 'same' };
   }
   const folder = places.repositoryFolder;
   const branch = await selfBranchProblem(folder, effects);
   const paths = [...plan.writes.map(({ path }) => path), ...plan.removals];
-  const dirty = branch ?? (await selfDirtyProblem(folder, paths, effects));
+  const dirty =
+    branch ??
+    (await selfDirtyProblem(folder, paths, effects)) ??
+    (await selfSyncProblem(
+      places,
+      prepared,
+      refreshedLayers(prepared.layers, LAYER_COPIES),
+      effects,
+    ));
   if (dirty !== undefined) {
     return { kind: 'failed', reason: dirty };
   }

@@ -52,6 +52,24 @@ export function layerCopiesPlan(layers: Layers, copies: readonly LayerCopy[]): F
   };
 }
 
+// The layers with each copy equal to its source, as a refresh would leave
+// them. A layer that the template lacks stays missing.
+export function refreshedLayers(layers: Layers, copies: readonly LayerCopy[]): Layers {
+  const refreshed = new Map(layers);
+  for (const { source, copy } of copies) {
+    const layer = refreshed.get(copy.layer);
+    if (layer === undefined) {
+      continue;
+    }
+    const kept = [...layer.files].filter(([path]) => !path.startsWith(`${copy.folder}/`));
+    const sourced = [...folderFiles(refreshed, source)].map(
+      ([path, file]) => [`${copy.folder}/${path}`, file] as const,
+    );
+    refreshed.set(copy.layer, { ...layer, files: new Map([...kept, ...sourced]) });
+  }
+  return refreshed;
+}
+
 // The commit message of a refresh of the copies that changes changed.
 export function layerCopiesCommitMessage(changes: readonly OwnedChange[]): string {
   return [
