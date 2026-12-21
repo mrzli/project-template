@@ -42,6 +42,9 @@ Agreed on 2026-12-21:
   reformatted once, when it takes `languages/typescript` and no other branch is
   open there.
 
+`.scratch/design/typescript-layer.md` proposes how the TypeScript layer is
+built. The user has not agreed to it yet.
+
 Notes from the user, for later:
 
 - There will be more kinds of TypeScript project than these, as the libraries
