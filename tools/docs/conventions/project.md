@@ -112,8 +112,9 @@ layer's.
   its layers for the fill marks of each file's format, prints
   `file:line: mark` for each, and exits 1 when any is left. The formats are
   the table `FILL_MARK_FORMATS` in `src/fill-marks.ts`: by extension, a
-  one-line pattern each. Only `.md` has one, an HTML comment whose text
-  starts with `fill:`; a file of another format is not searched.
+  one-line pattern each. `.md` and `.toml` share one, an HTML comment whose
+  text starts with `fill:`, which in a TOML file stands inside a string; a
+  file of another format is not searched.
 
 - `bin/dev sync [paths...] [--only <names>] [--check]` brings each project
   equal to what its layers give it. When this repository is among the

@@ -47,9 +47,3 @@ branches together and packing.
   as `AGENTS.md`; libraries have no `bin/dev`; the rule on which type of
   library may use which; whether creating a library stays a `.meta` command.
 - If the library layers fit badly, only the first step is done.
-
-## 10. `unfilled` finds the description's mark in `Cargo.toml` (proposed)
-
-`add` writes a fill mark for the description into a Rust project's
-`apps/cli/Cargo.toml`. `bin/dev unfilled` searches only Markdown files, so it
-does not list that mark.

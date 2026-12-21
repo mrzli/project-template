@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'bun:test';
+import { join } from 'node:path';
+
+import { Glob } from 'bun';
 
 import { findFillMarks } from '../src/fill-marks';
+import { ADD_DESCRIPTION } from '../src/run-add';
+
+// The template's own layers.
+const layersFolder = new URL('../../layers/', import.meta.url).pathname;
 
 describe('fill-marks', () => {
   describe('findFillMarks()', () => {
@@ -12,6 +19,32 @@ describe('fill-marks', () => {
         { path: 'README.md', line: 5, text: '<!--fill:x-->' },
         { path: 'README.md', line: 5, text: '<!-- fill: y -->' },
       ]);
+    });
+
+    it('finds the mark that add writes for the description inside a TOML string', () => {
+      const text = `[package]\ndescription = "${ADD_DESCRIPTION}"\n`;
+      expect(findFillMarks('apps/cli/Cargo.toml', text)).toEqual([
+        { path: 'apps/cli/Cargo.toml', line: 2, text: ADD_DESCRIPTION },
+      ]);
+    });
+
+    it("finds the description's mark in every file of the layers that takes a description", async () => {
+      const paths = await Array.fromAsync(new Glob('**/*').scan({ cwd: layersFolder, dot: true }));
+      const files = await Promise.all(
+        paths.map(async (path) => ({
+          path,
+          text: await Bun.file(join(layersFolder, path)).text(),
+        })),
+      );
+      const described = files.filter(({ text }) => text.includes('{{description}}'));
+      expect(described).not.toEqual([]);
+      const missed = described.filter(
+        ({ path, text }) =>
+          !findFillMarks(path, text.replaceAll('{{description}}', ADD_DESCRIPTION)).some(
+            (mark) => mark.text === ADD_DESCRIPTION,
+          ),
+      );
+      expect(missed.map(({ path }) => path)).toEqual([]);
     });
 
     it('leaves ordinary comments alone', () => {

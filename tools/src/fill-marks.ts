@@ -2,20 +2,24 @@ import { extname } from 'node:path';
 
 // The fill marks: text in a starting file that the create-project skill
 // replaces with the project's own, such as <!-- fill: the project's purpose
-// --> in a Markdown file. Each file format has its own mark, in its comment
-// syntax, in FILL_MARK_FORMATS. A format that the table lacks is not searched.
-// Pure.
+// -->. FILL_MARK_FORMATS lists the file formats that hold marks, each with how
+// its marks look. A format that the table lacks is not searched. Pure.
 
-// A file format and the fill mark of its comments.
+// A mark written as an HTML comment: a comment in a Markdown file, and text
+// inside a string in a TOML file, where add writes one for the project's
+// description.
+const htmlCommentMark = /<!--\s*fill:.*?-->/g;
+
+// File formats and the fill mark that their files hold.
 export interface FillMarkFormat {
-  // The file name extensions of the format, with their dot, such as .md.
+  // The file name extensions of the formats, with their dot, such as .md.
   readonly extensions: readonly string[];
   // Finds a mark in one line, with the g flag.
   readonly mark: RegExp;
 }
 
 export const FILL_MARK_FORMATS: readonly FillMarkFormat[] = [
-  { extensions: ['.md'], mark: /<!--\s*fill:.*?-->/g },
+  { extensions: ['.md', '.toml'], mark: htmlCommentMark },
 ];
 
 // A fill mark that a file still holds.

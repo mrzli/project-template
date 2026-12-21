@@ -156,7 +156,7 @@ export const unfilled = {
   name: 'unfilled',
   summary: "List the fill marks left in a project's starting files",
   description:
-    "List the fill marks that the starting files of the project at <path> still hold, as path:line: mark, and exit 1 when any is left. The project's marker file .project-template.json names its layers, and each layer's sync.json names its starting files. A Markdown file's mark is <!-- fill: … -->, as the table of formats in fill-marks.ts defines; a file of a format without a mark is not searched. The create-project skill runs it to find what it has left to fill in.",
+    "List the fill marks that the starting files of the project at <path> still hold, as path:line: mark, and exit 1 when any is left. The project's marker file .project-template.json names its layers, and each layer's sync.json names its starting files. A mark is <!-- fill: … -->, on one line of a Markdown file or inside a string in a TOML file, as the table of formats in fill-marks.ts defines; a file of another format is not searched. The create-project skill runs it to find what it has left to fill in.",
   options: {},
   arguments: {
     kind: 'positionals',
