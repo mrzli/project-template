@@ -172,7 +172,7 @@ nothing only for tests, tables of cases, and effects read only at entry points.
 | JSDoc | on every export that another package imports | a comment says what the code cannot. Its packages import each other, so the rule applies to all of them. |
 | Case tables | `Example`, `EXAMPLES`, always a description | `input` and `expected`, a description "when needed" |
 | Types where code runs | none from another place | Bun's in browser code |
-| One-letter names | none | none by its rules, 924 by the linter |
+| One-letter names | none at that commit; since allowed where clear, with no lint | none by its rules, 924 by the linter |
 
 **Candidates for the shared rules:**
 
