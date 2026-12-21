@@ -34,7 +34,9 @@ The trading app and the trading lab add the `base` layer at their next sync
 (`bin/dev add <path> base`). Until then their `tools/` point to the general
 rules in `docs/conventions/shared/base/`, which they lack. After their next
 sync, each also drops the lines of `tools/.gitignore` and `.gitignore` that
-the template's block now holds, outside the block.
+the template's block now holds, outside the block. Each also adds the rule to
+read the conventions from `layers/base/AGENTS.md` to its own `AGENTS.md`,
+which `add` and `sync` leave as it is.
 
 ## 5. `create` and `add` refuse a project name Cargo rejects
 

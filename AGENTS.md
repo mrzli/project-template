@@ -35,12 +35,14 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
     may merge into one file, in `requires` order.
 - Two layers may not own or start the same path, and the check refuses it.
 - `bin/dev` and `tools/` are this repository's own tooling, itself a project
-  of the template with the `tooling` layer. Its owned files are copies of
+  of the template with the `base` and `tooling` layers. Its owned files are copies of
   `layers/tooling/`'s, and `.project-template.json` is its marker. Read
   `tools/AGENTS.md` before changing them.
 
 ## Rules
 
+- Read `docs/conventions/shared/base/` before changing code, tests or
+  documentation.
 - Change an owned file in its layer first, commit it, then copy it to this
   repository's own `bin/dev` or `tools/` with `bin/dev sync` (or copy it by
   hand and check with `bin/dev sync --check`). Never change only the copy.
