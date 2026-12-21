@@ -137,7 +137,8 @@ files, the marker listing layers and the template commit, the `create`,
   each layer's starting files, looks for that format's fill mark in each,
   lists the marks left, and exits 1 when any is. The `create-project` skill
   runs it instead of searching itself, so the template owns both the marks
-  and the check. The marks sit in the Markdown starting files in practice.
+  and the check. The marks sit in Markdown starting files, and the
+  description's also in a TOML one, in practice.
 
 ## The marker file
 

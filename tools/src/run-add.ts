@@ -50,7 +50,7 @@ export interface AddArgs {
 
 // The text that {{description}} stands for in the starting files that add
 // copies, since add is given no description: a fill mark, which the
-// create-project skill replaces, in the Markdown files that use it.
+// create-project skill replaces.
 export const ADD_DESCRIPTION = "<!-- fill: the project's description -->";
 
 // Adds the layers to the project at args.path, relative to workingFolder, from
