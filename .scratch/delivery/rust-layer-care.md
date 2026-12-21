@@ -17,7 +17,7 @@ two leave design open and all three change the commands and the README.
 - **Depends on:** nothing.
 - **Status:** integrated.
 - **Times:** started 2026-12-21 20:12.
-- **Commits:** 571a14d.
+- **Commits:** b667ef4.
 - **Integrated:** 2026-12-21 20:22, with the whole chain.
 
 ## 2. `update-deps` raises the pinned Rust version (backlog 7)
@@ -30,7 +30,7 @@ two leave design open and all three change the commands and the README.
 - **Footprint:** as item 1, and the Rust layer.
 - **Depends on:** 1.
 - **Status:** integrated.
-- **Commits:** e4f57d5, a3a7d10.
+- **Commits:** 547058e, 3c677a2.
 - **Integrated:** 2026-12-21 20:22, with the whole chain.
 
 ## 3. `create` and `add` refuse a name Cargo rejects (backlog 5)
@@ -42,7 +42,7 @@ two leave design open and all three change the commands and the README.
 - **Footprint:** as item 1.
 - **Depends on:** 2.
 - **Status:** integrated.
-- **Commits:** d1febca, a3a7d10.
+- **Commits:** 90e73af, 3c677a2.
 - **Integrated:** 2026-12-21 20:22, with the whole chain.
 
 ## Measurements of the chain
@@ -51,10 +51,22 @@ One implementer on Opus, about 10 minutes, no restarts. Its review by a fresh
 agent on Opus: 0 blocking, 0 major, 5 minor, 3 nits, one fix round.
 `bin/dev verify` failed once on lint for item 3, then passed.
 
-## Open questions for the user
+## 4. Every Rust project is a workspace, and stale lints fail the checks
 
-1. The Rust layer sets `unknown_lints = "deny"`, so that a lint that Rust no
-   longer knows fails a project's checks. Today it is only a warning, which
-   `verify-layers` does not catch.
-2. `add` applies Cargo's name rules only when it would write `Cargo.toml`, not
-   when the repository has its own already.
+- **Decision:** as in `.scratch/design/rust-workspace.md`. It replaces a first
+  version of the lint check that relied on undocumented behavior (e297439,
+  not integrated).
+- **Footprint:** `layers/languages/rust/`, `tools/`, `README.md`,
+  `AGENTS.md`, `docs/architecture.md`.
+- **Depends on:** 1 to 3.
+- **Status:** in progress.
+- **Times:** started 2026-12-21 20:42.
+
+## 5. `add` checks Cargo's name rules only when it uses the name
+
+- **Decision:** `add` refuses a project name only when it would write a
+  `Cargo.toml` that takes the name. It says nothing otherwise. With a root
+  `Cargo.toml` of the project's own, `add` writes no starting program.
+- **Footprint:** as item 4.
+- **Depends on:** 4, in one chain.
+- **Status:** agreed.
