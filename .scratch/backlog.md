@@ -24,7 +24,32 @@ read the conventions, since `add` and `sync` leave that file as it is.
 ## 8. Move the design's lasting reasons into permanent docs
 
 `.scratch/design/project-template.md` holds the design of the layers and the
-commands, all of it built. Its reasons that the README and the conventions do
+commands, and `.scratch/design/rust-workspace.md` that of the Rust workspace,
+all of it built. Its reasons that the README and the conventions do
 not state move to `docs/`, and the record goes. Item 2 then points to the new
 place. It waits until `trading-data`, the template's first real project,
 has shown what changes in the design.
+
+## 9. One template system for projects and libraries (proposed)
+
+The `mrzli-jslib` libraries get their files from a second template system in
+`~/projects/personal/mrzli-jslib/.meta`, with its own layers, `create`, `sync`
+and `update-deps`, and its own copy of the general and TypeScript rules. The
+proposal, for the user to design next: the library layers move here, as
+layers on top of `base` and `languages/typescript`, and `.meta` keeps only what
+spans the libraries, such as linking, dependency checks, renames, bringing
+branches together and packing.
+
+- A first step that is useful alone: `.meta` takes the general and TypeScript
+  rules from here, and keeps only its library rules
+  (`.scratch/notes/conventions-library-rules.md`).
+- To settle: files that are starting files here and owned in a library, such
+  as `AGENTS.md`; libraries have no `bin/dev`; the rule on which type of
+  library may use which; whether creating a library stays a `.meta` command.
+- If the library layers fit badly, only the first step is done.
+
+## 10. `unfilled` finds the description's mark in `Cargo.toml` (proposed)
+
+`add` writes a fill mark for the description into a Rust project's
+`apps/cli/Cargo.toml`. `bin/dev unfilled` searches only Markdown files, so it
+does not list that mark.
