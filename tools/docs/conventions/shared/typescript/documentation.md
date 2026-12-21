@@ -1,4 +1,4 @@
-The template in mrzli/project-template owns this file, and its sync copies it here. Edit it there, in `layers/languages/typescript/docs/conventions/shared/typescript/`, not in this project.
+The template in mrzli/project-template owns this file. Edit it there, in `layers/languages/typescript/docs/conventions/shared/typescript/`, not in this copy, which a sync overwrites.
 
 # TypeScript documentation
 
@@ -10,8 +10,8 @@ not repeat them.
 
 Every export of a package's public interface, meaning what other packages
 import from it, has a JSDoc comment, so that editors show it on hover. A
-package that no other package imports, such as `tools/`, needs none. Every
-JSDoc comment says:
+package that no other package imports, such as a project's own tooling, needs
+none. Every JSDoc comment says:
 
 - what the export does,
 - each of its type parameters, with `@template`, when it is generic,
