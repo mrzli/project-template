@@ -95,4 +95,4 @@ work.
   under `docs/conventions/shared/`.
 - JSDoc on exports: every public export, meaning everything that
   `src/index.ts` exports, has a JSDoc comment. The template's TypeScript
-  rules keep it for every package's public interface.
+  rules require it only in packages that other repositories use.

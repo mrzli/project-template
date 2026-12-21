@@ -20,9 +20,8 @@ language: Python (item 2) or TypeScript for the lab, C++ (item 3) for the app.
 Both projects still have the template's version from before it had layers.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
-layers its files justify. Of the
-decisions it lists, the first three, which layers, where tests go and how strict
-the lint is, are settled below.
+layers its files justify. Of the decisions it lists, the first three, which
+layers, where tests go and how strict the lint is, are settled below.
 
 Agreed on 2026-12-21:
 
@@ -35,9 +34,9 @@ Agreed on 2026-12-21:
 - The lab takes the libraries' strict lint rules, a few at a time, with two
   changes for every project, which are in the shared rules: a one-letter name
   is allowed where it is clear, and full JSDoc is required only in a package
-  that other repositories use. `languages/typescript` leaves out Oxlint's
+  that other repositories use. `languages/typescript` will leave out Oxlint's
   `jsdoc/require-param`, `require-property`, `require-returns` and
-  `require-yields`, and the libraries keep them.
+  `require-yields`, as `tooling` does, and the libraries keep them.
 
 Notes from the user, for later:
 

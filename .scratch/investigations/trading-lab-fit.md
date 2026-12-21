@@ -169,7 +169,7 @@ nothing only for tests, tables of cases, and effects read only at entry points.
 | --- | --- | --- |
 | Tests | in a test folder, at the source's path | beside the source (`testing.md`): 178 test files, 32 in the browser, 38 stories |
 | `index.ts` | names each export, no `export *` | 167 lines of `export *` |
-| JSDoc | on every export that another package imports | a comment says what the code cannot. Its packages import each other, so the rule applies to all of them. |
+| JSDoc | on every export that another package imports at that commit; since only in packages that other repositories use | a comment says what the code cannot. Its packages import each other, so the rule applies to all of them. |
 | Case tables | `Example`, `EXAMPLES`, always a description | `input` and `expected`, a description "when needed" |
 | Types where code runs | none from another place | Bun's in browser code |
 | One-letter names | none at that commit; since allowed where clear, with no lint | none by its rules, 924 by the linter |
