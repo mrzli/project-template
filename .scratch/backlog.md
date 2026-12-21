@@ -40,7 +40,7 @@ not state move to `docs/`, and the record goes. Item 2 then points to the new
 place. It waits until `trading-data`, the template's first real project,
 has shown what changes in the design.
 
-## 9. One template system for projects and libraries (proposed)
+## 9. One template system for projects and libraries
 
 The `mrzli-jslib` libraries get their files from a second template system in
 `~/projects/personal/mrzli-jslib/.meta`, with its own layers, `create`, `sync`
@@ -50,9 +50,12 @@ layers on top of `base` and `languages/typescript`, and `.meta` keeps only what
 spans the libraries, such as linking, dependency checks, renames, bringing
 branches together and packing.
 
-- A first step that is useful alone: `.meta` takes the general and TypeScript
-  rules from here, and keeps only its library rules
-  (`.scratch/notes/conventions-library-rules.md`).
+- **Agreed on 2026-12-21, the first step:** `.meta` takes the general and
+  TypeScript rules from here, and keeps only its library rules
+  (`.scratch/notes/conventions-library-rules.md`). The rest, moving the
+  library layers, is not decided yet. The work in `.meta` and the libraries
+  goes to the live session in their parent folder,
+  `~/projects/personal/mrzli-jslib`, not to a session in `.meta`.
 - To settle: files that are starting files here and owned in a library, such
   as `AGENTS.md`; libraries have no `bin/dev`; the rule on which type of
   library may use which; whether creating a library stays a `.meta` command.
