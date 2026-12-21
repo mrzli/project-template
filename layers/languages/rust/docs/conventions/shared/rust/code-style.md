@@ -41,8 +41,10 @@ check.
 
 - The project is one Cargo workspace. The root `Cargo.toml` has a
   `[workspace]` table and no package of its own.
-- Each program is a crate of its own in `apps/<name>/`, and each library that
-  the project's crates share is a crate of its own in `libs/<name>/`.
+- Each program is a crate of its own in a folder below `apps/`, and each
+  library that the project's crates share is a crate of its own in a folder
+  below `libs/`. The folder sits there directly, such as `libs/settings/`, or
+  in a group, such as `libs/data/core/`.
 - `members` in the root `Cargo.toml` lists each crate's folder. It uses no
   glob, such as `libs/*`, which fails on a folder without a `Cargo.toml`.
 - Each crate's `Cargo.toml` inherits the workspace's lints:
