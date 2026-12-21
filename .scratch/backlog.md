@@ -17,7 +17,11 @@ Review both projects against the template and bring them up to date with it.
 The user set the order on 2026-12-21: first `trading-data`, then `.meta` and
 the libraries (item 9), then these two. The review also decides whether they
 take a layer for their main language: Python (item 2) or TypeScript for the
-lab, C++ (item 3) for the app. Both projects still have the template's version
+lab, C++ (item 3) for the app. The user also asked whether front-end and back-end
+projects should get layers of their own, such as one that brings Vitest with
+its settings, packages and checks. Decide it with the lab, from its
+`apps/*/fe` and `libs/fe` and `libs/be`, and from the libraries' `universal`
+and `react` types. Both projects still have the template's version
 from before it had layers. So does `.meta`, the third project that syncs
 from the template, which is item 11.
 
@@ -56,6 +60,12 @@ branches together and packing.
   library layers, is not decided yet. The work in `.meta` and the libraries
   goes to the live session in their parent folder,
   `~/projects/personal/mrzli-jslib`, not to a session in `.meta`.
+- **Agreed on 2026-12-21:** the shared TypeScript rules name no test runner.
+  The `tooling` layer's own rules say Bun's, and the library rules Vitest.
+- **Order, agreed on 2026-12-21:** the shared rules first; then the trading
+  lab (item 4), whose work gives `languages/typescript` what a whole
+  TypeScript project needs; then the move of the library layers, if it still
+  pays.
 - To settle: files that are starting files here and owned in a library, such
   as `AGENTS.md`; libraries have no `bin/dev`; the rule on which type of
   library may use which; whether creating a library stays a `.meta` command.
