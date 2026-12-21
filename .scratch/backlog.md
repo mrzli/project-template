@@ -20,8 +20,9 @@ language: Python (item 2) or TypeScript for the lab, C++ (item 3) for the app.
 Both projects still have the template's version from before it had layers.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
-layers its files justify. Of the decisions it lists, the first three, which
-layers, where tests go and how strict the lint is, are settled below.
+layers its files justify. Of the decisions it lists, the first four, which
+layers, where tests go, how strict the lint is and the line width, are settled
+below.
 
 Agreed on 2026-12-21:
 
@@ -37,6 +38,9 @@ Agreed on 2026-12-21:
   that other repositories use. `languages/typescript` will leave out Oxlint's
   `jsdoc/require-param`, `require-property`, `require-returns` and
   `require-yields`, as `tooling` does, and the libraries keep them.
+- Lines are at most 100 characters in every project. The lab's files are
+  reformatted once, when it takes `languages/typescript` and no other branch is
+  open there.
 
 Notes from the user, for later:
 
