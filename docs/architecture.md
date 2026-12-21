@@ -43,8 +43,11 @@ them. The layers are data; the program reads them, and `create`, `add` and
   name: `tooling`, and `languages/rust`, for Cargo's rules on a project's
   name, for the starting program that `add` leaves out of a project with its
   own `Cargo.toml`, and for the pinned Rust version, which `update-deps` moves
-  from Rust's list of releases at `static.rust-lang.org`. The layers do not
-  depend on the program, except that a project's `bin/dev` is the tooling
-  layer's own file.
+  from Rust's list of releases at `static.rust-lang.org`. They also read the
+  starting files for `{{name}}`: `add` applies the name rule of the package
+  `<name>-tooling`, which refuses a leading dot, only when a starting
+  `package.json` takes the name, so `.meta` can take layers that start none.
+  The layers do not depend on the program, except that a project's `bin/dev`
+  is the tooling layer's own file.
 - The `@mrzli-jslib/cli` library, linked into `tools/.links/` from its
   checkout, declares the commands and completes them in the shell.

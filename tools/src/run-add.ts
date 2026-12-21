@@ -7,7 +7,14 @@ import { combineLayers, hasToolingLayer } from './layers';
 import { MARKER_PATH, markerLayers, markerState, markerText, OLD_MARKER_PATH } from './marker';
 import { planProjectFiles, writeProjectFiles } from './project-files';
 import { checkoutFiles, readSetFiles } from './project-source';
-import { layerListProblems, pathProblems, targetName, targetValues } from './project-target';
+import {
+  layerListProblems,
+  nameProblems,
+  ownerProblems,
+  targetName,
+  targetValues,
+  takesPackageName,
+} from './project-target';
 import { leftOutStartingFiles, takesCargoName } from './rust-starting-files';
 import { readTemplate, type TemplateEffects } from './template';
 import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from './template-commit';
@@ -97,17 +104,18 @@ export async function runAdd(
   const existing = await readSetFiles(checkoutFiles(target, effects), combined, [...added.keys()]);
   const leftOut = leftOutStartingFiles(layers, added, existing);
   const starting = new Map([...added].filter(([path]) => !leftOut.includes(path)));
-  const nameProblems = takesCargoName(starting, existing)
-    ? cargoNameProblems(targetName(target))
-    : [];
+  const folderNameProblems = [
+    ...nameProblems(targetName(target), takesPackageName(starting, existing)),
+    ...(takesCargoName(starting, existing) ? cargoNameProblems(targetName(target)) : []),
+  ];
   const planned = planProjectFiles({
     set: { ...combined, starting },
     values: targetValues(target, ADD_DESCRIPTION),
     existing,
   });
-  if (planned.kind === 'problems' || nameProblems.length > 0) {
+  if (planned.kind === 'problems' || folderNameProblems.length > 0) {
     return refuse(effects, [
-      ...nameProblems,
+      ...folderNameProblems,
       ...(planned.kind === 'problems' ? planned.problems : []),
     ]);
   }
@@ -169,13 +177,13 @@ export async function runAdd(
 }
 
 // The problems with the project's folder: it is no existing Git repository,
-// or its name or owner does not fit.
+// or its owner does not fit.
 async function targetProblems(target: string, effects: AddEffects): Promise<string[]> {
   if ((await effects.pathKind(target)) !== 'folder') {
     return [`${target} is not an existing folder`];
   }
   return [
-    ...pathProblems(target),
+    ...ownerProblems(target),
     ...((await effects.pathKind(join(target, '.git'))) === 'missing'
       ? [`${target} is not a Git repository: it has no .git`]
       : []),

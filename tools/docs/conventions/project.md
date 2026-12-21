@@ -90,7 +90,11 @@ layer's.
   marker is refused. It refuses, writing nothing: a project layer or a given
   layer the template lacks, a layer the project has, a given layer whose
   requirements the project's and given layers lack, a path that is not an
-  existing Git repository folder or whose name does not fit, a name that Cargo
+  existing Git repository folder or without an owner folder, a name that does
+  not fit `create`'s name rules (the rule that serves the package name
+  `<name>-tooling`, which refuses a leading dot and more than 206 characters,
+  applies only when it would write a starting `package.json` that takes the
+  name, so that `.meta` fits without it), a name that Cargo
   refuses when it would write a starting `Cargo.toml` that takes the name, a
   starting file that cannot be filled, and uncommitted changes in the paths it
   writes. It writes the owned files and merged parts of all the project's
@@ -291,7 +295,9 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/verify.ts`: the steps that the template's verify also runs, and
   running steps.
 - `src/project-target.ts`: what the commands take from the words: name and
-  owner from a path, the description, the list of layers and its problems.
+  owner from a path, the description, the list of layers and its problems, and
+  whether a name fits, with the leading dot that `add` allows when no package
+  takes the name.
 - `src/cargo-name.ts`: the project names that Cargo refuses for the starting
   program of the `languages/rust` layer.
 - `src/rust-starting-files.ts`: which starting files of the `languages/rust`

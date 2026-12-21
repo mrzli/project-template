@@ -158,6 +158,51 @@ describe('run-add', () => {
       });
     });
 
+    describe('with a folder name that starts with a dot', () => {
+      const META: World['kinds'] = {
+        '/work/mrzli/.meta': 'folder',
+        '/work/mrzli/.meta/.git': 'folder',
+      };
+      const META_ARGS = { path: 'mrzli/.meta', layers: ['base'] };
+
+      it('accepts it when no layer added starts a package that takes the name', async () => {
+        const world = worldOf({ kinds: META });
+        expect(await runAdd('/repo', '/work', META_ARGS, world.effects)).toBe(0);
+        expect(world.done).toContain(
+          "write /work/mrzli/.meta/README.md 755: # .meta\n\n<!-- fill: the project's description -->\n\n<!-- fill: the purpose -->\n",
+        );
+      });
+
+      it('refuses it when a layer added starts a package that takes the name', async () => {
+        const world = worldOf({ kinds: META });
+        const args = { ...META_ARGS, layers: ['base', 'tooling'] };
+        expect(await runAdd('/repo', '/work', args, world.effects)).toBe(1);
+        expect(world.done).toEqual([]);
+        expect(world.shown[0]).toContain(
+          "err: The project's folder name must be lowercase letters, digits, dots, hyphens and underscores, starting with a letter or digit, because the package is named <folder>-tooling: .meta",
+        );
+      });
+
+      it('accepts it when the project has that package already', async () => {
+        const files = { ...LAYER_FILES, '/work/mrzli/.meta/tools/package.json': '{}\n' };
+        const world = worldOf({ kinds: META, files });
+        const args = { ...META_ARGS, layers: ['base', 'tooling'] };
+        expect(await runAdd('/repo', '/work', args, world.effects)).toBe(0);
+      });
+
+      it('still refuses a name with capitals', async () => {
+        const kinds: World['kinds'] = {
+          '/work/mrzli/.Meta': 'folder',
+          '/work/mrzli/.Meta/.git': 'folder',
+        };
+        const world = worldOf({ kinds });
+        expect(
+          await runAdd('/repo', '/work', { path: 'mrzli/.Meta', layers: ['base'] }, world.effects),
+        ).toBe(1);
+        expect(world.shown[0]).toContain('starting with a letter, digit or dot: .Meta');
+      });
+    });
+
     it('refuses an invalid marker, a missing folder, and a folder that is no Git repository', async () => {
       const invalid = worldOf({
         kinds: KINDS,
