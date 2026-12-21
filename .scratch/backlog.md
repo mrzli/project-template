@@ -37,16 +37,17 @@ This repository's `verify` runs the template's verify in a new project of the
 `rustc` or Clippy no longer knows. It costs `rustup` on the machine, network
 and the build time of a Cargo project.
 
-## 7. `update-deps` raises the pinned Rust version (proposed)
+## 7. `update-deps` raises the pinned Rust version
 
 `bin/dev update-deps` updates only the tooling layer's packages. The version
 in the Rust layer's `rust-toolchain.toml` goes stale unless someone raises it
 by hand. `update-deps` would raise it too, under the same minimum release
 age, and item 6's check would test the new version.
 
-## 8. Move the design's lasting reasons into permanent docs (proposed)
+## 8. Move the design's lasting reasons into permanent docs
 
 `.scratch/design/project-template.md` holds the design of the layers and the
 commands, all of it built. Its reasons that the README and the conventions do
 not state move to `docs/`, and the record goes. Item 2 then points to the new
-place.
+place. It waits until `trading-data`, the template's first real project,
+has shown what changes in the design.
