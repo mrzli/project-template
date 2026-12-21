@@ -55,4 +55,7 @@ branches together and packing.
 - To settle: files that are starting files here and owned in a library, such
   as `AGENTS.md`; libraries have no `bin/dev`; the rule on which type of
   library may use which; whether creating a library stays a `.meta` command.
-- If the library layers fit badly, only the first step is done.
+- `.scratch/investigations/library-layers-fit.md` says how well they fit: the
+  files well, the commands badly. It lists the decisions still open, and
+  recommends only the first step until `languages/typescript` has a root
+  `package.json`.
