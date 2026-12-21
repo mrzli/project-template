@@ -16,7 +16,7 @@ section says. The rest are review checks.
 - The checks run Clippy on all targets, also the tests, with warnings
   denied, so a warning fails them as an error does. The crate's `[lints]`
   tables sit in the template's block at the end of `Cargo.toml`, which the
-  template's sync keeps current: they forbid `unsafe_code`, turn on Clippy's
+  template's sync keeps current: they deny `unsafe_code`, turn on Clippy's
   `pedantic` group as warnings, and warn on `allow_attributes`,
   `allow_attributes_without_reason`, `mod_module_files` and
   `min_ident_chars`. The template's block in
@@ -26,10 +26,11 @@ section says. The rest are review checks.
   crate. `expect` reports when the lint no longer fires, so a stale exception
   does not stay.
 - Use no `unsafe` code. A project that needs it says why in its own
-  conventions, keeps each `unsafe` block small, and gives it a `// SAFETY:`
-  comment on why it is sound.
+  conventions, allows it only on the smallest item that needs it, with
+  `#[expect(unsafe_code, reason = "…")]`, keeps each `unsafe` block small,
+  and gives it a `// SAFETY:` comment on why it is sound.
 
-The `unsafe_code` lint forbids `unsafe` code, `allow_attributes` reports an
+The `unsafe_code` lint denies `unsafe` code, `allow_attributes` reports an
 `#[allow]`, and `allow_attributes_without_reason` reports an `#[expect]`
 without a `reason`. That an exception sits on the smallest item is a review
 check.
