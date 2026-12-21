@@ -24,7 +24,7 @@ language.
 
 ## Running tests
 
-- The project's full check, such as `bin/dev verify`, runs the unit tests.
+- The project's full check, such as a `verify` command, runs the unit tests.
   A kind of test that must run separately, such as benchmarks or slow
   integration tests, gets its own command, and only once that kind exists.
 - Benchmarks run on demand. They have no thresholds and are not part of the
