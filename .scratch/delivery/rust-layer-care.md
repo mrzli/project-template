@@ -15,8 +15,10 @@ two leave design open and all three change the commands and the README.
 - **Footprint:** `tools/src`, `tools/test`, `README.md`, `AGENTS.md`,
   `tools/docs/conventions/project.md`, `.scratch/backlog.md`.
 - **Depends on:** nothing.
-- **Status:** in progress.
+- **Status:** integrated.
 - **Times:** started 2026-12-21 20:12.
+- **Commits:** 571a14d.
+- **Integrated:** 2026-12-21 20:22, with the whole chain.
 
 ## 2. `update-deps` raises the pinned Rust version (backlog 7)
 
@@ -27,7 +29,9 @@ two leave design open and all three change the commands and the README.
   the version changes, item 1's check passes before anything is committed.
 - **Footprint:** as item 1, and the Rust layer.
 - **Depends on:** 1.
-- **Status:** agreed.
+- **Status:** integrated.
+- **Commits:** e4f57d5, a3a7d10.
+- **Integrated:** 2026-12-21 20:22, with the whole chain.
 
 ## 3. `create` and `add` refuse a name Cargo rejects (backlog 5)
 
@@ -37,4 +41,20 @@ two leave design open and all three change the commands and the README.
   note on it goes.
 - **Footprint:** as item 1.
 - **Depends on:** 2.
-- **Status:** agreed.
+- **Status:** integrated.
+- **Commits:** d1febca, a3a7d10.
+- **Integrated:** 2026-12-21 20:22, with the whole chain.
+
+## Measurements of the chain
+
+One implementer on Opus, about 10 minutes, no restarts. Its review by a fresh
+agent on Opus: 0 blocking, 0 major, 5 minor, 3 nits, one fix round.
+`bin/dev verify` failed once on lint for item 3, then passed.
+
+## Open questions for the user
+
+1. The Rust layer sets `unknown_lints = "deny"`, so that a lint that Rust no
+   longer knows fails a project's checks. Today it is only a warning, which
+   `verify-layers` does not catch.
+2. `add` applies Cargo's name rules only when it would write `Cargo.toml`, not
+   when the repository has its own already.
