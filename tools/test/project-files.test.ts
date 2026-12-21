@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
+import { TOML } from 'bun';
+
 import { combineLayers } from '../src/layers';
 import { fillPlaceholders, planProjectFiles, writeProjectFiles } from '../src/project-files';
 import { bytesOf, fileOf, layerOf, layersOf, textOf } from './layer-fixture';
@@ -87,6 +89,30 @@ describe('project-files', () => {
       expect(
         textOf(gitignore?.bytes ?? new Uint8Array()).startsWith('/own/\n\n# project-template'),
       ).toBe(true);
+    });
+
+    it('escapes the values in a TOML file, and only there', () => {
+      const description = 'A "quoted" C:\\path,\twith a tab and \u007F.';
+      const text = 'description = "{{description}}"\n';
+      const rust = layersOf(
+        layerOf(
+          'rust',
+          { starting: ['Cargo.toml', 'a.txt'] },
+          { 'Cargo.toml': text, 'a.txt': text },
+        ),
+      );
+      const planned = planProjectFiles({
+        set: combineLayers(rust, ['rust']),
+        values: { ...values, description },
+        existing: new Map(),
+      });
+      const texts = new Map(
+        planned.kind === 'files'
+          ? planned.plan.writes.map(({ path, bytes }) => [path, textOf(bytes)])
+          : [],
+      );
+      expect(TOML.parse(texts.get('Cargo.toml') ?? '')).toEqual({ description });
+      expect(texts.get('a.txt')).toBe(`description = "${description}"\n`);
     });
 
     it('reports a starting file that is not UTF-8 text, and an unknown placeholder', () => {

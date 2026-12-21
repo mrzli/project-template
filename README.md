@@ -36,10 +36,7 @@ What each layer gives a project:
   tables into a block at the end of `Cargo.toml`, its Clippy settings into a
   block in `clippy.toml`, and its checks into `tools/checks.json`:
   `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
-  `cargo test`. `Cargo.toml` takes the name and the description as they
-  are, so the name must also suit Cargo, without dots and not starting with a
-  digit, and the description must hold no `"` or `\`; otherwise the new
-  project's checks fail.
+  `cargo test`.
 
 ## Checks
 
@@ -112,7 +109,8 @@ A layer's files come in three kinds:
   owned folder that the layer lacks.
 - Starting files: copied once, then the project's own; sync never touches
   them. Their placeholders `{{name}}`, `{{owner}}` and `{{description}}` are
-  filled in when they are copied. Marks, HTML comments whose
+  filled in when they are copied, in a `.toml` file escaped for the basic
+  string (`"…"`) that each must stand in. Marks, HTML comments whose
   text starts with `fill:`, such as `fill: the project's purpose`, are left
   for the `create-project` skill to fill.
 - Merged files: the layer owns parts of them, and sync keeps those current:
@@ -160,12 +158,17 @@ Makes a new project from the layers, such as
   name, as in `~/projects/personal/<owner>/<name>`: the owner folder must
   exist, and the name is lowercase letters, digits, dots, hyphens and
   underscores, starting with a letter or digit, at most 206 characters.
+  With `languages/rust` among the layers, the name must also be one that
+  Cargo accepts for a package: no dot, no digit at the start, no Rust
+  keyword, such as `match`, and not `build`, `deps`, `examples`,
+  `incremental` or `test`.
 - `--layers` is comma-separated layer paths, such as
   `base,tooling,languages/rust`, and names every layer, also those that
   another requires: a list that lacks a required layer is refused, naming
   it. The marker lists exactly these layers.
 - `--description` is one line of text, for `{{description}}` and the GitHub
-  description.
+  description. Quotes and backslashes are fine: `create` escapes them in a
+  TOML file, such as `Cargo.toml`.
 - `--repo private|public` also creates the GitHub repository, as `repo
   create` does. There is no `--push`: right after `create` the starting files
   hold their fill marks, so push once they are filled in, with
@@ -208,7 +211,8 @@ Adds layers to an existing Git repository, which may have layers already.
 layers to add. It:
 
 1. Refuses, and writes nothing: a path that is no existing Git repository
-   folder or whose name does not fit `create`'s name rules; an invalid marker;
+   folder or whose name does not fit `create`'s name rules, also Cargo's when
+   `languages/rust` is given or among the project's layers; an invalid marker;
    a layer the project has already (the marker lists the project's layers; a
    repository with no marker has none, and one with the old marker has
    `tooling`); a layer, the project's or given, that the template lacks; a

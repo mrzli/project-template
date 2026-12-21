@@ -1,12 +1,13 @@
 import { join, resolve } from 'node:path';
 
 import type { ProgramEnd, Step } from './bootstrap';
+import { cargoNameProblems } from './cargo-name';
 import type { PathKind } from './effects';
 import { combineLayers, hasToolingLayer, type LayerSet } from './layers';
 import { MARKER_PATH, markerLayers, markerState, markerText, OLD_MARKER_PATH } from './marker';
 import { planProjectFiles, writeProjectFiles } from './project-files';
 import { checkoutFiles, readSetFiles } from './project-source';
-import { layerListProblems, pathProblems, targetValues } from './project-target';
+import { layerListProblems, pathProblems, targetName, targetValues } from './project-target';
 import { readTemplate, type TemplateEffects } from './template';
 import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from './template-commit';
 
@@ -76,6 +77,7 @@ export async function runAdd(
   const all = [...had, ...args.layers];
   const problems = [
     ...(await targetProblems(target, effects)),
+    ...cargoNameProblems(all, targetName(target)),
     ...had
       .filter((name) => !layers.has(name))
       .map((name) => `The project's layer ${name} is no layer of the template`),

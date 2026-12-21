@@ -1,6 +1,7 @@
 import { dirname, join, resolve } from 'node:path';
 
 import type { Step } from './bootstrap';
+import { cargoNameProblems } from './cargo-name';
 import type { ProjectFile } from './files';
 import { combineLayers, hasToolingLayer } from './layers';
 import { MARKER_PATH, markerText } from './marker';
@@ -116,6 +117,7 @@ async function checkBeforeWriting(
   const ownerKind = await effects.pathKind(ownerFolder);
   const problems = [
     ...pathProblems(target),
+    ...cargoNameProblems(args.layers, targetName(target)),
     ...((await effects.pathKind(target)) === 'missing' ? [] : [`${target} exists already`]),
     ...(ownerKind === 'folder' || owner === ''
       ? []

@@ -30,6 +30,27 @@ export function fillPlaceholders(text: string, values: Placeholders): string {
   );
 }
 
+// The values as they stand in a file at path: in a TOML file, such as
+// Cargo.toml, where a placeholder stands inside a basic string ("…"), escaped
+// for that string, and in any other file as they are.
+function valuesFor(path: string, values: Placeholders): Placeholders {
+  return path.endsWith('.toml')
+    ? {
+        name: tomlText(values.name),
+        owner: tomlText(values.owner),
+        description: tomlText(values.description),
+      }
+    : values;
+}
+
+// The text as the content of a TOML basic string, without its quotes. JSON's
+// escapes are all TOML's too, and TOML also needs the delete character escaped.
+function tomlText(text: string): string {
+  return JSON.stringify(text)
+    .slice(1, -1)
+    .replaceAll('\u007F', String.raw`\u007F`);
+}
+
 // What planProjectFiles takes.
 export interface ProjectFilesInput {
   readonly set: LayerSet;
@@ -85,7 +106,7 @@ export function planProjectFiles(input: ProjectFilesInput): ProjectFiles {
       problems.push(`The starting file ${path} is not UTF-8 text`);
       continue;
     }
-    const content = fillPlaceholders(text, values);
+    const content = fillPlaceholders(text, valuesFor(path, values));
     const leftover = leftoverPlaceholder(content);
     if (leftover === undefined) {
       starting.push({ path, bytes: new TextEncoder().encode(content), mode: file.mode });

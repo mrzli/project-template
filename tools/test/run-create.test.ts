@@ -84,6 +84,21 @@ describe('run-create', () => {
       expect(noOwner.shown[0]).toBe('err: The owner folder /work/mrzli is not an existing folder');
     });
 
+    it('refuses a name that Cargo rejects with the Rust layer, and writes nothing', async () => {
+      const layers = ['base', 'tooling', 'languages/rust'];
+      const args = { ...ARGS, path: 'mrzli/my.app' };
+      const world = worldOf({ kinds: KINDS });
+      expect(await runCreate('/repo', '/work', { ...args, layers }, world.effects)).toBe(1);
+      expect(world.done).toEqual([]);
+      expect(world.shown).toEqual([
+        "err: The project's folder name cannot name a Cargo package, which the layer languages/rust needs, because it has a dot: my.app",
+        'err: create failed; nothing was written',
+      ]);
+
+      const withoutRust = worldOf({ kinds: KINDS });
+      expect(await runCreate('/repo', '/work', args, withoutRust.effects)).toBe(0);
+    });
+
     it('refuses uncommitted changes in the layers', async () => {
       const world = worldOf({
         kinds: KINDS,

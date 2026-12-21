@@ -45,7 +45,10 @@ layer's.
      changes nothing: the path does not exist, its owner folder does, its
      last two folders give an owner and a name (lowercase letters, digits,
      dots, hyphens, underscores, at most 206 characters, so that
-     `<name>-tooling` fits npm's 214), every layer exists and every layer
+     `<name>-tooling` fits npm's 214), with `languages/rust` in the list the
+     name is one that Cargo accepts (no dot, no digit at the start, no Rust
+     keyword, and none of `build`, `deps`, `examples`, `incremental` and
+     `test`, which `cargo new` refuses), every layer exists and every layer
      required by one in the list is in the list, a starting file is UTF-8
      text with no placeholder other than `{{name}}`, `{{owner}}` and
      `{{description}}`, a merged file can be merged, this repository has no
@@ -53,7 +56,7 @@ layer's.
      logged in and the owner's listing (`gh repo list`, at most 1,000) has no
      repository of that name.
   2. The local project: the starting files with the placeholders filled in
-     (fill marks stay), the owned files and the layers' parts of the merged
+     (escaped for a basic string in a `.toml` file; fill marks stay), the owned files and the layers' parts of the merged
      files as a sync would write them, `.project-template.json` with the
      template commit and the layers as given,
      `git init --initial-branch=master`, `bin/dev verify` in the new project
@@ -87,7 +90,8 @@ layer's.
   an invalid marker is refused. It refuses, writing nothing: a project layer
   or a given layer the template lacks, a layer the project has, a given layer
   whose requirements the project's and given layers lack, a path that is not
-  an existing Git repository folder or whose name does not fit, a starting
+  an existing Git repository folder or whose name does not fit, also Cargo's
+  rules when the project's or the given layers have `languages/rust`, a starting
   file that cannot be filled, and uncommitted changes in the paths it writes.
   It writes the owned files and merged parts of all the project's layers
   (the marker records one template commit for all), the starting files of the
@@ -284,6 +288,8 @@ through the copy check, so run `bin/dev verify` after changing it.
   running steps.
 - `src/project-target.ts`: what the commands take from the words: name and
   owner from a path, the description, the list of layers and its problems.
+- `src/cargo-name.ts`: the project names that Cargo refuses, for a project with
+  the `languages/rust` layer.
 - `src/repo.ts`: the policy of `repo create`: the `gh` and `git` steps and
   what their answers mean.
 - `src/run-repo-create.ts`: `repo create`, and `createRepository`, which

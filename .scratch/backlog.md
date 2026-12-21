@@ -21,14 +21,6 @@ the template's block now holds, outside the block. Each also copies
 into its own `AGENTS.md` the rule in `layers/base/AGENTS.md` that says to
 read the conventions, since `add` and `sync` leave that file as it is.
 
-## 5. `create` and `add` refuse a project name Cargo rejects
-
-With `languages/rust` among the layers, `create` and `add` refuse a project
-name that Cargo rejects, such as one with a dot or starting with a digit,
-before they write anything. Today the project's `bin/dev verify` fails on it
-and `create` removes the folder. The README's note on the Rust layer then
-goes.
-
 ## 8. Move the design's lasting reasons into permanent docs
 
 `.scratch/design/project-template.md` holds the design of the layers and the

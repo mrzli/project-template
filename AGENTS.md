@@ -20,9 +20,11 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
     and a sync overwrites them in each project.
   - `starting` files are copied once, then the project owns them. Their
     placeholders are `{{name}}`, the project's repository name, `{{owner}}`
-    and `{{description}}`. Fill marks, HTML comments whose
-    text starts with `fill:`, such as `fill: the project's purpose`, stay
-    for the `create-project` skill to fill.
+    and `{{description}}`. In a `.toml` file, a placeholder must stand inside
+    a basic string (`"…"`), for which its value is escaped. Fill marks,
+    HTML comments whose text starts with `fill:`, such as
+    `fill: the project's purpose`, stay for the `create-project` skill to
+    fill.
   - `merged` files take the layer's parts, which a sync keeps current: in a
     `json` file, the owned fields and object entries, as in
     `tools/package.json`; in a `text` file, the layer's lines in a block

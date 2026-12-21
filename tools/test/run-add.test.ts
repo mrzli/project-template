@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { runAdd } from '../src/run-add';
+import { manifestOf } from './layer-fixture';
 import { BLOCK, COMMIT, LAYER_FILES, worldOf, type World } from './world-fixture';
 
 const KINDS: World['kinds'] = {
@@ -107,6 +108,33 @@ describe('run-add', () => {
       expect(world.shown[0]).toBe(
         "err: tooling requires the layer base, which the project's layers and the list lacks",
       );
+    });
+
+    it('refuses a name that Cargo rejects when the Rust layer is given or in the project', async () => {
+      const kinds: World['kinds'] = {
+        '/work/mrzli/2d': 'folder',
+        '/work/mrzli/2d/.git': 'folder',
+      };
+      const problem =
+        "err: The project's folder name cannot name a Cargo package, which the layer languages/rust needs, because it starts with a digit: 2d";
+      const all = ['base', 'tooling', 'languages/rust'];
+      const given = worldOf({ kinds });
+      const args = { path: 'mrzli/2d', layers: all };
+      expect(await runAdd('/repo', '/work', args, given.effects)).toBe(1);
+      expect(given.done).toEqual([]);
+      expect(given.shown).toEqual([problem, 'err: add failed; nothing was written']);
+
+      const had = worldOf({
+        kinds,
+        files: {
+          ...LAYER_FILES,
+          '/repo/layers/extra/sync.json': JSON.stringify(manifestOf({ description: 'Extra.' })),
+          '/work/mrzli/2d/.project-template.json': marker(all),
+        },
+      });
+      expect(await runAdd('/repo', '/work', { ...args, layers: ['extra'] }, had.effects)).toBe(1);
+      expect(had.done).toEqual([]);
+      expect(had.shown[0]).toBe(problem);
     });
 
     it('refuses an invalid marker, a missing folder, and a folder that is no Git repository', async () => {
