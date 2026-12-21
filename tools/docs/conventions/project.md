@@ -95,12 +95,12 @@ layer's.
   `<name>-tooling`, which refuses a leading dot and more than 206 characters,
   applies only when it would write a starting `package.json` that takes the
   name, so that `.meta` fits without it), a name that Cargo refuses when it
-  would write a starting `Cargo.toml` that takes the name, a
-  starting file that cannot be filled, and uncommitted changes in the paths it
-  writes. It writes the owned files and merged parts of all the project's
-  layers (the marker records one template commit for all), the starting files
-  of the given layers that the project lacks (without the other starting files
-  of `languages/rust` when the project has its own root `Cargo.toml`, since
+  would write a starting `Cargo.toml` that takes the name, a starting file
+  that cannot be filled, and uncommitted changes in the paths it writes. It
+  writes the owned files and merged parts of all the project's layers (the
+  marker records one template commit for all), the starting files of the
+  given layers that the project lacks (without the other starting files of
+  `languages/rust` when the project has its own root `Cargo.toml`, since
   they are one workspace with it; it reports them as left out),
   `{{description}}` filled with a fill mark for the description, and the
   marker with the project's layers followed by the given ones. It runs the
