@@ -1,7 +1,7 @@
 import { isRecord } from './bootstrap';
 
 // The policy of bin/dev update-deps, as .meta's libs update-deps has it for
-// the template's pins: which dependencies are resolved, what changed, how the
+// the template's package pins: which dependencies are resolved, what changed, how the
 // package.json takes the new versions and how that is reported. Pure:
 // run-update-deps.ts resolves the versions with Bun and reads and writes the
 // files.
@@ -235,7 +235,7 @@ export function depsReportLines(changes: readonly PinChange[], check: boolean): 
 // The commit message of the template's update.
 export function depsCommitMessage(changes: readonly PinChange[]): string {
   return [
-    "Update the template's pinned dev dependencies",
+    "Update the template's pinned versions",
     '',
     ...changes.map((change) => changeLine(change).trim()),
   ].join('\n');
@@ -244,7 +244,7 @@ export function depsCommitMessage(changes: readonly PinChange[]): string {
 // The line that sums up a check of the template's pins, or an update of them.
 export function depsSummaryLine(changed: number, check: boolean): string {
   if (changed === 0) {
-    return "All the template's pinned dev dependencies are up to date.";
+    return "All the template's pinned versions are up to date.";
   }
   const pins = changed === 1 ? 'pin' : 'pins';
   return check

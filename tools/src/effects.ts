@@ -170,6 +170,42 @@ export async function pathKind(path: string): Promise<PathKind> {
   }
 }
 
+export const FETCHED_KINDS = ['text', 'problem'] as const;
+export type FetchedKind = (typeof FETCHED_KINDS)[number];
+
+export interface FetchedBase {
+  readonly kind: FetchedKind;
+}
+
+export interface FetchedText extends FetchedBase {
+  readonly kind: 'text';
+  readonly text: string;
+}
+
+export interface FetchedProblem extends FetchedBase {
+  readonly kind: 'problem';
+  readonly message: string;
+}
+
+// The text at a web address, or why it could not be fetched.
+export type Fetched = FetchedText | FetchedProblem;
+
+// How long fetching a text may take.
+const fetchTimeoutMs = 30_000;
+
+// Fetches the text at a web address.
+export async function fetchText(url: string): Promise<Fetched> {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(fetchTimeoutMs) });
+    return response.ok
+      ? { kind: 'text', text: await response.text() }
+      : { kind: 'problem', message: `${url} answered with status ${String(response.status)}` };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { kind: 'problem', message: `Could not fetch ${url}: ${reason}` };
+  }
+}
+
 function hasCode(error: unknown, code: string): boolean {
   return error instanceof Error && 'code' in error && error.code === code;
 }

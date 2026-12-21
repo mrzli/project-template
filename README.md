@@ -88,7 +88,8 @@ description -->`, since it is given no description.
   project at `<root>/<owner>/<name>`, so `create` with `tooling` fails in
   its local stage when `<root>/mrzli-jslib` is missing.
 - `rustup`, for a project with the `languages/rust` layer, whose checks
-  run Cargo with the pinned toolchain.
+  run Cargo with the pinned toolchain, for `verify-layers`, and for
+  `update-deps` when the Rust version moves.
 - `gh` (the GitHub CLI), logged in, for `--repo` and `repo create` only.
 - `arc` (Archon's command), for `sync` and `update-deps` only.
 
@@ -291,14 +292,29 @@ branch as a sync would, and exits with code 1 when a project differs.
 
 ### `bin/dev update-deps [--only <names>] [--check]`
 
-Moves the `tooling` layer's pinned dev dependencies to the newest versions
-that its three-day `minimumReleaseAge` allows. It:
+Moves the layers' pinned versions to the newest ones that the `tooling`
+layer's three-day `minimumReleaseAge` allows: that layer's dev dependencies,
+and the `languages/rust` layer's Rust version. It:
 
-1. Updates `layers/tooling/tools/package.json`.
-2. Regenerates `layers/tooling/tools/bun.lock`.
-3. Commits both on the current branch, which must not be `main` or `master`.
+1. Finds the new versions: the packages' with Bun, and Rust's newest stable
+   release in <https://static.rust-lang.org/manifests.txt>, the list that the
+   Rust Forge documents in
+   [The Rust Release Channel Layout](https://forge.rust-lang.org/infra/channel-layout.html).
+   The list gives a release's day, so its age counts from the end of that
+   day, in UTC. The Rust version never moves down. When the list cannot be
+   fetched or read, `update-deps` fails and changes nothing.
+2. Runs every check that the sync needs, and when the Rust version moves, the
+   check that `verify-layers` runs, with all the new versions. When one
+   fails, nothing is written or committed.
+3. Updates `layers/tooling/tools/package.json` and
+   `layers/tooling/tools/bun.lock`, and
+   `layers/languages/rust/rust-toolchain.toml`, and commits those that
+   changed on the current branch, which must not be `main` or `master`.
 4. Syncs the projects, always including this repository, so each one takes
    the new pins.
+
+With `--check`, it changes nothing, lists the newer versions, Rust's among
+them, and exits with code 1 when there is any.
 
 ### `bin/dev verify-layers`
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { buildLayers, readTemplate, withLayerFile } from '../src/template';
+import { buildLayers, readTemplate, withLayerText } from '../src/template';
 import { fileOf, layerOf, layersOf, manifestOf, textOf } from './layer-fixture';
 
 const baseManifest = JSON.stringify(manifestOf({ starting: ['README.md'] }));
@@ -64,7 +64,7 @@ describe('template', () => {
     });
   });
 
-  describe('withLayerFile()', () => {
+  describe('withLayerText()', () => {
     const layers = layersOf(
       layerOf(
         'tooling',
@@ -73,15 +73,16 @@ describe('template', () => {
       ),
     );
 
-    it('replaces one file of a layer', () => {
-      const replaced = withLayerFile(layers, 'tooling', 'a.md', fileOf('b'));
+    it('replaces the text of one file of a layer', () => {
+      const replaced = withLayerText(layers, 'tooling', 'a.md', 'b');
       expect(textOf(replaced.get('tooling')?.files.get('a.md')?.bytes ?? new Uint8Array())).toBe(
         'b',
       );
     });
 
-    it('leaves the layers when the layer is unknown', () => {
-      expect(withLayerFile(layers, 'nope', 'a', fileOf('b'))).toBe(layers);
+    it('leaves the layers when the layer or the file is unknown', () => {
+      expect(withLayerText(layers, 'nope', 'a.md', 'b')).toBe(layers);
+      expect(withLayerText(layers, 'tooling', 'nope.md', 'b')).toBe(layers);
     });
   });
 });

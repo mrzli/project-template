@@ -205,18 +205,32 @@ layer's.
      registry dev dependencies with `bun update --latest --lockfile-only` in
      a throwaway folder that holds only those pins and the layer's
      `bunfig.toml`, so exact pins and the three-day `minimumReleaseAge`
-     apply (`link:` entries stay);
-  2. with `--check`, reports `pkg: old → new` and exits 1 when any is newer;
+     apply (`link:` entries stay), and the newest Rust version for
+     `layers/languages/rust/rust-toolchain.toml` from
+     `https://static.rust-lang.org/manifests.txt`. The Rust Forge's page
+     [The Rust Release Channel Layout](https://forge.rust-lang.org/infra/channel-layout.html)
+     documents that list, the manifest of each release,
+     `channel-rust-x.yy.z.toml`, and the folder of each day. The page calls
+     itself incomplete and descriptive, so a list with no release in that
+     form fails the run. The version is the highest whose day ended
+     `minimumReleaseAge` ago or earlier, read from the same `bunfig.toml`,
+     and it never moves down;
+  2. with `--check`, reports `pkg: old → new`, and `Rust: old → new`, and
+     exits 1 when any is newer;
   3. otherwise, runs every check that can refuse the sync first: the
      projects, the layers, `layers/` committed and clean, this
      repository on a branch other than `main` or `master`, and no
      uncommitted or ignored changes in the paths that this repository's sync
      of the new pins would write, with the layer copies refreshed;
-  4. writes the new pins, regenerates `layers/tooling/tools/bun.lock` with
+  4. when a package moved, regenerates `layers/tooling/tools/bun.lock` with
      `bun install --lockfile-only` in a throwaway folder (the stand-in
      project name `template` stands for `{{name}}` while Bun runs, and goes
-     back), and commits both on the current branch;
-  5. then runs `sync` on the projects, `--only` limiting them, and always on
+     back);
+  5. when the Rust version moved, runs `verify-layers`' check on the layers
+     with all the new versions, which are still only in memory. When it
+     fails, nothing is written or committed;
+  6. writes the changed files and commits them on the current branch;
+  7. then runs `sync` on the projects, `--only` limiting them, and always on
      this repository, so that its own verify keeps passing. That takes the
      pins into each project with its own `bun install`, verify and commit.
 
@@ -284,6 +298,8 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/run-sync.ts`: the order of `sync`'s steps, for one project and for all.
 - `src/update-deps.ts`: the policy of `update-deps`: the pins, the changes, the
   lockfile's name.
+- `src/rust-version.ts`: the policy of the pinned Rust version: the list of
+  releases, the choice of the version, and the new `rust-toolchain.toml`.
 - `src/run-update-deps.ts`: the order of `update-deps`' steps.
 - `src/layers.ts`: the layers: reading a `sync.json`, grouping the files
   under `layers/`, the check that the layers are sound, their requirements,

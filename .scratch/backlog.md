@@ -29,13 +29,6 @@ before they write anything. Today the project's `bin/dev verify` fails on it
 and `create` removes the folder. The README's note on the Rust layer then
 goes.
 
-## 7. `update-deps` raises the pinned Rust version
-
-`bin/dev update-deps` updates only the tooling layer's packages. The version
-in the Rust layer's `rust-toolchain.toml` goes stale unless someone raises it
-by hand. `update-deps` would raise it too, under the same minimum release
-age, and `bin/dev verify-layers` would test the new version.
-
 ## 8. Move the design's lasting reasons into permanent docs
 
 `.scratch/design/project-template.md` holds the design of the layers and the

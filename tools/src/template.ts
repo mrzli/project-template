@@ -96,19 +96,22 @@ export async function readTemplate(
   return buildLayers(files);
 }
 
-// The layers with one file of a layer, by its path in a project, replaced.
-export function withLayerFile(
+// The layers with the text of one file of a layer, by its path in a project,
+// replaced. Its mode stays. The layers themselves when they lack the file.
+export function withLayerText(
   layers: Layers,
   layerPath: string,
   path: string,
-  file: TemplateFile,
+  text: string,
 ): Layers {
   const layer = layers.get(layerPath);
-  if (layer === undefined) {
+  const file = layer?.files.get(path);
+  if (layer === undefined || file === undefined) {
     return layers;
   }
+  const replaced = { bytes: new TextEncoder().encode(text), mode: file.mode };
   return new Map([
     ...layers,
-    [layerPath, { ...layer, files: new Map([...layer.files, [path, file]]) }],
+    [layerPath, { ...layer, files: new Map([...layer.files, [path, replaced]]) }],
   ]);
 }

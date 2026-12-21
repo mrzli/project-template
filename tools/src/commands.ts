@@ -213,10 +213,10 @@ export const sync = {
 
 export const updateDeps = {
   name: 'update-deps',
-  summary: "Update the tooling layer's pins and sync the projects",
+  summary: "Update the layers' pinned versions and sync the projects",
   description:
-    "Move the tooling layer's pinned dev dependencies to the newest versions that its bunfig.toml allows: exact pins and its minimum release age. Updates layers/tooling/tools/package.json, regenerates layers/tooling/tools/bun.lock with Bun, and commits both on the current branch, which must not be main or master. Then syncs the projects as sync does, always this repository among them, which takes the new pins into each project with its bun install, its verify, and its own branch and commit. A project's own dependencies stay as they are.\n\n" +
-    'Refuses, and changes nothing, when any check that the sync needs fails first, such as when this repository has uncommitted or ignored files under layers/. A failing project, including a failed verify, is reported at the end without stopping the rest, and makes it exit 1.',
+    "Move the tooling layer's pinned dev dependencies to the newest versions that its bunfig.toml allows: exact pins and its minimum release age. Updates layers/tooling/tools/package.json, and regenerates layers/tooling/tools/bun.lock with Bun. Moves the Rust version in layers/languages/rust/rust-toolchain.toml to the newest stable release that is as old as the same minimum release age, from the list of releases at https://static.rust-lang.org/manifests.txt, and never down. Commits the files on the current branch, which must not be main or master. Then syncs the projects as sync does, always this repository among them, which takes the new pins into each project with its bun install, its verify, and its own branch and commit. A project's own dependencies stay as they are.\n\n" +
+    'Refuses, and changes nothing, when any check that the sync needs fails first, such as when this repository has uncommitted or ignored files under layers/, or when the list of Rust releases cannot be fetched or read. When the Rust version moves, the check that verify-layers runs must pass with all the new versions before anything is written or committed, which needs rustup and installs that version. A failing project, including a failed verify, is reported at the end without stopping the rest, and makes it exit 1.',
   options: {
     only: {
       ...onlyOption,

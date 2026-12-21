@@ -3,6 +3,7 @@ import { type Command, read, usageError, type Values } from '@mrzli-jslib/cli';
 import { type DevInput, ensureNever, linkEffects, readText, runStepCaptured } from './bootstrap';
 import { add, create, devProgram, repo, repoCreate, sync, updateDeps } from './commands';
 import {
+  fetchText,
   listFiles,
   makeLink,
   makeTemporaryFolder,
@@ -62,6 +63,8 @@ export async function runDev(input: DevInput): Promise<number> {
     makeTemporaryFolder: (prefix) => makeTemporaryFolder(input.temporaryFolder, prefix),
     makeLink,
     link: linkEffects,
+    fetchText,
+    now: input.now,
     listFiles,
     pathKind,
     runStepCaptured: (step) => runStepCaptured(step, input.environment),

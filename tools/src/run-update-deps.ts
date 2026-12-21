@@ -1,8 +1,16 @@
 import { dirname, join } from 'node:path';
 
 import { linkManifestLibraries, type Step } from './bootstrap';
+import type { Fetched } from './effects';
 import { LAYER_COPIES, refreshedLayers } from './layer-copies';
-import { layerFilePath, TOOLING_LAYER, TOOLING_PACKAGE } from './layers';
+import {
+  layerFilePath,
+  type Layers,
+  RUST_LAYER,
+  RUST_TOOLCHAIN,
+  TOOLING_LAYER,
+  TOOLING_PACKAGE,
+} from './layers';
 import {
   prepareSync,
   selfSyncProblem,
@@ -10,8 +18,10 @@ import {
   syncProjects,
   type SyncPlaces,
 } from './run-sync';
+import { RUST_MANIFESTS_URL, rustChange, withRustVersion } from './rust-version';
 import type { ProjectQuery } from './sync';
-import { withLayerFile } from './template';
+import { withLayerText } from './template';
+import { checkEveryLayer, type TemplateCopyEffects } from './template-copy';
 import {
   depsCommitMessage,
   depsReportLines,
@@ -30,28 +40,42 @@ import {
   withPins,
 } from './update-deps';
 
-// bin/dev update-deps: moves the template's pinned dev dependencies to the
-// newest versions that the template's bunfig.toml allows, as .meta's libs
-// update-deps does, regenerates the template's lockfile, commits both on the
-// current branch, and then syncs the projects, this repository always among
-// them, which takes the pins into each project with its verify.
+// bin/dev update-deps: moves the template's pins to the newest versions that
+// the minimum release age of the tooling layer's bunfig.toml allows: the
+// tooling layer's dev dependencies, as .meta's libs update-deps does, with its
+// lockfile, and the Rust layer's Rust version, which must pass the check of
+// verify-layers. It commits them on the current branch, and then syncs the
+// projects, this repository always among them, which takes the pins into each
+// project with its verify.
 
-// What update-deps uses of the outside world, beyond what sync uses.
-export interface UpdateDepsEffects extends SyncEffects {
+// What update-deps uses of the outside world, beyond what sync and the check
+// of every layer use.
+export interface UpdateDepsEffects extends SyncEffects, TemplateCopyEffects {
+  // Fetches the text at a web address.
+  readonly fetchText: (url: string) => Promise<Fetched>;
+  // The current time, in milliseconds since the epoch.
+  readonly now: () => number;
   // Makes a new, empty folder, calls use with its path, and removes the folder
   // afterward.
   readonly withScratchFolder: <Result>(use: (folder: string) => Promise<Result>) => Promise<Result>;
 }
 
-// The template's own package.json and the files beside it, relative to the
-// template: the lockfile and bunfig.toml.
+// The files beside the tooling layer's package.json that update-deps uses.
 const lockfileName = 'bun.lock';
 const bunfigName = 'bunfig.toml';
 
+// A layer's file that takes new pins, with its new text.
+interface PinnedFile {
+  readonly layer: string;
+  // Its path in a project.
+  readonly path: string;
+  readonly text: string;
+}
+
 // Updates the template's pins, then syncs the projects. Returns the exit code:
 // 1 when anything failed, or for a check, when any newer version exists.
-// Every check that can refuse the sync runs before the template's new pins
-// are committed.
+// Every check that can refuse the sync, and the check of a new Rust version,
+// runs before the template's new pins are written and committed.
 export async function runUpdateDeps(
   places: SyncPlaces,
   args: UpdateDepsArgs,
@@ -65,10 +89,16 @@ export async function runUpdateDeps(
   const packageText = await effects.readText(packagePath);
   const bunfigText = await effects.readText(bunfigPath);
   const lockText = await effects.readText(lockPath);
+  const toolchainLabel = layerFilePath(RUST_LAYER, RUST_TOOLCHAIN);
+  const toolchainText = await effects.readText(join(places.repositoryFolder, toolchainLabel));
   if (packageText === undefined || bunfigText === undefined || lockText === undefined) {
     effects.err(
       `Could not read ${packageLabel} and the ${bunfigName} and ${lockfileName} beside it.`,
     );
+    return 1;
+  }
+  if (toolchainText === undefined) {
+    effects.err(`Could not read ${toolchainLabel}.`);
     return 1;
   }
   const pins = readPins(packageText, packageLabel);
@@ -81,9 +111,24 @@ export async function runUpdateDeps(
     effects.err(`Could not resolve the template's versions: ${changes.message}`);
     return 1;
   }
-  depsReportLines(changes.changes, args.check).forEach(effects.out);
-  effects.out(depsSummaryLine(changes.changes.length, args.check));
-  if (changes.changes.length === 0) {
+  const manifests = await effects.fetchText(RUST_MANIFESTS_URL);
+  const rust =
+    manifests.kind === 'problem'
+      ? manifests
+      : rustChange({
+          toolchain: toolchainText,
+          bunfig: bunfigText,
+          manifests: manifests.text,
+          now: effects.now(),
+        });
+  if (rust.kind === 'problem') {
+    effects.err(`Could not resolve the newest Rust version: ${rust.message}`);
+    return 1;
+  }
+  const moved = [...changes.changes, ...(rust.change === undefined ? [] : [rust.change])];
+  depsReportLines(moved, args.check).forEach(effects.out);
+  effects.out(depsSummaryLine(moved.length, args.check));
+  if (moved.length === 0) {
     return 0;
   }
   if (args.check) {
@@ -97,46 +142,78 @@ export async function runUpdateDeps(
     return prepared.exitCode;
   }
   const newPackage = withPins(packageText, changes.changes);
-  const packageFile = prepared.prepared.layers.get(TOOLING_LAYER)?.files.get(TOOLING_PACKAGE);
-  if (packageFile === undefined) {
-    effects.err(`The ${TOOLING_LAYER} layer has no ${TOOLING_PACKAGE}.`);
-    return 1;
-  }
-  const newLayers = withLayerFile(prepared.prepared.layers, TOOLING_LAYER, TOOLING_PACKAGE, {
-    bytes: new TextEncoder().encode(newPackage),
-    mode: packageFile.mode,
-  });
+  const manifestFiles: readonly PinnedFile[] = [
+    ...(changes.changes.length === 0
+      ? []
+      : [{ layer: TOOLING_LAYER, path: TOOLING_PACKAGE, text: newPackage }]),
+    ...(rust.change === undefined
+      ? []
+      : [
+          {
+            layer: RUST_LAYER,
+            path: RUST_TOOLCHAIN,
+            text: withRustVersion(toolchainText, rust.change.to),
+          },
+        ]),
+  ];
   // The sync that follows refreshes the layers' copies first, so the pins are
   // checked against the layers as they will be then.
   const self = await selfSyncProblem(
     places,
     prepared.prepared,
-    refreshedLayers(newLayers, LAYER_COPIES),
+    refreshedLayers(withPinnedFiles(prepared.prepared.layers, manifestFiles), LAYER_COPIES),
     effects,
   );
   if (self !== undefined) {
     effects.err(self);
     return 1;
   }
-  const newLock = await regenerateLock(newPackage, bunfigText, lockText, places, effects);
-  if (newLock.kind === 'problem') {
-    effects.err(`Could not update the template's ${lockfileName}: ${newLock.message}`);
-    return 1;
+  const files = [...manifestFiles];
+  if (changes.changes.length > 0) {
+    const newLock = await regenerateLock(newPackage, bunfigText, lockText, places, effects);
+    if (newLock.kind === 'problem') {
+      effects.err(`Could not update the template's ${lockfileName}: ${newLock.message}`);
+      return 1;
+    }
+    const lockLayerPath = join(dirname(TOOLING_PACKAGE), lockfileName);
+    files.push({ layer: TOOLING_LAYER, path: lockLayerPath, text: newLock.text });
   }
-  await effects.writeText(packagePath, newPackage);
-  await effects.writeText(lockPath, newLock.text);
-  const committed = await commitTemplate(
-    places.repositoryFolder,
-    [packagePath, lockPath],
-    changes.changes,
-    effects,
-  );
+  if (rust.change !== undefined) {
+    effects.out(`== every layer with Rust ${rust.change.to}`);
+    const status = await checkEveryLayer(
+      places.repositoryFolder,
+      places.ownerFolder,
+      refreshedLayers(withPinnedFiles(prepared.prepared.layers, files), LAYER_COPIES),
+      effects,
+    );
+    if (status !== 0) {
+      effects.err(
+        `The check of every layer failed with Rust ${rust.change.to}, so no pin was changed and nothing was committed.`,
+      );
+      return 1;
+    }
+  }
+  const paths: string[] = [];
+  for (const { layer, path, text } of files) {
+    const absolute = join(places.repositoryFolder, layerFilePath(layer, path));
+    await effects.writeText(absolute, text);
+    paths.push(absolute);
+  }
+  const committed = await commitTemplate(places.repositoryFolder, paths, moved, effects);
   if (committed !== undefined) {
     effects.err(committed);
     return 1;
   }
   effects.out("Committed the template's new pins on the current branch. Syncing the projects.");
   return syncProjects(places, query, false, effects);
+}
+
+// The layers with the files that take new pins.
+function withPinnedFiles(layers: Layers, files: readonly PinnedFile[]): Layers {
+  return files.reduce(
+    (result, { layer, path, text }) => withLayerText(result, layer, path, text),
+    layers,
+  );
 }
 
 // The changes that move the registry pins to the newest versions that the

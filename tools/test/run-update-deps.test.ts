@@ -29,12 +29,13 @@ const packageText = JSON.stringify({
   dependencies: { cli: 'link:.links/mrzli-jslib/cli' },
   devDependencies: { oxlint: '1.0.0' },
 });
+const bunfigText = '[install]\nminimumReleaseAge = 259200\n';
 const lockText = '{ "name": "{{name}}-tooling", "oxlint": "1.0.0" }';
 
 // A project's files when they equal the template's, with its marker.
 function projectFiles(folder: string, name: string): [string, string][] {
   return [
-    [`${folder}/tools/bunfig.toml`, 'bunfig'],
+    [`${folder}/tools/bunfig.toml`, bunfigText],
     [`${folder}/tools/package.json`, packageText.replace('{{name}}', name)],
     [`${folder}/tools/docs/conventions/shared/style.md`, 'style'],
     [`${folder}/.project-template.json`, markerText({ commit: COMMIT, layers: ['tooling'] })],
@@ -59,9 +60,19 @@ const staleCopyFiles: readonly (readonly [string, string])[] = [
   ['/repo/tools/docs/conventions/shared/typescript/a.md', 'old'],
 ];
 
+const toolchainPath = '/repo/layers/languages/rust/rust-toolchain.toml';
+const toolchainText = '[toolchain]\nchannel = "1.90.0"\n';
+const LAYERS_CHECK = '/repo/.scratch/temp/layers-check';
+
 interface World {
   // The newest version that Bun resolves oxlint to.
   readonly newest: string;
+  // The newest Rust release, published long before now.
+  readonly newestRust?: string;
+  // Why the list of Rust releases cannot be fetched.
+  readonly offline?: string;
+  // The exit status of the verify of the project of every layer.
+  readonly layersStatus?: number;
   // Standard output of captured steps, by step name.
   readonly stdout?: Readonly<Record<string, string>>;
   // Whether the owner folder lacks the library cli, so that linking fails.
@@ -77,9 +88,20 @@ function worldOf(world: World) {
   const files = new Map<string, string>([
     ['/repo/layers/tooling/sync.json', manifest],
     ['/repo/layers/tooling/tools/package.json', packageText],
-    ['/repo/layers/tooling/tools/bunfig.toml', 'bunfig'],
+    ['/repo/layers/tooling/tools/bunfig.toml', bunfigText],
     ['/repo/layers/tooling/tools/bun.lock', lockText],
     ['/repo/layers/tooling/tools/docs/conventions/shared/style.md', 'style'],
+    [
+      '/repo/layers/languages/rust/sync.json',
+      JSON.stringify({
+        description: 'Rust.',
+        requires: ['tooling'],
+        owned: { files: ['rust-toolchain.toml'], folders: [] },
+        starting: [],
+        merged: { json: [], text: [] },
+      }),
+    ],
+    [toolchainPath, toolchainText],
     ...projectFiles('/repo', 'repo'),
     ...projectFiles('/p/proj', 'proj'),
     ...(world.staleCopy === true ? staleCopyFiles : []),
@@ -146,6 +168,17 @@ function worldOf(world: World) {
       removeLink: () => Promise.reject(new Error('no link to remove')),
       removeEmptyFolder: () => Promise.reject(new Error('no folder to remove')),
     },
+    makeLink: () => Promise.resolve(),
+    now: () => Date.parse('2026-01-31T12:00:00Z'),
+    fetchText: () =>
+      Promise.resolve(
+        world.offline === undefined
+          ? {
+              kind: 'text',
+              text: `static.rust-lang.org/dist/2026-01-01/channel-rust-${world.newestRust ?? '1.90.0'}.toml\n`,
+            }
+          : { kind: 'problem', message: world.offline },
+      ),
     withScratchFolder: (use) => use('/scratch'),
     readCommittedFile: (folder, object) =>
       Promise.resolve(
@@ -153,7 +186,11 @@ function worldOf(world: World) {
       ),
     runStep: (step: Step) => {
       steps.push(`${step.cwd}: ${step.argv.join(' ')}`);
-      return Promise.resolve({ status: 0, problem: undefined });
+      const status = step.name === "the template's verify" ? (world.layersStatus ?? 0) : 0;
+      return Promise.resolve({
+        status,
+        problem: status === 0 ? undefined : `exit status ${String(status)}`,
+      });
     },
     runStepCaptured: (step: Step) => {
       steps.push(step.argv.join(' '));
@@ -194,7 +231,7 @@ describe('run-update-deps', () => {
       expect(world.shown).toEqual([
         'out: == template',
         'out:   up to date',
-        "out: All the template's pinned dev dependencies are up to date.",
+        "out: All the template's pinned versions are up to date.",
       ]);
     });
 
@@ -304,6 +341,78 @@ describe('run-update-deps', () => {
         'git status --porcelain --untracked-files=all --ignored -- tools/package.json tools/bun.lock',
       );
       expect(world.steps).toContain('/repo/tools: /runtime/bun install');
+      expect(world.steps.join('\n')).not.toContain(LAYERS_CHECK);
+    });
+
+    describe('the Rust version', () => {
+      it('is reported by a check like the other pins, which changes nothing', async () => {
+        const world = worldOf({ newest: '1.1.0', newestRust: '1.91.0' });
+        expect(await runUpdateDeps(places, { only: undefined, check: true }, world.effects)).toBe(
+          1,
+        );
+        expect(world.shown).toEqual([
+          'out: == template',
+          'out:   oxlint: 1.0.0 → 1.1.0',
+          'out:   Rust: 1.90.0 → 1.91.0',
+          'out: Newer versions are available for 2 template pins.',
+        ]);
+        expect(world.files.get(toolchainPath)).toBe(toolchainText);
+        expect(world.steps.join('\n')).not.toContain('git');
+      });
+
+      it('passes the check of every layer before it is written and committed', async () => {
+        const world = worldOf({ newest: '1.0.0', newestRust: '1.91.0' });
+        await runUpdateDeps(places, { only: ['proj'], check: false }, world.effects);
+        const newToolchain = '[toolchain]\nchannel = "1.91.0"\n';
+        expect(world.files.get(`${LAYERS_CHECK}/owner/project/rust-toolchain.toml`)).toBe(
+          newToolchain,
+        );
+        expect(world.files.get(toolchainPath)).toBe(newToolchain);
+        const verify = world.steps.findIndex((step) => step.startsWith(LAYERS_CHECK));
+        const commit = world.steps.findIndex((step) => step.startsWith('git commit'));
+        expect(verify).toBeGreaterThan(-1);
+        expect(commit).toBeGreaterThan(verify);
+        expect(world.steps[commit]).toBe(
+          `git commit --quiet -m Update the template's pinned versions\n\nRust: 1.90.0 → 1.91.0 -- ${toolchainPath}`,
+        );
+        expect(world.steps.join('\n')).not.toContain('bun install --lockfile-only');
+      });
+
+      it('is checked together with the new packages and their lockfile', async () => {
+        const world = worldOf({ newest: '1.1.0', newestRust: '1.91.0' });
+        await runUpdateDeps(places, { only: ['proj'], check: false }, world.effects);
+        expect(world.files.get(`${LAYERS_CHECK}/owner/project/tools/bun.lock`)).toBe(
+          '{ "name": "project-tooling", "oxlint": "1.1.0" }',
+        );
+        expect(world.steps.find((step) => step.startsWith('git add'))).toBe(
+          `git add -- /repo/layers/tooling/tools/package.json ${toolchainPath} /repo/layers/tooling/tools/bun.lock`,
+        );
+      });
+
+      it('leaves every pin as it is and commits nothing when the check of every layer fails', async () => {
+        const world = worldOf({ newest: '1.1.0', newestRust: '1.91.0', layersStatus: 101 });
+        expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(
+          1,
+        );
+        expect(world.files.get(toolchainPath)).toBe(toolchainText);
+        expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
+        expect(world.files.get('/repo/layers/tooling/tools/bun.lock')).toBe(lockText);
+        expect(world.steps.join('\n')).not.toContain('git commit');
+        expect(world.shown.at(-1)).toBe(
+          'err: The check of every layer failed with Rust 1.91.0, so no pin was changed and nothing was committed.',
+        );
+      });
+
+      it('stops the update when the releases cannot be fetched or read', async () => {
+        const offline = worldOf({ newest: '1.1.0', offline: 'no network' });
+        expect(
+          await runUpdateDeps(places, { only: undefined, check: false }, offline.effects),
+        ).toBe(1);
+        expect(offline.shown).toEqual([
+          'err: Could not resolve the newest Rust version: no network',
+        ]);
+        expect(offline.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
+      });
     });
   });
 });

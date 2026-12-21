@@ -30,6 +30,12 @@ export function hasToolingLayer(names: readonly string[]): boolean {
 // The tooling layer's package.json, relative to a project.
 export const TOOLING_PACKAGE = 'tools/package.json';
 
+// The layer of a Rust project.
+export const RUST_LAYER = 'languages/rust';
+
+// The Rust layer's file that pins the Rust version, relative to a project.
+export const RUST_TOOLCHAIN = 'rust-toolchain.toml';
+
 // A JSON file that layers merge their parts into: the fields whose whole value
 // the layer owns, and the objects whose entries it owns, where a project and
 // other layers may add more.

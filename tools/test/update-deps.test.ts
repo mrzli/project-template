@@ -139,11 +139,9 @@ describe('update-deps', () => {
 
     it('words the commit message and the summary', () => {
       expect(depsCommitMessage(changes)).toBe(
-        "Update the template's pinned dev dependencies\n\noxlint: 1.0.0 → 1.1.0",
+        "Update the template's pinned versions\n\noxlint: 1.0.0 → 1.1.0",
       );
-      expect(depsSummaryLine(0, true)).toBe(
-        "All the template's pinned dev dependencies are up to date.",
-      );
+      expect(depsSummaryLine(0, true)).toBe("All the template's pinned versions are up to date.");
       expect(depsSummaryLine(1, true)).toBe('Newer versions are available for 1 template pin.');
       expect(depsSummaryLine(2, false)).toBe('Updated 2 template pins.');
     });
