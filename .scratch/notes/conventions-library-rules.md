@@ -52,7 +52,7 @@ work.
 ## From `testing.md`
 
 - Where tests go: Vitest runs the tests, through the library's `test`
-  script. The template's TypeScript rules use Bun's test runner.
+  script. The template's TypeScript rules name no runner.
 - Where tests go: tests that run in Node are checked with Node's types and
   may use Node's API, such as `node:vm`, which the source may not, with the
   link to "Where the code runs".
@@ -65,7 +65,7 @@ work.
   exactly one `.test-d.ts` file at the same place as the test file, and every
   library runs Vitest's typecheck mode from `vitest.config.ts`. A `.test-d.ts`
   file that tests functions keeps `describe('fn()')`. The template's
-  TypeScript rules use `expectTypeOf` from `bun:test` instead.
+  TypeScript rules name no runner and leave the file to the project.
 - Scripts: `test` runs the unit tests and is the only kind that `verify`
   runs. The template keeps this in general form.
 - Benchmarks: the whole section, with Vitest's benchmark mode, the `bench`

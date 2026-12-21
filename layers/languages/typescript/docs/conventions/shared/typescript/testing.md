@@ -10,7 +10,8 @@ repeat them.
 
 - The project's test runner runs the tests, through the package's `test`
   script. The project's own rules name the runner, where tests import
-  `describe`, `it` and `expect` from, and which test folders it uses.
+  `describe`, `it` and `expect` from, which test folders it uses, and which
+  files hold type tests.
 - A source file's runtime behavior is tested in one test file, named after
   it, at the same path under the test folder as the source file under
   `src/`: `src/parse-float.ts` is tested in `parse-float.test.ts`, and
@@ -55,7 +56,8 @@ repeat them.
   lambda stays local even when it captures nothing.
 
 In the example, `<runner>` stands for the module that the project's runner
-exports `describe`, `it` and `expect` from.
+exports `describe`, `it` and `expect` from, and the relative path to `src/`
+depends on the test folder.
 
 ```ts
 import { describe, expect, it } from '<runner>';
