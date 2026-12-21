@@ -41,6 +41,24 @@ function projectFiles(folder: string, name: string): [string, string][] {
   ];
 }
 
+// A rule of the TypeScript layer, the tooling layer's stale copy of it, and
+// this repository's own file, equal to the stale copy.
+const staleCopyFiles: readonly (readonly [string, string])[] = [
+  [
+    '/repo/layers/languages/typescript/sync.json',
+    JSON.stringify({
+      description: 'TypeScript.',
+      requires: [],
+      owned: { files: [], folders: ['docs/conventions/shared/typescript'] },
+      starting: [],
+      merged: { json: [], text: [] },
+    }),
+  ],
+  ['/repo/layers/languages/typescript/docs/conventions/shared/typescript/a.md', 'new'],
+  ['/repo/layers/tooling/tools/docs/conventions/shared/typescript/a.md', 'old'],
+  ['/repo/tools/docs/conventions/shared/typescript/a.md', 'old'],
+];
+
 interface World {
   // The newest version that Bun resolves oxlint to.
   readonly newest: string;
@@ -48,6 +66,11 @@ interface World {
   readonly stdout?: Readonly<Record<string, string>>;
   // Whether the owner folder lacks the library cli, so that linking fails.
   readonly withoutLibrary?: boolean;
+  // Whether the tooling layer's copy of the TypeScript rules is stale.
+  readonly staleCopy?: boolean;
+  // Paths that have uncommitted changes, which git status reports when it is
+  // asked about them.
+  readonly dirty?: readonly string[];
 }
 
 function worldOf(world: World) {
@@ -59,6 +82,7 @@ function worldOf(world: World) {
     ['/repo/layers/tooling/tools/docs/conventions/shared/style.md', 'style'],
     ...projectFiles('/repo', 'repo'),
     ...projectFiles('/p/proj', 'proj'),
+    ...(world.staleCopy === true ? staleCopyFiles : []),
   ]);
   const shown: string[] = [];
   const steps: string[] = [];
@@ -147,6 +171,15 @@ function worldOf(world: World) {
           `{ "name": "template-tooling", "oxlint": "${world.newest}" }`,
         );
       }
+      if (step.name === 'git status' && world.dirty !== undefined) {
+        return Promise.resolve({
+          problem: undefined,
+          stdout: step.argv
+            .filter((arg) => world.dirty?.includes(arg) === true)
+            .map((arg) => ` M ${arg}\n`)
+            .join(''),
+        });
+      }
       return Promise.resolve({ problem: undefined, stdout: stdout[step.name] ?? '' });
     },
   };
@@ -212,6 +245,18 @@ describe('run-update-deps', () => {
       expect(world.shown.join('\n')).toContain(
         'This repository has uncommitted or ignored changes in the paths that sync writes',
       );
+    });
+
+    it("checks this repository's sync against the refreshed layer copies before it commits", async () => {
+      const world = worldOf({
+        newest: '1.1.0',
+        staleCopy: true,
+        dirty: ['tools/docs/conventions/shared/typescript/a.md'],
+      });
+      expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(1);
+      expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
+      expect(world.steps.join('\n')).not.toContain('git commit');
+      expect(world.shown.join('\n')).toContain('uncommitted or ignored changes');
     });
 
     it('leaves the template as it is when --only names an unknown project', async () => {

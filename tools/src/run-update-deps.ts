@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 
 import { linkManifestLibraries, type Step } from './bootstrap';
+import { LAYER_COPIES, refreshedLayers } from './layer-copies';
 import { layerFilePath, TOOLING_LAYER, TOOLING_PACKAGE } from './layers';
 import {
   prepareSync,
@@ -105,7 +106,14 @@ export async function runUpdateDeps(
     bytes: new TextEncoder().encode(newPackage),
     mode: packageFile.mode,
   });
-  const self = await selfSyncProblem(places, prepared.prepared, newLayers, effects);
+  // The sync that follows refreshes the layers' copies first, so the pins are
+  // checked against the layers as they will be then.
+  const self = await selfSyncProblem(
+    places,
+    prepared.prepared,
+    refreshedLayers(newLayers, LAYER_COPIES),
+    effects,
+  );
   if (self !== undefined) {
     effects.err(self);
     return 1;
