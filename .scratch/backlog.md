@@ -62,6 +62,9 @@ branches together and packing.
   `~/projects/personal/mrzli-jslib`, not to a session in `.meta`.
 - **Agreed on 2026-12-21:** the shared TypeScript rules name no test runner.
   The `tooling` layer's own rules say Bun's, and the library rules Vitest.
+  This is the step for now. Once layers for kinds of project exist, such as
+  front-end and back-end ones (item 4), each names its test runner with its
+  settings and packages, and the library rules drop theirs.
 - **Order, agreed on 2026-12-21:** the shared rules first; then the trading
   lab (item 4), whose work gives `languages/typescript` what a whole
   TypeScript project needs; then the move of the library layers, if it still
