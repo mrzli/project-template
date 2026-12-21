@@ -56,9 +56,13 @@ export const LAYER_FILES: Readonly<Record<string, string>> = {
       description: 'Rust.',
       requires: ['base', 'tooling'],
       owned: { files: ['rustfmt.toml'], folders: [] },
+      starting: ['Cargo.toml', 'apps/cli/Cargo.toml', 'apps/cli/src/main.rs'],
     }),
   ),
   '/repo/layers/languages/rust/rustfmt.toml': 'edition = "2024"\n',
+  '/repo/layers/languages/rust/Cargo.toml': '[workspace]\nmembers = ["apps/cli"]\n',
+  '/repo/layers/languages/rust/apps/cli/Cargo.toml': '[package]\nname = "{{name}}"\n',
+  '/repo/layers/languages/rust/apps/cli/src/main.rs': 'fn main() {}\n',
 };
 
 export const BLOCK =

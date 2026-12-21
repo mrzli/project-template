@@ -1,8 +1,8 @@
 import { RUST_LAYER } from './layers';
 
-// The names that Cargo refuses for a project of the languages/rust layer,
-// whose Cargo.toml takes the project's name as its package's name. create and
-// add check it before they write. Pure.
+// The names that Cargo refuses for a project whose starting program, from the
+// languages/rust layer, takes the project's name as its package's name. create
+// and add check it before they write that program's Cargo.toml. Pure.
 
 // The strict and the reserved keywords of the Rust Reference
 // (https://doc.rust-lang.org/reference/keywords.html), up to the 2024 edition,
@@ -30,17 +30,13 @@ const cargoNames: ReadonlyMap<string, string> = new Map([
 ]);
 
 // The problems with a project's name as the name of its Cargo package, as lines
-// to show, or none when layers, the project's layers, lack languages/rust.
-// They follow the rules of the name field in the Cargo Book
+// to show. They follow the rules of the name field in the Cargo Book
 // (https://doc.rust-lang.org/cargo/reference/manifest.html#the-name-field): only
 // letters, digits, - and _, and as cargo new requires, an identifier that is no
 // keyword. The rules that only crates.io has do not apply, since the layer's
 // Cargo.toml does not publish. Of the other characters that pathProblems lets
 // through, the dot is the only one that Cargo refuses.
-export function cargoNameProblems(layers: readonly string[], name: string): string[] {
-  if (!layers.includes(RUST_LAYER)) {
-    return [];
-  }
+export function cargoNameProblems(name: string): string[] {
   const reserved = rustKeywords.has(name) ? 'it is a Rust keyword' : cargoNames.get(name);
   const reasons = [
     ...(name.includes('.') ? ['it has a dot'] : []),

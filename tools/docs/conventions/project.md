@@ -90,12 +90,16 @@ layer's.
   an invalid marker is refused. It refuses, writing nothing: a project layer
   or a given layer the template lacks, a layer the project has, a given layer
   whose requirements the project's and given layers lack, a path that is not
-  an existing Git repository folder or whose name does not fit, also Cargo's
-  rules when the project's or the given layers have `languages/rust`, a starting
-  file that cannot be filled, and uncommitted changes in the paths it writes.
+  an existing Git repository folder or whose name does not fit, a name that
+  Cargo refuses when it would write a starting `Cargo.toml` that takes the
+  name, a starting file that cannot be filled, and uncommitted changes in the
+  paths it writes.
   It writes the owned files and merged parts of all the project's layers
   (the marker records one template commit for all), the starting files of the
-  given layers that the project lacks, `{{description}}` filled with
+  given layers that the project lacks (without the other starting files of
+  `languages/rust` when the project has its own root `Cargo.toml`, since they
+  are one workspace with it; it reports them as left out),
+  `{{description}}` filled with
   a fill mark for the description, and the marker with the project's
   layers followed by the given ones. It runs the project's `bin/dev verify`
   when the project has `tooling`, exits with its status, and commits nothing.
@@ -288,8 +292,11 @@ through the copy check, so run `bin/dev verify` after changing it.
   running steps.
 - `src/project-target.ts`: what the commands take from the words: name and
   owner from a path, the description, the list of layers and its problems.
-- `src/cargo-name.ts`: the project names that Cargo refuses, for a project with
-  the `languages/rust` layer.
+- `src/cargo-name.ts`: the project names that Cargo refuses for the starting
+  program of the `languages/rust` layer.
+- `src/rust-starting-files.ts`: which starting files of the `languages/rust`
+  layer `add` leaves out, and whether one that it writes takes the project's
+  name for Cargo.
 - `src/repo.ts`: the policy of `repo create`: the `gh` and `git` steps and
   what their answers mean.
 - `src/run-repo-create.ts`: `repo create`, and `createRepository`, which

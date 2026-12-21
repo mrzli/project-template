@@ -110,31 +110,52 @@ describe('run-add', () => {
       );
     });
 
-    it('refuses a name that Cargo rejects when the Rust layer is given or in the project', async () => {
-      const kinds: World['kinds'] = {
-        '/work/mrzli/2d': 'folder',
-        '/work/mrzli/2d/.git': 'folder',
-      };
-      const problem =
-        "err: The project's folder name cannot name a Cargo package, which the layer languages/rust needs, because it starts with a digit: 2d";
+    describe('with the Rust layer', () => {
+      const target = '/work/mrzli/2d';
+      const kinds: World['kinds'] = { [target]: 'folder', [`${target}/.git`]: 'folder' };
       const all = ['base', 'tooling', 'languages/rust'];
-      const given = worldOf({ kinds });
       const args = { path: 'mrzli/2d', layers: all };
-      expect(await runAdd('/repo', '/work', args, given.effects)).toBe(1);
-      expect(given.done).toEqual([]);
-      expect(given.shown).toEqual([problem, 'err: add failed; nothing was written']);
 
-      const had = worldOf({
-        kinds,
-        files: {
-          ...LAYER_FILES,
-          '/repo/layers/extra/sync.json': JSON.stringify(manifestOf({ description: 'Extra.' })),
-          '/work/mrzli/2d/.project-template.json': marker(all),
-        },
+      it('refuses a name that Cargo rejects when it would write a Cargo.toml that takes it', async () => {
+        const world = worldOf({ kinds });
+        expect(await runAdd('/repo', '/work', args, world.effects)).toBe(1);
+        expect(world.done).toEqual([]);
+        expect(world.shown).toEqual([
+          "err: The project's folder name cannot name a Cargo package, which the layer languages/rust needs, because it starts with a digit: 2d",
+          'err: add failed; nothing was written',
+        ]);
       });
-      expect(await runAdd('/repo', '/work', { ...args, layers: ['extra'] }, had.effects)).toBe(1);
-      expect(had.done).toEqual([]);
-      expect(had.shown[0]).toBe(problem);
+
+      it('accepts the name and leaves the starting program out when the project has its own root Cargo.toml', async () => {
+        const world = worldOf({
+          kinds,
+          files: { ...LAYER_FILES, [`${target}/Cargo.toml`]: '[package]\nname = "own"\n' },
+        });
+        expect(await runAdd('/repo', '/work', args, world.effects)).toBe(0);
+        expect(world.done.some((line) => line.includes('Cargo.toml'))).toBe(false);
+        expect(world.done.some((line) => line.includes('main.rs'))).toBe(false);
+        expect(world.done).toContain(`write ${target}/rustfmt.toml 755: edition = "2024"\n`);
+        expect(world.shown).toContain("out:   kept the project's own Cargo.toml");
+        expect(world.shown.filter((line) => line.includes('left out'))).toEqual([
+          'out:   left out apps/cli/Cargo.toml, since the project has its own Cargo.toml',
+          'out:   left out apps/cli/src/main.rs, since the project has its own Cargo.toml',
+        ]);
+      });
+
+      it('accepts the name when the project has the Rust layer already', async () => {
+        const world = worldOf({
+          kinds,
+          files: {
+            ...LAYER_FILES,
+            '/repo/layers/extra/sync.json': JSON.stringify(manifestOf({ description: 'Extra.' })),
+            [`${target}/.project-template.json`]: marker(all),
+          },
+        });
+        expect(await runAdd('/repo', '/work', { ...args, layers: ['extra'] }, world.effects)).toBe(
+          0,
+        );
+        expect(world.done.some((line) => line.includes('Cargo.toml'))).toBe(false);
+      });
     });
 
     it('refuses an invalid marker, a missing folder, and a folder that is no Git repository', async () => {

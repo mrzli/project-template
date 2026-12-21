@@ -2,8 +2,6 @@ import { describe, expect, it } from 'bun:test';
 
 import { cargoNameProblems } from '../src/cargo-name';
 
-const LAYERS = ['base', 'tooling', 'languages/rust'];
-
 describe('cargo-name', () => {
   describe('cargoNameProblems()', () => {
     describe('valid', () => {
@@ -19,15 +17,10 @@ describe('cargo-name', () => {
       ];
       for (const { description, input } of EXAMPLES) {
         it(description, () => {
-          const actual = cargoNameProblems(LAYERS, input);
+          const actual = cargoNameProblems(input);
           expect(actual).toEqual([]);
         });
       }
-
-      it('accepts every name without the Rust layer', () => {
-        const actual = cargoNameProblems(['base', 'tooling'], '1.fn');
-        expect(actual).toEqual([]);
-      });
     });
 
     describe('invalid', () => {
@@ -67,7 +60,7 @@ describe('cargo-name', () => {
       ];
       for (const { description, input, expected } of INVALID_EXAMPLES) {
         it(`refuses ${description}`, () => {
-          const actual = cargoNameProblems(LAYERS, input);
+          const actual = cargoNameProblems(input);
           expect(actual).toEqual(
             expected.map(
               (reason) =>

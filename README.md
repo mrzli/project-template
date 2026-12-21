@@ -222,8 +222,10 @@ Adds layers to an existing Git repository, which may have layers already.
 layers to add. It:
 
 1. Refuses, and writes nothing: a path that is no existing Git repository
-   folder or whose name does not fit `create`'s name rules, also Cargo's when
-   `languages/rust` is given or among the project's layers; an invalid marker;
+   folder or whose name does not fit `create`'s general name rules; a name
+   that Cargo refuses, only when `add` would write a `Cargo.toml` that takes
+   it, which is the one of the starting program in `apps/cli/`; an invalid
+   marker;
    a layer the project has already (the marker lists the project's layers; a
    repository with no marker has none, and one with the old marker has
    `tooling`); a layer, the project's or given, that the template lacks; a
@@ -236,12 +238,15 @@ layers to add. It:
    layers that the project lacks, with `{{name}}` and `{{owner}}` filled in
    and `{{description}}` filled with a fill mark for the description. It
    keeps the starting files the project has, such as its own `README.md`,
-   and reports them.
+   and reports them. A project with its own root `Cargo.toml` gets no
+   starting program from `languages/rust`, since the program would be outside
+   the project's own workspace. `add` reports the files it left out.
 3. Writes `.project-template.json` with the newest commit of this repository
    that changed `layers/`, and the project's layers, and removes the old
    marker.
 4. Runs the project's `bin/dev verify` when it has the `tooling` layer, which
-   installs the packages first.
+   installs the packages first. In a project that had a root `Cargo.toml` of
+   its own, it fails until each crate has `[lints]` with `workspace = true`.
 
 It commits nothing.
 

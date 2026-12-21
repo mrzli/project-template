@@ -3,11 +3,12 @@ import { join, resolve } from 'node:path';
 import type { ProgramEnd, Step } from './bootstrap';
 import { cargoNameProblems } from './cargo-name';
 import type { PathKind } from './effects';
-import { combineLayers, hasToolingLayer, type LayerSet } from './layers';
+import { combineLayers, hasToolingLayer } from './layers';
 import { MARKER_PATH, markerLayers, markerState, markerText, OLD_MARKER_PATH } from './marker';
 import { planProjectFiles, writeProjectFiles } from './project-files';
 import { checkoutFiles, readSetFiles } from './project-source';
 import { layerListProblems, pathProblems, targetName, targetValues } from './project-target';
+import { leftOutStartingFiles, takesCargoName } from './rust-starting-files';
 import { readTemplate, type TemplateEffects } from './template';
 import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from './template-commit';
 
@@ -15,9 +16,11 @@ import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from '
 // repository, which may be a project of the template already. It writes the
 // owned files and the layers' parts of the merged files of all the project's
 // layers, as a sync would, copies the starting files of the layers added that
-// the project lacks and keeps the ones it has, and records the template's
-// newest commit and the layers in the marker file. It runs the project's own
-// bin/dev verify when the project has the tooling layer, and commits nothing.
+// the project lacks and keeps the ones it has, without the Rust layer's
+// starting program in a project with its own root Cargo.toml, and records the
+// template's newest commit and the layers in the marker file. It runs the
+// project's own bin/dev verify when the project has the tooling layer, and
+// commits nothing.
 
 // What add uses of the outside world.
 export interface AddEffects extends TemplateEffects, TemplateCommitEffects {
@@ -77,7 +80,6 @@ export async function runAdd(
   const all = [...had, ...args.layers];
   const problems = [
     ...(await targetProblems(target, effects)),
-    ...cargoNameProblems(all, targetName(target)),
     ...had
       .filter((name) => !layers.has(name))
       .map((name) => `The project's layer ${name} is no layer of the template`),
@@ -90,20 +92,24 @@ export async function runAdd(
     return refuse(effects, problems);
   }
 
-  const set: LayerSet = {
-    ...combineLayers(layers, all),
-    starting: combineLayers(layers, args.layers).starting,
-  };
-  const existing = await readSetFiles(checkoutFiles(target, effects), set, [
-    ...set.starting.keys(),
-  ]);
+  const combined = combineLayers(layers, all);
+  const added = combineLayers(layers, args.layers).starting;
+  const existing = await readSetFiles(checkoutFiles(target, effects), combined, [...added.keys()]);
+  const leftOut = leftOutStartingFiles(layers, added, existing);
+  const starting = new Map([...added].filter(([path]) => !leftOut.includes(path)));
+  const nameProblems = takesCargoName(starting, existing)
+    ? cargoNameProblems(targetName(target))
+    : [];
   const planned = planProjectFiles({
-    set,
+    set: { ...combined, starting },
     values: targetValues(target, ADD_DESCRIPTION),
     existing,
   });
-  if (planned.kind === 'problems') {
-    return refuse(effects, planned.problems);
+  if (planned.kind === 'problems' || nameProblems.length > 0) {
+    return refuse(effects, [
+      ...nameProblems,
+      ...(planned.kind === 'problems' ? planned.problems : []),
+    ]);
   }
   const { plan } = planned;
 
@@ -141,6 +147,9 @@ export async function runAdd(
   );
   for (const path of plan.kept) {
     effects.out(`  kept the project's own ${path}`);
+  }
+  for (const path of leftOut) {
+    effects.out(`  left out ${path}, since the project has its own Cargo.toml`);
   }
 
   if (!hasToolingLayer(all)) {

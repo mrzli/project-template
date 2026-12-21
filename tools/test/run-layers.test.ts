@@ -16,7 +16,7 @@ describe('run-layers', () => {
         'out: languages/rust',
         'out:   Rust.',
         'out:   requires: base, tooling',
-        'out:   starting files: none',
+        'out:   starting files: Cargo.toml, apps/cli/Cargo.toml, apps/cli/src/main.rs',
         'out: tooling',
         'out:   bin/dev.',
         'out:   requires: base',
