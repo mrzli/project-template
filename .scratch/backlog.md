@@ -1,22 +1,5 @@
 # Backlog
 
-## 1. A `rename` command
-
-`bin/dev rename <path> <new name>`, next to `create`, `add` and `sync`,
-renames a project. It:
-
-- renames the GitHub repository;
-- moves the folder;
-- updates the remote;
-- lists mentions of the old name in the user's other repositories, for an
-  agent to fix;
-- optionally copies Claude Code's session history
-  (`~/.claude/projects/<encoded path>`) to the new folder's name.
-
-It can't run while a session is open in the folder. The model is
-`bin/dev libs rename` in `~/projects/personal/mrzli-jslib/.meta`
-(`tools/src/rename.ts`, `tools/src/repo.ts`).
-
 ## 2. A `languages/python` layer
 
 Python's conventions, configuration, checks for `tools/checks.json`, and
@@ -53,3 +36,17 @@ This repository's `verify` runs the template's verify in a new project of the
 `languages/rust` would catch a broken Rust layer, such as a lint that
 `rustc` or Clippy no longer knows. It costs `rustup` on the machine, network
 and the build time of a Cargo project.
+
+## 7. `update-deps` raises the pinned Rust version (proposed)
+
+`bin/dev update-deps` updates only the tooling layer's packages. The version
+in the Rust layer's `rust-toolchain.toml` goes stale unless someone raises it
+by hand. `update-deps` would raise it too, under the same minimum release
+age, and item 6's check would test the new version.
+
+## 8. Move the design's lasting reasons into permanent docs (proposed)
+
+`.scratch/design/project-template.md` holds the design of the layers and the
+commands, all of it built. Its reasons that the README and the conventions do
+not state move to `docs/`, and the record goes. Item 2 then points to the new
+place.
