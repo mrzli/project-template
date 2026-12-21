@@ -21,7 +21,8 @@ Both projects still have the template's version from before it had layers.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
 layers its files justify. Of the
-decisions it lists, the first, which layers, is settled below.
+decisions it lists, the first two, which layers and where tests go, are settled
+below.
 
 Agreed on 2026-12-21:
 
@@ -29,6 +30,8 @@ Agreed on 2026-12-21:
 - `languages/typescript` holds what every TypeScript project needs, with
   Vitest. A `react` layer on top holds what pages need. There is no back-end
   layer, since it would be empty today.
+- The lab's TypeScript tests and stories move into test folders, as the shared
+  rule says, when the lab takes `languages/typescript`.
 
 Notes from the user, for later:
 
