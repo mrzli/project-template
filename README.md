@@ -314,8 +314,8 @@ In the project:
    committed.
 
 A project moved onto the template by hand, or taken with `add`, follows steps
-1 to 5. When it had an `AGENTS.md` already, `add` kept it, so add the rule to
-read the conventions from `layers/base/AGENTS.md` to it.
+1 to 5. When it had an `AGENTS.md` already, `add` kept it, so copy into it the
+rule in `layers/base/AGENTS.md` that says to read the conventions.
 
 Why `tools/` stays out of root runs:
 
