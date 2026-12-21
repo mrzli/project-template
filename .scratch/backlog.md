@@ -29,20 +29,12 @@ before they write anything. Today the project's `bin/dev verify` fails on it
 and `create` removes the folder. The README's note on the Rust layer then
 goes.
 
-## 6. An automatic check of the Rust layer in `verify`
-
-This repository's `verify` runs the template's verify in a new project of the
-`base` and `tooling` layers only. A check of a new project that also has
-`languages/rust` would catch a broken Rust layer, such as a lint that
-`rustc` or Clippy no longer knows. It costs `rustup` on the machine, network
-and the build time of a Cargo project.
-
 ## 7. `update-deps` raises the pinned Rust version
 
 `bin/dev update-deps` updates only the tooling layer's packages. The version
 in the Rust layer's `rust-toolchain.toml` goes stale unless someone raises it
 by hand. `update-deps` would raise it too, under the same minimum release
-age, and item 6's check would test the new version.
+age, and `bin/dev verify-layers` would test the new version.
 
 ## 8. Move the design's lasting reasons into permanent docs
 

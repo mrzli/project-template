@@ -17,8 +17,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
   reads the layers (`src/template.ts`, `src/layers.ts`), plans the files a
   project gets (`src/project-files.ts`, `src/owned-copies.ts`,
   `src/merge.ts`), and runs the commands `create`, `add`, `sync`,
-  `update-deps`, `layers`, `unfilled`, `repo create` and `verify`. Its
-  modules are listed in `tools/docs/conventions/project.md`.
+  `update-deps`, `layers`, `unfilled`, `repo create`, `verify` and
+  `verify-layers`. Its modules are listed in `tools/docs/conventions/project.md`.
 - `bin/dev`: the entry point of the tools. This repository is itself a
   project of the `tooling` and `base` layers, so its `bin/dev` and most of
   `tools/` are copies of `layers/tooling/`, which `bin/dev sync .` keeps

@@ -4,6 +4,7 @@ import type { AddEffects } from '../src/run-add';
 import type { CreateEffects } from '../src/run-create';
 import type { LayersEffects } from '../src/run-layers';
 import type { UnfilledEffects } from '../src/run-unfilled';
+import type { VerifyLayersEffects } from '../src/run-verify-layers';
 import { manifestOf } from './layer-fixture';
 
 // A fake outside world for the commands: files, the kinds of paths, and the
@@ -63,7 +64,11 @@ export const LAYER_FILES: Readonly<Record<string, string>> = {
 export const BLOCK =
   "# project-template begin: the template's sync overwrites edits from here to the end line\n/tmp/\n# project-template end\n";
 
-export type WorldEffects = CreateEffects & AddEffects & LayersEffects & UnfilledEffects;
+export type WorldEffects = CreateEffects &
+  AddEffects &
+  LayersEffects &
+  UnfilledEffects &
+  VerifyLayersEffects;
 
 // Fake effects for the world, with what they did.
 export function worldOf(world: World = {}) {
@@ -111,6 +116,10 @@ export function worldOf(world: World = {}) {
     },
     removeFolder: (path) => {
       done.push(`remove folder ${path}`);
+      return Promise.resolve();
+    },
+    makeLink: (path, target) => {
+      done.push(`link ${path} ${target}`);
       return Promise.resolve();
     },
     listFiles: (folder) =>

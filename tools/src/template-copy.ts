@@ -4,18 +4,23 @@ import type { ProgramEnd, Step } from './bootstrap';
 import { combineLayers, type Layers } from './layers';
 import { type Placeholders, planProjectFiles, writeProjectFiles } from './project-files';
 
-// The check that the template works as a project: bin/dev verify copies the
-// layers of a project with tooling into a new project under .scratch/temp/ and runs
-// that project's own bin/dev verify. The copy sits in the folder layout of a
+// The checks that the template works as a project: each copies layers into a
+// new project under .scratch/temp/ and runs that project's own bin/dev verify.
+// bin/dev verify copies the layers of a project with tooling, and bin/dev
+// verify-layers copies every layer. The copy sits in the folder layout of a
 // real project, ~/projects/personal/<owner>/<repository> beside mrzli-jslib,
 // with mrzli-jslib a link to the real owner folder, and is a Git repository of
 // its own.
 
-// The layers of the copy: those of a project that has the template's tooling.
-const copyLayers: readonly string[] = ['base', 'tooling'];
+// The layers of verify's copy: those of a project that has the template's
+// tooling.
+const toolingCopyLayers: readonly string[] = ['base', 'tooling'];
 
-// The folder of the copy and its owner folder, relative to this repository.
-const checkFolder = '.scratch/temp/template-check';
+// The folders of the two checks' copies, each with its owner folder and the
+// link, relative to this repository. They differ, so that the checks can run
+// at the same time.
+const toolingCopyFolder = '.scratch/temp/template-check';
+const everyLayerCopyFolder = '.scratch/temp/layers-check';
 
 // What the copy's placeholders stand for: its repository name, its owner's
 // folder name, and a description.
@@ -39,18 +44,48 @@ export interface TemplateCopyEffects {
   readonly runStep: (step: Step) => Promise<ProgramEnd>;
 }
 
-// Makes the copy from the layers and runs its verify. Returns the exit code:
-// the status of the step that failed, or 0.
-export async function checkTemplateCopy(
+// Runs the verify of a project of the base and tooling layers, and keeps the
+// project until the next check. Returns the exit code: the status of the step
+// that failed, or 0.
+export function checkTemplateCopy(
   repositoryFolder: string,
   ownerFolder: string,
   layers: Layers,
   effects: TemplateCopyEffects,
 ): Promise<number> {
-  const base = join(repositoryFolder, checkFolder);
+  const base = join(repositoryFolder, toolingCopyFolder);
+  return verifyCopy(base, ownerFolder, layers, toolingCopyLayers, effects);
+}
+
+// Runs the verify of a project of every layer, then removes the project, whose
+// languages' build output is large. Returns the exit code: the status of the
+// step that failed, or 0.
+export async function checkEveryLayer(
+  repositoryFolder: string,
+  ownerFolder: string,
+  layers: Layers,
+  effects: TemplateCopyEffects,
+): Promise<number> {
+  const base = join(repositoryFolder, everyLayerCopyFolder);
+  try {
+    return await verifyCopy(base, ownerFolder, layers, [...layers.keys()], effects);
+  } finally {
+    await effects.removeFolder(base);
+  }
+}
+
+// Makes a project of the layers in names below the folder base, in place of an
+// earlier one, and runs its verify. Returns the exit code.
+async function verifyCopy(
+  base: string,
+  ownerFolder: string,
+  layers: Layers,
+  names: readonly string[],
+  effects: TemplateCopyEffects,
+): Promise<number> {
   const project = join(base, copyValues.owner, copyValues.name);
   const planned = planProjectFiles({
-    set: combineLayers(layers, copyLayers),
+    set: combineLayers(layers, names),
     values: copyValues,
     existing: new Map(),
   });

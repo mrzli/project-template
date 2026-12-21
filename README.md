@@ -100,7 +100,8 @@ description -->`, since it is given no description.
 | `layers/<layer>/sync.json` | The layer's purpose and requirements, the files it owns and keeps owning, the starting files the project owns after setup, and the files it merges its parts into. |
 | `bin/dev`, `tools/` | This repository's own tooling, itself a project of the `tooling` layer. |
 
-Run `bin/dev verify` to check this repository and the layers.
+Run `bin/dev verify` to check this repository and the layers, and
+`bin/dev verify-layers` to also run the checks of the language layers.
 
 ## How a project takes a layer
 
@@ -298,6 +299,19 @@ that its three-day `minimumReleaseAge` allows. It:
 3. Commits both on the current branch, which must not be `main` or `master`.
 4. Syncs the projects, always including this repository, so each one takes
    the new pins.
+
+### `bin/dev verify-layers`
+
+Checks every layer in a new project, with the checks of the language layers,
+which `bin/dev verify` of this repository does not run. It makes a throwaway
+project of every layer under `layers/` in `.scratch/temp/layers-check/`, runs
+that project's `bin/dev verify`, removes the project, whether it passed or
+failed, and exits with `verify`'s status. It reads the layers as they are in
+the checkout, committed or not.
+
+It needs what the languages' checks need: `rustup`, which installs the pinned
+Rust version when it is missing, network, and the time of a build. Run it
+after a change to a language layer or to how the layers' checks run.
 
 ## After `create`
 

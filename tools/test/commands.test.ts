@@ -24,6 +24,12 @@ describe('commands', () => {
       expect(result.outcome === 'error' ? result.exitCode : undefined).toBe(2);
     });
 
+    it('reads verify-layers without arguments and refuses one', async () => {
+      expect((await read(devProgram, ['verify-layers'])).outcome).toBe('parsed');
+      const result = await read(devProgram, ['verify-layers', 'languages/rust']);
+      expect(result.outcome === 'error' ? result.exitCode : undefined).toBe(2);
+    });
+
     it('reads create with a path, layers, a description and a visibility for --repo', async () => {
       const words = ['create', '../o/app', '--layers', 'base,tooling', '--description', 'An app.'];
       expect((await read(devProgram, words)).outcome).toBe('parsed');
@@ -63,7 +69,7 @@ describe('commands', () => {
     it('completes the commands on an empty word', async () => {
       expect(await read(devProgram, ['__complete', ''])).toEqual({
         outcome: 'completion',
-        text: 'words\nverify\ncreate\nrepo\nadd\nlayers\nunfilled\nsync\nupdate-deps\n',
+        text: 'words\nverify\nverify-layers\ncreate\nrepo\nadd\nlayers\nunfilled\nsync\nupdate-deps\n',
       });
     });
   });

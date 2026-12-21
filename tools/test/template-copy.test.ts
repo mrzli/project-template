@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import type { ProgramEnd, Step } from '../src/bootstrap';
 import type { Layers } from '../src/layers';
-import { checkTemplateCopy, type TemplateCopyEffects } from '../src/template-copy';
+import { checkEveryLayer, checkTemplateCopy, type TemplateCopyEffects } from '../src/template-copy';
 import { fileOf, layerOf, layersOf, textOf } from './layer-fixture';
 
 const repository = '/repo';
@@ -85,6 +85,43 @@ describe('template-copy', () => {
       expect(world.shown).toEqual([
         'err: The starting file README.md has an unknown placeholder: {{other}}',
       ]);
+    });
+  });
+
+  describe('checkEveryLayer()', () => {
+    const everyBase = '/repo/.scratch/temp/layers-check';
+    const everyProject = `${everyBase}/owner/project`;
+
+    it('makes a project of every layer in a folder of its own, runs its verify and removes it', async () => {
+      const world = effectsOf();
+      expect(await checkEveryLayer(repository, '/owner', layersWith('x'), world.effects)).toBe(0);
+      expect(world.done).toEqual([
+        `remove ${everyBase}`,
+        `link ${everyBase}/mrzli-jslib /owner`,
+        `write ${everyProject}/README.md 644: x`,
+        `write ${everyProject}/bin/dev 755: dev`,
+        `write ${everyProject}/other 644: other`,
+        `run ${everyProject}: git init --quiet`,
+        `run ${everyProject}: ${everyProject}/bin/dev verify`,
+        `remove ${everyBase}`,
+      ]);
+    });
+
+    it("removes the project and returns the status when the project's verify fails", async () => {
+      const world = effectsOf({ "the template's verify": { status: 4, problem: 'exit status 4' } });
+      expect(await checkEveryLayer(repository, '/owner', layersWith('x'), world.effects)).toBe(4);
+      expect(world.done.at(-1)).toBe(`remove ${everyBase}`);
+    });
+
+    it('removes the project when a step throws', async () => {
+      const world = effectsOf();
+      const effects: TemplateCopyEffects = {
+        ...world.effects,
+        runStep: () => Promise.reject(new Error('no terminal')),
+      };
+      const call = checkEveryLayer(repository, '/owner', layersWith('x'), effects);
+      await expect(call).rejects.toThrow(new Error('no terminal'));
+      expect(world.done.at(-1)).toBe(`remove ${everyBase}`);
     });
   });
 });

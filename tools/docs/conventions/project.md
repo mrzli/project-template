@@ -28,6 +28,15 @@ layer's.
 
   It stops at the first that fails and exits with its status.
 
+- `bin/dev verify-layers` makes a project of every layer under `layers/` as
+  `verify` makes its copy, in `.scratch/temp/layers-check/`, runs that
+  project's `bin/dev verify`, which runs the language layers' checks too,
+  removes the project, also when a step fails or throws, and exits with
+  `verify`'s status. It reads the layers from the checkout, committed or
+  not. An unsound layer fails it before it writes anything. It is no part of
+  `verify`, because the languages' checks need `rustup`, network and build
+  time.
+
 - `bin/dev create <path> --layers <layers> --description <text> [--repo
   private|public]` makes a new project. A description that is not one line of
   text, and a list of layers with an empty item or a layer twice, are usage
@@ -256,6 +265,7 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/commands.ts`: the declaration of the commands.
 - `src/run-dev.ts`: `runDev`, which reads the words and runs a command.
 - `src/run-verify.ts`: the order of `verify`'s checks.
+- `src/run-verify-layers.ts`: `verify-layers`.
 - `src/verify.ts`: the steps that the template's verify also runs, and
   running steps.
 - `src/project-target.ts`: what the commands take from the words: name and
@@ -294,5 +304,6 @@ through the copy check, so run `bin/dev verify` after changing it.
   `create`, `add` and the template copy plan from.
 - `src/owned-copies.ts`: the comparison of a project's copies with what its
   layers give it.
-- `src/template-copy.ts`: the template's verify in a copy.
+- `src/template-copy.ts`: the verify of a new project copied from layers, for
+  `verify` and `verify-layers`.
 - `src/effects.ts`: the real effects that `runDev` passes to the commands.

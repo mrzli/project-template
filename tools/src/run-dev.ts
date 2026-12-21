@@ -25,6 +25,7 @@ import { runSync, type SyncEffects, type SyncPlaces } from './run-sync';
 import { runUnfilled, type UnfilledEffects } from './run-unfilled';
 import { runUpdateDeps, type UpdateDepsEffects } from './run-update-deps';
 import { runVerify, type VerifyEffects } from './run-verify';
+import { runVerifyLayers, type VerifyLayersEffects } from './run-verify-layers';
 import { onlyNames } from './sync';
 
 // bin/dev's words, read by the declaration in commands.ts, and each command
@@ -36,6 +37,7 @@ type Given = Values<typeof devProgram>['subcommand'];
 
 // What the commands use of the outside world.
 type DevEffects = VerifyEffects &
+  VerifyLayersEffects &
   CreateEffects &
   AddEffects &
   LayersEffects &
@@ -92,6 +94,9 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
   switch (given.name) {
     case 'verify': {
       return runVerify(placesOf(input), effects);
+    }
+    case 'verify-layers': {
+      return runVerifyLayers(input.projectFolder, input.ownerFolder, effects);
     }
     case 'create': {
       const list = parseLayerList(given.options.layers);

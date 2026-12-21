@@ -14,6 +14,16 @@ const verify = {
   arguments: { kind: 'positionals', positionals: [] },
 } as const satisfies Command;
 
+const verifyLayers = {
+  name: 'verify-layers',
+  summary: 'Check every layer, with the language layers, in a new project',
+  description:
+    "Create a throwaway project from every layer under layers/, in .scratch/temp/layers-check/, run its bin/dev verify, which runs the checks of the language layers too, and remove it, whether it passed or failed. Exits with verify's status. Reads the layers as they are in this checkout, committed or not.\n\n" +
+    'It is not a part of verify, because it needs the toolchains of the languages, such as rustup, which installs the pinned Rust version when it is missing, network, and build time. Run it after a change to a language layer or to how the checks of the layers run.',
+  options: {},
+  arguments: { kind: 'positionals', positionals: [] },
+} as const satisfies Command;
+
 const layersOption = {
   long: 'layers',
   description:
@@ -230,7 +240,7 @@ export const devProgram = {
     kind: 'subcommands',
     placeholder: 'command',
     heading: 'Commands',
-    commands: [verify, create, repo, add, layers, unfilled, sync, updateDeps],
+    commands: [verify, verifyLayers, create, repo, add, layers, unfilled, sync, updateDeps],
   },
 } as const satisfies Command;
 

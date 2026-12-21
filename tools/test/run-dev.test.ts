@@ -111,7 +111,7 @@ describe('run-dev', () => {
       const actual = await run(['__complete', 've']);
       expect(actual).toEqual({
         code: 0,
-        written: ['words\nverify\n'],
+        written: ['words\nverify\nverify-layers\n'],
         outLines: [],
         errLines: [],
       });
