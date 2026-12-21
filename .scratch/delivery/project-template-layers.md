@@ -93,7 +93,20 @@ split between items. Session topic D.
   that name; `run-sync` test fixtures use the new conventions paths. Backlog:
   the trading app and the lab add `base` at their next sync; `create` and
   `add` refusing names Cargo rejects with `languages/rust`; an automatic
-  check of the Rust layer in verify. `unsafe_code`'s level waits on the user.
+  check of the Rust layer in verify. 
 - **Model:** middle tier, chained after item 5 in one agent.
 - **Depends on:** 5 (both change the layers and the engine's checks).
 - **Status:** in progress on `worktree-agent-ab6cc043faaf1dc30` (44fc5eb to 590551e), reviewed on Opus: 0 blocking, 0 major, 4 minor, 3 nits. The usage limit stopped the work on 2026-12-19 before the last fixes (refresh commit left by a refused self sync, stale copies shipped by a sync without this repository, a test for re-reading the commit, long lines); a new agent resumed them on 2026-12-21.
+
+## 7. `unsafe_code` denied instead of forbidden (D4b1)
+
+- **Decision:** the Rust layer's lints set `unsafe_code = "deny"`, so one item
+  can opt out with `#[expect(unsafe_code, reason = "…")]`. The Rust
+  `code-style.md` says so where it now says the lint forbids it, and keeps
+  the rules for a project that needs `unsafe`. Then `bin/dev sync .`.
+- **Model:** a small change, made in the main session after items 5 and 6
+  are integrated, and reviewed by a fresh agent.
+- **Footprint:** `layers/languages/rust/Cargo.toml.lines` and
+  `layers/languages/rust/docs/conventions/shared/rust/code-style.md`.
+- **Depends on:** 5, 6.
+- **Status:** agreed.

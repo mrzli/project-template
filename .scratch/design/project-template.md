@@ -124,7 +124,8 @@ files, the marker listing layers and the template commit, the `create`,
   layer; type parameters take descriptive names without a `T` prefix, such
   as `Item`, as Rust's idiom outranks the base rule; and the layer's lint
   settings enforce the written rules where a lint exists (`unsafe_code`
-  forbidden, `clippy::allow_attributes_without_reason`,
+  denied, so that a project can allow it on one item only, with
+  `#[expect(unsafe_code, reason = "…")]`, `clippy::allow_attributes_without_reason`,
   `clippy::mod_module_files`, `clippy::min_ident_chars`, `pedantic` as
   warnings, warnings denied in verify).
 
