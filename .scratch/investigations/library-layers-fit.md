@@ -5,6 +5,10 @@ libraries". It compares this repository at `052ecdf` with
 `mrzli-jslib/.meta` at `7da3ab1` and the six libraries' checkouts, all clean
 on `master`. `.meta` paths start with `.meta/`. Paths without it are here.
 
+The first step was done on 2026-12-21, after this investigation, and its
+decisions 1 to 3 are settled as recommended. The text below describes the state
+before it.
+
 ## Conclusion
 
 It fits with changes: the files well, the commands badly.
