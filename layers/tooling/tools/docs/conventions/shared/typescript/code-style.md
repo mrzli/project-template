@@ -1,8 +1,8 @@
-The template in mrzli/project-template owns this file, and its sync copies it here. Edit it there, in `layers/languages/typescript/docs/conventions/shared/typescript/`, not in this project.
+The template in mrzli/project-template owns this file. Edit it there, in `layers/languages/typescript/docs/conventions/shared/typescript/`, not in this copy, which a sync overwrites.
 
 # TypeScript code style
 
-These rules apply to all TypeScript code, also the `tools/` package. They
+These rules apply to all TypeScript code, also a project's own tooling. They
 add to the general code style in `docs/conventions/shared/base/code-style.md`
 at the project's root, and do not repeat it. The compiler, Oxlint and oxfmt
 enforce some of them, as each section says. The rest are review checks.
@@ -24,7 +24,7 @@ enforce some of them, as each section says. The rest are review checks.
   on.
 
 Oxlint's `no-restricted-properties` reports reading an effect, listed in the
-package's `.oxlintrc.json`, outside the entry point.
+package's Oxlint configuration, outside the entry point.
 
 ## Data and state
 
