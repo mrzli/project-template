@@ -23,6 +23,9 @@ checks. Decide it with the lab, from its `apps/*/fe` and `libs/fe` and
 `libs/be`, and from the libraries' `universal` and `react` types. Both projects
 still have the template's version from before it had layers.
 
+`.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
+layers its files justify. It lists the decisions that are open.
+
 What is known already:
 
 The trading app and the trading lab add the `base` layer at their next sync
