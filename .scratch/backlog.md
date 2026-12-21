@@ -11,7 +11,16 @@ skeleton, built when the trading lab joins the template. The design is in
 C++'s conventions, configuration, checks for `tools/checks.json`, and
 skeleton, built when the trading app joins the template.
 
-## 4. The trading app and the trading lab take `base`
+## 4. Review the trading app and the trading lab, and bring them up to date
+
+Review both projects against the template and bring them up to date with it.
+The user set the order on 2026-12-21: first `trading-data`, then `.meta` and
+the libraries (item 9), then these two. The review also decides whether they
+take a layer for their main language: Python (item 2) or TypeScript for the
+lab, C++ (item 3) for the app. Both projects still have the template's version
+from before it had layers.
+
+What is known already:
 
 The trading app and the trading lab add the `base` layer at their next sync
 (`bin/dev add <path> base`). Until then their `tools/` point to the general
