@@ -80,7 +80,7 @@ split between items. Session topic D.
   the layers' `.gitignore` sources, `README.md`,
   `tools/docs/conventions/project.md`.
 - **Depends on:** 4.
-- **Status:** agreed.
+- **Status:** in progress on `worktree-agent-ab6cc043faaf1dc30` (44fc5eb to 590551e), reviewed on Opus: 0 blocking, 0 major, 4 minor, 3 nits. The usage limit stopped the work on 2026-12-19 before the last fixes (refresh commit left by a refused self sync, stale copies shipped by a sync without this repository, a test for re-reading the commit, long lines); a new agent resumed them on 2026-12-21.
 
 ## 6. Follow-ups from the language layers (D4)
 
@@ -96,4 +96,4 @@ split between items. Session topic D.
   check of the Rust layer in verify. `unsafe_code`'s level waits on the user.
 - **Model:** middle tier, chained after item 5 in one agent.
 - **Depends on:** 5 (both change the layers and the engine's checks).
-- **Status:** agreed.
+- **Status:** in progress on `worktree-agent-ab6cc043faaf1dc30` (44fc5eb to 590551e), reviewed on Opus: 0 blocking, 0 major, 4 minor, 3 nits. The usage limit stopped the work on 2026-12-19 before the last fixes (refresh commit left by a refused self sync, stale copies shipped by a sync without this repository, a test for re-reading the commit, long lines); a new agent resumed them on 2026-12-21.
