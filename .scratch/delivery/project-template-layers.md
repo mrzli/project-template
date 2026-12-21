@@ -36,7 +36,7 @@ split between items. Session topic D.
 - **Model:** most capable; writing that needs judgment on each rule.
 - **Footprint:** those new folders and one `.scratch/` note.
 - **Depends on:** nothing.
-- **Status:** integrated; the user reviews the text, and four questions are open (Rust case tables, Rust type-parameter names, the Rust lint table, and the Oxlint messages pointing to the old path, for item 4).
+- **Status:** integrated; the user accepted the conventions on 2026-12-21, and the open questions were settled in items 4 to 7.
 - **Commits:** a818023, 2f5c0c8, 0e0449b, b34a56b.
 - **Times:** started 2026-12-19 17:23, integrated 2026-12-19 17:33, 10 min; implementer 551 s.
 - **Measurements:** Opus implementer, no restarts; its Opus review: 0 blocking, 1 major (left as a question), 7 minor (5 fixed, 2 left as questions), 9 nits (6 fixed, 3 left); 2 fix rounds; `git diff --check` passed first; 130,986 tokens.
@@ -80,7 +80,9 @@ split between items. Session topic D.
   the layers' `.gitignore` sources, `README.md`,
   `tools/docs/conventions/project.md`.
 - **Depends on:** 4.
-- **Status:** in progress on `worktree-agent-ab6cc043faaf1dc30` (44fc5eb to 590551e), reviewed on Opus: 0 blocking, 0 major, 4 minor, 3 nits. The usage limit stopped the work on 2026-12-19 before the last fixes (refresh commit left by a refused self sync, stale copies shipped by a sync without this repository, a test for re-reading the commit, long lines); a new agent resumed them on 2026-12-21.
+- **Status:** integrated.
+- **Times:** integrated 2026-12-21 19:58; interrupted by the usage limit from 2026-12-19 to 2026-12-21, start not recorded.
+- **Measurements:** Sonnet implementer, then a fresh Sonnet fixer after the interruption; three Opus reviews of items 5 to 7, none with a blocking or major finding: 4 minor and 3 nits, then 4 minor and 3 nits, then 1 minor and 3 nits, all fixed except a duplicate commit message; items 5 and 6 share these numbers; tokens: 190,000 and 137,000.
 
 ## 6. Follow-ups from the language layers (D4)
 
@@ -96,7 +98,7 @@ split between items. Session topic D.
   check of the Rust layer in verify. 
 - **Model:** middle tier, chained after item 5 in one agent.
 - **Depends on:** 5 (both change the layers and the engine's checks).
-- **Status:** in progress on `worktree-agent-ab6cc043faaf1dc30` (44fc5eb to 590551e), reviewed on Opus: 0 blocking, 0 major, 4 minor, 3 nits. The usage limit stopped the work on 2026-12-19 before the last fixes (refresh commit left by a refused self sync, stale copies shipped by a sync without this repository, a test for re-reading the commit, long lines); a new agent resumed them on 2026-12-21.
+- **Status:** integrated, with item 5.
 
 ## 7. `unsafe_code` denied instead of forbidden (D4b1)
 
@@ -109,4 +111,4 @@ split between items. Session topic D.
 - **Footprint:** `layers/languages/rust/Cargo.toml.lines` and
   `layers/languages/rust/docs/conventions/shared/rust/code-style.md`.
 - **Depends on:** 5, 6.
-- **Status:** agreed.
+- **Status:** integrated 2026-12-21 19:58 (f0bcf70), made by the fixer of items 5 and 6 and reviewed with their last fixes.
