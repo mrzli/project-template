@@ -69,8 +69,9 @@ starting files that hold them:
 
 - `base`: `README.md` (what the project does and for whom, what it needs to
   build and run, how to build, run and use it), `AGENTS.md` (what the project
-  is, its top folders, its own rules, its checks), and `docs/architecture.md`
-  (its parts and how they depend on each other).
+  is, its top folders, its own rules, its checks), `docs/architecture.md`
+  (its parts and how they depend on each other), and `.scratch/backlog.md`
+  (its first items).
 
 `add` gives `{{description}}` a mark of its own, `<!-- fill: the project's
 description -->`, since it is given no description.
@@ -82,7 +83,7 @@ description -->`, since it is given no description.
   `~/projects/personal/mrzli-jslib`. A project with the `tooling` layer
   finds them two folders above itself, as `<root>/mrzli-jslib` for a
   project at `<root>/<owner>/<name>`, so `create` with `tooling` fails in
-  its local stage for a project outside `~/projects/personal/<owner>/`.
+  its local stage when `<root>/mrzli-jslib` is missing.
 - `rustup`, for a project with the `languages/rust` layer, whose checks
   run Cargo with the pinned toolchain.
 - `gh` (the GitHub CLI), logged in, for `--repo` and `repo create` only.
@@ -270,12 +271,12 @@ How it commits:
 - When a step fails, the worktree stays with the synced files uncommitted,
   and sync prints its path.
 - This repository is a project too. Sync applies to it in the checkout that
-  runs, on its current branch, never on `main` or `master`. It first makes
+  runs, on its current branch, never on `main` or `master`. Before it
+  writes anything, it runs the refusals of the whole sync. Then it makes
   each layer's copy of another layer's folder, such as the tooling layer's
-  copy of the TypeScript rules, equal to its source, and commits that, so
-  that the marker records the commit with the refreshed copies. It runs the
-  refusals of the sync that follows first, so that a refused sync leaves no
-  refresh commit.
+  copy of the TypeScript rules, equal to its source and commits that, so
+  that the marker records the commit with the refreshed copies. A refused
+  sync leaves no refresh commit.
 - A check, and a sync that leaves this repository out, do not refresh the
   copies. When a copy differs from its source, they refuse, write nothing
   and name the copies that differ, so `bin/dev sync .` comes first. A check
