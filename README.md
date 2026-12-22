@@ -52,7 +52,8 @@ What each layer gives a project:
   checks, in `tools/src/typescript/`. The type check runs the compiler for
   every `tsconfig.json` that Git lists outside `tools/`, and fails for a
   TypeScript file that its nearest one does not read, so there is no list of
-  packages to maintain. The project owns the list of workspace folders and `bun.lock`.
+  packages to maintain. The project owns the list of workspace folders and
+  `bun.lock`.
 - `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
   `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
   and `rustfmt.toml`. Every Rust project is a Cargo workspace, with its
