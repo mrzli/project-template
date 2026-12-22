@@ -141,8 +141,8 @@ branches together and packing.
 
 ## 12. A layer for apps that run in a browser
 
-Agreed on 2026-12-22, and being built. The user plans a 2D browser game in
-TypeScript, and nothing in the template runs in a browser.
-`.scratch/design/browser-layer.md` has the design. It splits the React layer of
-item 4 in two: the browser's parts now, and React's on top when that layer is
-due.
+The layer `apps/browser` is built, slice 1 of `.scratch/design/browser-layer.md`.
+Left: the user's planned 2D browser game in TypeScript starts from it, and reports
+what does not fit. The lab may take the layer after that, if the user wants. The
+design splits the React layer of item 4 in two: the browser's parts, built, and
+React's on top when that layer is due.
