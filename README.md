@@ -60,12 +60,14 @@ TypeScript code. A project's own files extend them and hold only what differs.
 - `tsconfig.base.json`: the compiler options. It emits nothing and allows
   neither the DOM nor any package's global types, so a project's file adds
   those of the place where its code runs, such as `"types": ["bun"]`.
-- `.oxlintrc.base.json`: Oxlint's plugins and rules. The rules for source
-  files and tests apply below any `src/` and `test/` folder, so they work in
-  a monorepo and in a package with one `src/` at its root. The file leaves
-  out the four JSDoc rules that only a package used by other repositories
-  turns on. The extending file also sets `options`, `categories` and
-  `ignorePatterns`, which the base file does not have.
+- `.oxlintrc.base.json`: Oxlint's plugins and rules. The rules for source files
+  and tests apply below any `src/` and `test/` folder, so they work in a
+  monorepo and in a package with one `src/` at its root. The file does not set
+  `jsdoc/require-param`, `require-property`, `require-returns` and
+  `require-yields`. The `correctness` category still turns on
+  `require-property` and `require-yields`. The extending file also sets
+  `options`, `categories` and `ignorePatterns`, which the base file does not
+  have.
 
 To turn off a rule that the base file sets for some paths only, such as
 `func-style` in `src/`, a project's file needs an entry in its `overrides`.

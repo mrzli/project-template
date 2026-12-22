@@ -37,7 +37,9 @@ Agreed on 2026-12-21:
   is allowed where it is clear, and full JSDoc is required only in a package
   that other repositories use. The base file in `languages/typescript` leaves
   out Oxlint's `jsdoc/require-param`, `require-property`, `require-returns` and
-  `require-yields`, and the libraries keep them.
+  `require-yields`, and the libraries keep them. Oxlint's `correctness` category
+  still turns on `require-property` and `require-yields`, as it did in
+  `tooling` before. Not decided: whether the base file turns those two off.
 - Lines are at most 100 characters in every project. The lab's files are
   reformatted once, when it takes `languages/typescript` and no other branch is
   open there.
