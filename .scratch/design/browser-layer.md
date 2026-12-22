@@ -82,7 +82,9 @@ Requires `workspaces/typescript`.
 
 The program finds the apps by their `playwright.config.ts` through Git. For each,
 it asks the system for a free port and runs Playwright in Node. Playwright's
-`webServer` builds the app and serves the build with `vite preview` on that port.
+`webServer` starts `libs/page-test/src/serve-build.ts`, which builds the app and
+serves the build on that port with Vite's documented functions `build()` and
+`preview()`, and then prints a line of its own.
 
 - **An app's part** is one line, `export default pageTestConfig()`, and its tests.
   It adds a setting by spreading that object, which needs no merging that
@@ -98,26 +100,34 @@ it asks the system for a free port and runs Playwright in Node. Playwright's
   `index.html` for an app with a router (ran, also for an image). So the fixture
   also checks what kind of file came, and `apps/web/` starts with
   `appType: 'mpa'`, which gives a 404.
-- **A request that the page itself cancels is no problem,** such as a `fetch`
-  that a React effect aborts. Chromium calls it `net::ERR_ABORTED`, which
-  Playwright does not document, so a test of the layer covers it.
+- **A request that the page itself cancels is no problem,** such as a `fetch` that
+  a React effect aborts. Chromium calls it `net::ERR_ABORTED`, which Playwright
+  does not document, so a test of the layer covers it.
 - **An expected problem:** the test calls `expectProblem(pattern)`. It fails when
   no such problem comes, so an expectation that is out of date shows.
-- **Ports:** `--strictPort` makes Vite fail when another program took the port
-  meanwhile. Playwright waits for the line in which Vite prints its address, not
-  for an answer at it, which another program could give (ran). So several
-  checkouts can run the check at once (ran, two at once). Vite's own port 0 is not
-  documented. The lab's fixed ports collided in a sync.
+- **Ports:** `strictPort` makes Vite fail when another program took the port
+  meanwhile. Playwright waits for the program's own line, not for an answer at the
+  address, which another program could give (ran). Vite does not document that
+  `preview()` waits until the server listens. So the program checks Node's
+  documented `server.listening`, and waits for the `listening` event when it is
+  false. Several checkouts can run the check at once (ran, two at once). Vite's
+  own port 0 is not documented. The lab's fixed ports collided in a sync.
+- **Node runs `serve-build.ts` as it is,** by leaving out its types, which Node
+  documents from version 22.18 on. The README names that version. Node needs file
+  extensions in imports, which the lint rules refuse, so the file imports no other
+  file of the package.
 - **A busy machine:** six runs all passed with every one of 24 processors kept
   busy, in 7.6 to 9.3 seconds instead of 4 (ran). The time limits are 60 seconds
   for a test, 15 for a check and 3 minutes for the build, two tests run at once,
   and there are no retries, so an unreliable test shows. A failed test keeps its
   trace.
-- **Canvas and WebGL:** WebGL 2 works in the headless browser with no flag of
-  our own, drawn by the processor (ran). Playwright passes the needed flag itself
-  (read in the source, not documented), so a page test in `libs/page-test/` covers
-  it. Pixels may differ from those of a graphics card, so the layer compares no
-  screenshots.
+- **Canvas and WebGL:** the configuration passes Chromium's documented flag
+  `--enable-unsafe-swiftshader`, which lets the processor draw WebGL, through
+  Playwright's documented `launchOptions.args`. Without any flag, WebGL 2 does not
+  work in the headless browser, and with ours alone it does (ran). A page test in
+  `libs/page-test/` covers it. Chromium calls the flag unsafe for untrusted pages,
+  and these tests open the project's own. Pixels may differ from those of a
+  graphics card, so the layer compares no screenshots.
 - **The limit of it:** a canvas has no elements for a test to find. The check
   shows that a game starts without errors, not that it plays right. The game
   needs a way of its own to read its state.
@@ -132,12 +142,12 @@ it asks the system for a free port and runs Playwright in Node. Playwright's
   package is used, not the separate `@playwright/cli`, which is a 0.x release and
   may want another browser build.
 - By default the tool opens the machine's own Google Chrome (documented). The
-  owned `.playwright/cli.config.json` names `chromium` instead, and then it runs the
-  headless shell that the page tests use (ran, seen in the process list).
+  owned `.playwright/cli.config.json` names `chromium` instead, and then it runs
+  the headless shell that the page tests use (ran, seen in the process list). It
+  also passes the flag for WebGL, in the documented `launchOptions.args`.
 - The tool's sessions belong to the folder with `.playwright/`, so two checkouts
-  do not meet (ran; the documentation says per workspace, and the folder is read in
-  the source). Only
-  agents that share a checkout need a session name.
+  do not meet (ran; the documentation says per workspace, and the folder is read
+  in the source). Only agents that share a checkout need a session name.
 - The rules say to look at the page after a change to it, and to close the
   session.
 
@@ -157,15 +167,15 @@ seconds, the median of three runs (ran):
 | Project | Seconds |
 | --- | --- |
 | with `workspaces/typescript` | 2.2 |
-| the same with `apps/browser` | 6.7 |
+| the same with `apps/browser` | 6.5 |
 
 Of the difference, the check for the browser takes 0.3, the page test of
-`apps/web/` 1.2, and the tests of `libs/page-test/` 2.9, of which 2 are the wait for a
-problem that does not come. The first download took 9 seconds.
+`apps/web/` 0.9, and the tests of `libs/page-test/` 2.9, of which 2 are the wait for
+a problem that does not come. The first download took 9 seconds.
 
 ## What slice 1 changed
 
-- **Playwright builds and serves the app, not our program.** An app can then
+- **Playwright starts the build and the server, not `tools/src/browser/`.** An app can then
   replace how it is served, and `libs/page-test/` can test itself without a build.
 - **`libs/page-test/` has page tests of its own.** They run in every project, since
   only there Playwright and its browser are installed.

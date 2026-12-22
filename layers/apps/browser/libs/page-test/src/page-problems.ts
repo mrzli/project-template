@@ -19,8 +19,9 @@ const assetTypes: readonly string[] = [
 
 // How Chromium names a request that the page itself gave up, such as a fetch
 // that it aborted or a request that it left by going to another page.
-// Playwright documents that the error is a text such as net::ERR_FAILED, not
-// this one, which the page tests of this package cover.
+// This text is undocumented: Playwright documents only that the error is a text
+// such as net::ERR_FAILED. test/page/page-test.test.ts covers it, with a request
+// that the page gives up.
 const canceled = 'net::ERR_ABORTED';
 
 // Collects the problems of every page of the context, from now on: an uncaught

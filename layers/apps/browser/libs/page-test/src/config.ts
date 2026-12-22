@@ -1,4 +1,6 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
+import { fileURLToPath } from 'node:url';
+
 import { devices, type PlaywrightTestConfig } from '@playwright/test';
 
 // The configuration of an app's page tests, which its playwright.config.ts
@@ -45,10 +47,15 @@ export function parsePort(value: string | undefined): number {
   return port;
 }
 
+// The line that serve-build.ts prints once it serves the app at the address.
+function readyLine(address: string): string {
+  return `Serving the build at ${address}`;
+}
+
 // The configuration for an app served on the port.
 export function configOnPort(port: number): PlaywrightTestConfig {
   const address = `http://${host}:${port}/`;
-  const vite = 'node_modules/.bin/vite';
+  const program = fileURLToPath(new URL('serve-build.ts', import.meta.url));
   return {
     testDir: 'test/page',
     outputDir: 'test-results',
@@ -64,16 +71,16 @@ export function configOnPort(port: number): PlaywrightTestConfig {
       ...devices['Desktop Chrome'],
       baseURL: address,
       trace: 'retain-on-failure',
+      // Lets the browser draw WebGL with the processor, where it has no graphics
+      // card.
+      launchOptions: { args: ['--enable-unsafe-swiftshader'] },
     },
     webServer: {
-      // In the app's folder. --strictPort fails when another program took the
-      // port, where Vite would otherwise choose another one.
-      command: `${vite} build && ${vite} preview --host ${host} --port ${port} --strictPort`,
-      // The line in which Vite prints its address once it listens, whose format it
-      // does not document. Without it no page test starts. Waiting for an answer at
-      // the address instead would take that of any program that got the port during
-      // the build, such as another checkout's server.
-      wait: { stdout: new RegExp(`${host}.*${port}`) },
+      // Runs in the app's folder.
+      command: `node "${program}" ${host} ${port}`,
+      // Not url, which would also take the answer of another program that got the
+      // port during the build, such as another checkout's server.
+      wait: { stdout: new RegExp(readyLine(address)) },
       timeout: serverTimeLimit,
     },
   };

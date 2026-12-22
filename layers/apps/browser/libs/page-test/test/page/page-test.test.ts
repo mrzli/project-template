@@ -149,8 +149,6 @@ test.describe('page-test', () => {
   });
 
   test.describe('the headless browser', () => {
-    // Playwright passes the flag that lets the browser draw WebGL with the
-    // processor, which it does not document.
     test('draws WebGL 2', async ({ page }) => {
       const actual = await page.evaluate(() => {
         const context = document.createElement('canvas').getContext('webgl2');

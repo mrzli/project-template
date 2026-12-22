@@ -173,7 +173,7 @@ description -->`, since it is given no description. In a TOML file, such as
 - Bun and Git.
 - Node.js, for a project with the `tooling` layer, whose format, lint, type and
   test programs start with `node`. With `apps/browser`, Playwright and Vite run
-  in it too.
+  in it too, and it must be version 22.18 or newer.
 - A system that Playwright's Chromium runs on, for a project with the
   `apps/browser` layer, and network for its first `verify`.
 - The `@mrzli-jslib` libraries, checked out at

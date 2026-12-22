@@ -39,9 +39,8 @@ describe('config', () => {
       const actual = configOnPort(4173);
       expect(actual.use?.baseURL).toBe('http://127.0.0.1:4173/');
       expect(actual.webServer).toMatchObject({
-        command:
-          'node_modules/.bin/vite build && node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort',
-        wait: { stdout: /127.0.0.1.*4173/ },
+        command: expect.stringMatching(/^node ".*\/serve-build\.ts" 127\.0\.0\.1 4173$/),
+        wait: { stdout: /Serving the build at http:\/\/127.0.0.1:4173\// },
       });
     });
   });

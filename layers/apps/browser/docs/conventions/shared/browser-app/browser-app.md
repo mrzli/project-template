@@ -63,6 +63,10 @@ import `expect` and `test` from `@project-template/page-test`, not from
   a heading. A problem that comes after the test's end is not seen.
 - The problems of a browser context that the test makes itself, with
   `browser.newContext()`, are not seen.
+- Two parts rely on what Playwright does not document, and a test covers each:
+  Playwright loads the TypeScript source of `@project-template/page-test`, which every
+  page test covers, and a request that the page canceled has the error
+  `net::ERR_ABORTED`, which a test in `libs/page-test/` covers.
 - There are no retries. Fix a test that fails only sometimes.
 - Do not compare screenshots, since pixels differ between machines.
 - A page that draws on a canvas has no elements for a test to find. Give the app
@@ -137,5 +141,7 @@ After a change to what a page shows or does, look at the page itself:
   with another one names its own session in every command, such as
   `node_modules/.bin/playwright cli -s=menu open <address>`.
 - Never run `playwright cli kill-all`, which ends the sessions of every checkout.
+- Open only the project's own pages. The browser runs with a flag that lets it draw
+  WebGL without a graphics card, which Chromium calls unsafe for other pages.
 - `.playwright/cli.config.json` chooses the browser that the page tests use. Do
   not pass `--browser`, which picks one that may not be installed.
