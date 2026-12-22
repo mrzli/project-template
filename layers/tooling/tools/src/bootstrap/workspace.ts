@@ -12,42 +12,66 @@ import type { ProgramEnd, Step, StepEnd } from './steps';
 
 const manifestName = 'package.json';
 
-// What linkWorkspaceLibraries uses of the outside world.
-export interface WorkspaceLinkEffects {
-  readonly link: LinkEffects;
+// What workspacePackageFolders uses of the outside world.
+export interface WorkspaceFindEffects {
   // Reads a text file, or returns undefined when it is missing.
   readonly readText: (path: string) => Promise<string | undefined>;
   // Runs a step and returns its standard output.
   readonly runStepCaptured: (step: Step) => Promise<StepEnd>;
 }
 
-// Links the libraries of the root package in rootFolder, a folder of a Git
-// repository, and of each package of its workspace, as linkManifestLibraries
-// does for one package. bun install needs the links first. Returns the problem
-// of the first package that cannot be linked, which leaves the links of those
-// before it, or undefined. A workspace's packages are found among the files
-// that Git tracks or would track, so an ignored package is not one, and a
+export const WORKSPACE_PACKAGES_KINDS = ['found', 'problem'] as const;
+export type WorkspacePackagesKind = (typeof WORKSPACE_PACKAGES_KINDS)[number];
+
+export interface WorkspacePackagesBase {
+  readonly kind: WorkspacePackagesKind;
+}
+
+// The folders of the packages, relative to the root package, without the root
+// itself unless a pattern matches it. None when the root has no workspace.
+export interface WorkspacePackagesFound extends WorkspacePackagesBase {
+  readonly kind: 'found';
+  readonly folders: readonly string[];
+}
+
+// The packages cannot be told, for the reason in problem.
+export interface WorkspacePackagesProblem extends WorkspacePackagesBase {
+  readonly kind: 'problem';
+  readonly problem: string;
+}
+
+// How workspacePackageFolders ended.
+export type WorkspacePackages = WorkspacePackagesFound | WorkspacePackagesProblem;
+
+// Finds the packages that the workspaces field of the package.json in
+// rootFolder, a folder of a Git repository, lists. They are found among the
+// files that Git tracks or would track, so an ignored package is not one, and a
 // pattern that is absolute or leaves the root folder is a problem.
-export async function linkWorkspaceLibraries(
+export async function workspacePackageFolders(
   rootFolder: string,
-  ownerFolder: string,
-  effects: WorkspaceLinkEffects,
-): Promise<string | undefined> {
-  const manifest = await effects.readText(join(rootFolder, manifestName));
+  effects: WorkspaceFindEffects,
+): Promise<WorkspacePackages> {
+  const manifestPath = join(rootFolder, manifestName);
+  const manifest = await effects.readText(manifestPath);
   if (manifest === undefined) {
-    return `${manifestName} is missing in ${rootFolder}`;
+    return { kind: 'problem', problem: missingManifest(rootFolder) };
   }
-  const root = await linkManifestLibraries(rootFolder, manifest, ownerFolder, effects.link);
-  if (root.kind === 'problem') {
-    return root.problem;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(manifest);
+  } catch {
+    return { kind: 'problem', problem: `${manifestPath} is not valid JSON` };
   }
-  const patterns = workspacePatterns(JSON.parse(manifest));
+  const patterns = workspacePatterns(parsed);
   if (patterns.length === 0) {
-    return undefined;
+    return { kind: 'found', folders: [] };
   }
   const outside = patterns.find((pattern) => leavesRoot(plainPattern(pattern)));
   if (outside !== undefined) {
-    return `the workspaces pattern ${outside} in ${rootFolder}/${manifestName} is not a path inside the project, relative to it`;
+    return {
+      kind: 'problem',
+      problem: `the workspaces pattern ${outside} in ${rootFolder}/${manifestName} is not a path inside the project, relative to it`,
+    };
   }
   const listed = await effects.runStepCaptured({
     name: 'git ls-files',
@@ -64,23 +88,52 @@ export async function linkWorkspaceLibraries(
     ],
   });
   if (listed.problem !== undefined) {
-    return listed.problem;
+    return { kind: 'problem', problem: listed.problem };
   }
-  const folders = new Set(
+  const tracked = new Set(
     listed.stdout
       .split('\0')
       .filter((path) => path !== '')
       .map((path) => dirname(path)),
   );
-  for (const folder of workspaceFolders(patterns, [...folders])) {
-    const packageFolder = join(rootFolder, folder);
-    const text = await effects.readText(join(packageFolder, manifestName));
+  const folders: string[] = [];
+  for (const folder of workspaceFolders(patterns, [...tracked])) {
     // Git also lists a tracked file that the checkout has deleted.
-    if (text !== undefined) {
-      const linked = await linkManifestLibraries(packageFolder, text, ownerFolder, effects.link);
-      if (linked.kind === 'problem') {
-        return `${folder}: ${linked.problem}`;
-      }
+    if ((await effects.readText(join(rootFolder, folder, manifestName))) !== undefined) {
+      folders.push(folder);
+    }
+  }
+  return { kind: 'found', folders };
+}
+
+// What linkWorkspaceLibraries uses of the outside world.
+export interface WorkspaceLinkEffects extends WorkspaceFindEffects {
+  readonly link: LinkEffects;
+}
+
+// Links the libraries of the root package in rootFolder, a folder of a Git
+// repository, and of each package of its workspace, as linkManifestLibraries
+// does for one package. bun install needs the links first. Returns the problem
+// of the first package that cannot be linked, which leaves the links of those
+// before it, or undefined. workspacePackageFolders finds the packages, after
+// the root is linked, and its problem is one too.
+export async function linkWorkspaceLibraries(
+  rootFolder: string,
+  ownerFolder: string,
+  effects: WorkspaceLinkEffects,
+): Promise<string | undefined> {
+  const root = await linkPackage(rootFolder, ownerFolder, effects);
+  if (root !== undefined) {
+    return root;
+  }
+  const packages = await workspacePackageFolders(rootFolder, effects);
+  if (packages.kind === 'problem') {
+    return packages.problem;
+  }
+  for (const folder of packages.folders) {
+    const problem = await linkPackage(join(rootFolder, folder), ownerFolder, effects);
+    if (problem !== undefined) {
+      return `${folder}: ${problem}`;
     }
   }
   return undefined;
@@ -147,6 +200,25 @@ export function workspaceFolders(
     (folder) =>
       added.includes(folder) || (matchesAny(added, folder) && !matchesAny(removed, folder)),
   );
+}
+
+// Links the libraries of the package in the folder. Returns the problem, or
+// undefined.
+async function linkPackage(
+  folder: string,
+  ownerFolder: string,
+  effects: WorkspaceLinkEffects,
+): Promise<string | undefined> {
+  const manifest = await effects.readText(join(folder, manifestName));
+  if (manifest === undefined) {
+    return missingManifest(folder);
+  }
+  const linked = await linkManifestLibraries(folder, manifest, ownerFolder, effects.link);
+  return linked.kind === 'problem' ? linked.problem : undefined;
+}
+
+function missingManifest(folder: string): string {
+  return `${manifestName} is missing in ${folder}`;
 }
 
 // A pattern with its path normalized and without a trailing /, as Git gives the
