@@ -7,13 +7,13 @@ them. The layers are data; the program reads them, and `create`, `add` and
 ## Parts
 
 - `layers/`: the layers. Each folder with a `sync.json` is a layer, and its
-  files sit at the paths they have in a project. The layers are `base`
-  (README, AGENTS.md, architecture notes, backlog, general conventions),
-  `tooling` (`bin/dev` and `tools/`), `languages/typescript` and
-  `languages/rust` (their conventions and, for Rust, the Cargo workspace's
-  configuration, starting program and checks). A layer's `sync.json` says
-  which of its files are owned, starting or merged, and which layers it
-  requires.
+  files sit at the paths they have in a project. The layers are `base` (README,
+  AGENTS.md, architecture notes, backlog, general conventions), `tooling`
+  (`bin/dev` and `tools/`), `languages/typescript` and `languages/rust` (their
+  conventions, for TypeScript the base compiler options and lint rules, and for
+  Rust the Cargo workspace's configuration, starting program and checks). A
+  layer's `sync.json` says which of its files are owned, starting or merged,
+  and which layers it requires.
 - `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
   reads the layers (`src/template.ts`, `src/layers.ts`), plans the files a
   project gets (`src/project-files.ts`, `src/owned-copies.ts`,
@@ -34,10 +34,10 @@ them. The layers are data; the program reads them, and `create`, `add` and
 - The layers depend on each other only through `requires`: `tooling` and
   `languages/typescript` require `base`, and `languages/rust` requires
   `base` and `tooling`. The layer check refuses a cycle or an unknown layer.
-- The tooling layer holds a copy of the TypeScript rules from
-  `languages/typescript`, since `tools/` is TypeScript in every project.
-  `bin/dev sync .` refreshes the copy from its source, and `verify` checks
-  that they are equal.
+- The tooling layer holds copies of the TypeScript rules, compiler options
+  and lint rules from `languages/typescript`, since `tools/` is TypeScript in
+  every project. `bin/dev sync .` refreshes the copies from their sources, and
+  `verify` checks that they are equal.
 - The programs in `tools/src` depend on the layers only as data read from
   `layers/`, through the checks in `src/layers.ts`. They know two layers by
   name: `tooling`, and `languages/rust`, for Cargo's rules on a project's

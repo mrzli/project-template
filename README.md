@@ -8,7 +8,7 @@ its `sync.json`:
 | --- | --- | --- |
 | `base` | none | What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions, and ignored temporary folders and `.env` files. |
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
-| `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code. |
+| `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options and lint rules. |
 | `languages/rust` | `base`, `tooling` | Rust: a Cargo workspace with a starting program, a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
 
 What each layer gives a project:
@@ -21,13 +21,16 @@ What each layer gives a project:
   are ignored too.
 - `tooling`: `bin/dev` and `tools/`. The commands are declared once with
   `@mrzli-jslib/cli`, which reads them, writes their help, and completes them
-  in the shell through Archon. It owns a copy of the TypeScript rules in
-  `tools/docs/conventions/shared/typescript/`, since `tools/` is TypeScript,
-  and makes `tools/checks.json`, the layers' checks, which `bin/dev verify`
-  runs (see "Checks").
+  in the shell through Archon. Since `tools/` is TypeScript, it owns copies
+  of what `languages/typescript` owns: the rules in
+  `tools/docs/conventions/shared/typescript/`, and the two base files, which
+  `tools/tsconfig.json` and `tools/.oxlintrc.json` extend. It also makes
+  `tools/checks.json`, the layers' checks, which `bin/dev verify` runs (see
+  "Checks").
 - `languages/typescript`: owns the TypeScript rules in
-  `docs/conventions/shared/typescript/`. The rest comes when a TypeScript
-  project needs it.
+  `docs/conventions/shared/typescript/`, and two base files that a project's
+  own configuration extends (see "The TypeScript base files"). The rest comes
+  when a TypeScript project needs it.
 - `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
   `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
   and `rustfmt.toml`. Every Rust project is a Cargo workspace, with its
@@ -48,6 +51,28 @@ What each layer gives a project:
   have one, which compares each crate's manifest with a table of allowed
   uses. When a second Rust project needs such a check, move the comparison
   from `trading-data` into this layer.
+
+## The TypeScript base files
+
+The `languages/typescript` layer owns two files that hold the settings of all
+TypeScript code. A project's own files extend them and hold only what differs.
+
+- `tsconfig.base.json`: the compiler options. It emits nothing and allows
+  neither the DOM nor any package's global types, so a project's file adds
+  those of the place where its code runs, such as `"types": ["bun"]`.
+- `.oxlintrc.base.json`: Oxlint's plugins and rules. The rules for source
+  files and tests apply below any `src/` and `test/` folder, so they work in
+  a monorepo and in a package with one `src/` at its root. The file leaves
+  out the four JSDoc rules that only a package used by other repositories
+  turns on. The extending file also sets `options`, `categories` and
+  `ignorePatterns`, which the base file does not have.
+
+To turn off a rule that the base file sets for some paths only, such as
+`func-style` in `src/`, a project's file needs an entry in its `overrides`.
+Turning the rule off in the top-level `rules` has no effect there. This relies
+on behavior that Oxlint does not document: that a file's own overrides apply
+after those of the files it extends. `tools/test/oxlint-overrides.test.ts`
+runs Oxlint and fails when that changes.
 
 ## Checks
 
@@ -312,9 +337,9 @@ How it commits:
   `workspace = true` to the crate, makes it take `rstest` with
   `rstest.workspace = true`, runs `bin/dev verify` and commits.
 - This repository is a project too. Sync applies to it in the checkout that
-  runs, on its current branch, never on `main` or `master`. When a layer's
-  copy of another layer's folder, such as the tooling layer's copy of the
-  TypeScript rules, differs from its source, sync first makes it equal and
+  runs, on its current branch, never on `main` or `master`. When a layer's copy
+  of another layer's files, such as the tooling layer's copy of the TypeScript
+  rules or base files, differs from its source, sync first makes it equal and
   commits that, so that the marker records the commit with the refreshed
   copies. Before that commit it runs the refusals of this repository's own
   sync, so a refused sync of this repository leaves no refresh commit.

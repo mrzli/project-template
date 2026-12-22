@@ -51,11 +51,11 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
   `docs/conventions/shared/base/`, with `bin/dev sync` (or copy it by hand
   and check with `bin/dev sync --check`). Never change only the copy.
 - A file added to a layer goes into its `sync.json` in the same change.
-- `layers/tooling/tools/docs/conventions/shared/typescript/` is a copy of
-  `layers/languages/typescript/docs/conventions/shared/typescript/`. Edit
-  the source and commit it, then run `bin/dev sync .`, which refreshes the
-  copy and commits it. `bin/dev verify` checks that the copy equals the
-  source.
+- `layers/tooling/tools/` holds copies of three things in
+  `layers/languages/typescript/`: `docs/conventions/shared/typescript/`,
+  `tsconfig.base.json` and `.oxlintrc.base.json`. Edit the source and commit
+  it, then run `bin/dev sync .`, which refreshes the copies and commits them.
+  `bin/dev verify` checks that each copy equals its source.
 - A marker records the newest commit of this repository that changed
   `layers/`, which may sit on a branch other than the main one. Bring a
   branch whose commits were synced into other projects into the main branch
@@ -68,8 +68,8 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
 
 - `bin/dev verify` for every change. It also runs `sync --check` on this
   repository, which checks that every layer is sound, that the owned copies
-  equal the tooling layer's, and that the tooling layer's copy of the
-  TypeScript rules equals its source. It also runs the template's own
+  equal the tooling layer's, and that the tooling layer's copies of the
+  TypeScript layer's files equal their sources. It also runs the template's own
   verify in a new project copied from the `base` and `tooling` layers under
   `.scratch/temp/template-check/`.
 - `bin/dev verify-layers` too for a change to a language layer (one below

@@ -2,8 +2,8 @@
 
 **Partly agreed.** On 2026-12-22 the user agreed to two layers (decision 1) and
 to relying on the order of Oxlint's overrides, with a test (decision 2), and so
-to the first slice. Decision 3 is open, and the later slices are still a
-proposal. It builds on the decisions in
+to the first slice, which is built. Decision 3 is open, and the later slices
+are still a proposal. It builds on the decisions in
 backlog item 4 and on `.scratch/investigations/trading-lab-fit.md`. Facts are
 marked as **ran**, **documented** or **assumed**. The trials ran in temporary
 copies on 2026-12-22, with Bun 1.5.0, TypeScript 7.0.2, Oxlint 1.97.0, Oxfmt
@@ -66,7 +66,7 @@ Requires `base`, as now. It owns:
 | `docs/conventions/shared/typescript/` | the rules, as now |
 | `tsconfig.base.json` | the libraries' compiler options, with `noEmit`, no DOM and `types: []` |
 | `.oxlintrc.base.json` | the libraries' lint rules, without `id-length` and the four `jsdoc/require-…` rules, and with `**/src/**` and `**/test/**` in place of `src/**` and `test/**` |
-| `vitest.unit.config.ts` | a Vitest project named `unit`: `**/test/unit/**/*.test.ts`, in Node, with the `@mrzli-jslib/source` condition |
+| `vitest.unit.config.ts` | a Vitest project named `unit`: `**/test/unit/**/*.test.ts`, in Node, with the `@mrzli-jslib/source` condition. Not built yet: it waits for slice 3, which uses it |
 
 The same three files worked unchanged in a monorepo and in a lone library with
 `src/` and `test/unit/` at its root (ran). A library layer can add
@@ -213,11 +213,16 @@ workspace in `tools/src/bootstrap/`, which `sync` and the `packages` step share.
 
 ## `tools/` and the shared files
 
-`tools/` stays a package of its own, since a Rust project has it too. Today it
-copies the TypeScript rules. It would also copy `tsconfig.base.json` and
-`.oxlintrc.base.json`, and its own two files extend them and add only what
-differs, such as Bun's types. The lint rules then exist once instead of twice.
-The same mechanism does it (`LAYER_COPIES`), extended from folders to files.
+`tools/` stays a package of its own, since a Rust project has it too. It copies
+the TypeScript rules, `tsconfig.base.json` and `.oxlintrc.base.json`
+(`LAYER_COPIES`), and its own two files extend the copies and add only what
+differs, such as Bun's types. So the lint rules exist once. Built in slice 1:
+
+- **The import path rule is off in `tools/`** (`no-restricted-imports`), as it
+  was before. With it, the trading app's tools have 38 findings, all for
+  `src/declarations/`, which has no `index.ts` (ran on a copy).
+- **The `vitest` rules stay on in `tools/`.** They check only tests that import
+  from `vitest`, so they report nothing for Bun's runner (ran).
 
 ## React fits without a format change
 
@@ -229,10 +234,10 @@ layer's design decides whether that needs help.
 
 ## The order
 
-1. **First slice:** the base files in `languages/typescript`, and `tools/`
-   extending its copies of them. Useful alone: one source for the lint rules
-   and compiler options of every project's tools, which `.meta` can also pass
-   on to the libraries.
+1. **First slice, built:** the base files in `languages/typescript`, and
+   `tools/` extending its copies of them. Useful alone: one source for the lint
+   rules and compiler options of every project's tools, which `.meta` can also
+   pass on to the libraries.
 2. The commands: installs, the lockfile, `update-deps` and the version check.
 3. `workspaces/typescript`, with its scripts and checks. From here, `create`
    makes a TypeScript monorepo.
@@ -268,8 +273,6 @@ name must be repeated, since Vitest never inherits it (documented, ran).
 
 - The scripts for packages and the type check exist only as a small stand-in
   for the second. Linked libraries were not tried in a new workspace.
-- `tools/` extending copies of the base files, and Vitest's lint rules there,
-  where the tests use Bun's runner.
 - The time of the lab's type check after the real split: the 49 configurations
   repeat the same files, and the 7 for apps failed because of the `@/` alias.
 - `update-deps` over several layers.

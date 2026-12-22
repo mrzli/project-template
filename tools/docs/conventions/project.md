@@ -8,15 +8,15 @@ layer's.
 ## Commands
 
 - `bin/dev verify` runs, in order:
-  1. `sync --check` on this repository: every layer is sound (as "The
-     layers" below says), its owned files, owned folders and merged parts
-     equal its layers', and each layer's folder that copies another layer's
-     folder equals its source, as `LAYER_COPIES` in `src/layer-copies.ts`
-     lists them. The only one is the tooling layer's
-     `tools/docs/conventions/shared/typescript/`, a copy of
-     `languages/typescript`'s `docs/conventions/shared/typescript/`. When it
-     differs, the check fails and `bin/dev sync .` refreshes it from the
-     source. It does not need `layers/` to be committed;
+  1. `sync --check` on this repository: every layer is sound (as "The layers"
+     below says), its owned files, owned folders and merged parts equal its
+     layers', and each layer's file or folder that copies another layer's
+     equals its source, as `LAYER_COPIES` in `src/layer-copies.ts` lists them.
+     They are the tooling layer's copies, in its `tools/`, of
+     `languages/typescript`'s `docs/conventions/shared/typescript/`,
+     `tsconfig.base.json` and `.oxlintrc.base.json`. When one differs, the
+     check fails and `bin/dev sync .` refreshes it from the source. It does not
+     need `layers/` to be committed;
   2. `git diff --check` on the worktree and the index, the format check,
      lint, the type check and the tests, then the steps of `tools/checks.json`,
      as the template's verify runs them (this repository's has no entries);
@@ -281,7 +281,7 @@ The template is sound when:
 
 Change it in its layer, commit it, and run `bin/dev sync .` here (or copy it
 by hand), or `sync --check` in `verify` fails. A layer's copy of another
-layer's folder needs no copy by hand: `bin/dev sync .` refreshes it first and
+layer's files needs no copy by hand: `bin/dev sync .` refreshes it first and
 commits it, so the sync's marker records the commit with the refreshed copy.
 The tooling layer's TypeScript is linted, type-checked and tested only
 through the copy check, so run `bin/dev verify` after changing it.
@@ -322,8 +322,8 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/layers.ts`: the layers: reading a `sync.json`, grouping the files
   under `layers/`, the check that the layers are sound, their requirements,
   and combining a project's layers into what they give it.
-- `src/layer-copies.ts`: the layers' folders that copy another layer's
-  folder, and the check that each equals its source.
+- `src/layer-copies.ts`: the layers' files and folders that copy another
+  layer's, and the check that each equals its source.
 - `src/template.ts`: reading the layers from `layers/`.
 - `src/marker.ts`: the marker file, the old one, and what a sync changes in
   them.
@@ -342,3 +342,8 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/template-copy.ts`: the verify of a new project copied from layers, for
   `verify` and `verify-layers`.
 - `src/effects.ts`: the real effects that `runDev` passes to the commands.
+
+`test/oxlint-overrides.test.ts` tests no module. It runs Oxlint on files that
+extend `languages/typescript`'s `.oxlintrc.base.json`, and fails when the
+order of overrides that the template relies on changes. Oxlint does not
+document that order. README.md's "The TypeScript base files" describes it.

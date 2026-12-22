@@ -35,16 +35,17 @@ Agreed on 2026-12-21:
 - The lab takes the libraries' strict lint rules, a few at a time, with two
   changes for every project, which are in the shared rules: a one-letter name
   is allowed where it is clear, and full JSDoc is required only in a package
-  that other repositories use. `languages/typescript` will leave out Oxlint's
-  `jsdoc/require-param`, `require-property`, `require-returns` and
-  `require-yields`, as `tooling` does, and the libraries keep them.
+  that other repositories use. The base file in `languages/typescript` leaves
+  out Oxlint's `jsdoc/require-param`, `require-property`, `require-returns` and
+  `require-yields`, and the libraries keep them.
 - Lines are at most 100 characters in every project. The lab's files are
   reformatted once, when it takes `languages/typescript` and no other branch is
   open there.
 
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
-monorepo, both agreed. It lists the slices, and the decision that is open.
+monorepo, both agreed. It lists the slices, of which the first is built, and
+the decision that is open.
 
 Notes from the user, for later:
 

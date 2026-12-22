@@ -22,11 +22,20 @@ export interface LayerCopy {
 }
 
 // The copies in the template: the tooling layer's tools/ is TypeScript in
-// every project, so it has the TypeScript rules of languages/typescript.
+// every project, so it has the TypeScript rules, compiler options and lint
+// rules of languages/typescript.
 export const LAYER_COPIES: readonly LayerCopy[] = [
   {
     source: { layer: 'languages/typescript', path: 'docs/conventions/shared/typescript' },
     copy: { layer: 'tooling', path: 'tools/docs/conventions/shared/typescript' },
+  },
+  {
+    source: { layer: 'languages/typescript', path: 'tsconfig.base.json' },
+    copy: { layer: 'tooling', path: 'tools/tsconfig.base.json' },
+  },
+  {
+    source: { layer: 'languages/typescript', path: '.oxlintrc.base.json' },
+    copy: { layer: 'tooling', path: 'tools/.oxlintrc.base.json' },
   },
 ];
 

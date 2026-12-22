@@ -5,6 +5,7 @@
     "files": [
       "bin/dev",
       "tools/.oxfmtrc.json",
+      "tools/.oxlintrc.base.json",
       "tools/.oxlintrc.json",
       "tools/AGENTS.md",
       "tools/bunfig.toml",
@@ -12,6 +13,7 @@
       "tools/src/dev.ts",
       "tools/test/checks.test.ts",
       "tools/test/dev.test.ts",
+      "tools/tsconfig.base.json",
       "tools/tsconfig.json"
     ],
     "folders": [
