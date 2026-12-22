@@ -4,7 +4,7 @@
 to relying on the order of Oxlint's overrides, with a test (decision 2), and so
 to the first slice. The user then agreed to slices 2 and 3. Slices 1 to 3 are
 built.
-Decision 3 is agreed too. Slices 4 and 5 are still a proposal. It builds
+Decision 3 and slice 4 are agreed too, and slice 5 is still a proposal. It builds
 on the decisions in backlog item 4 and on
 `.scratch/investigations/trading-lab-fit.md`. Facts are marked as
 **ran**, **documented** or **assumed**. The trials ran in temporary copies on
@@ -271,13 +271,20 @@ layer's design decides whether that needs help.
 
 ## What the lab does
 
-1. Moves its catalog to the top level, removes its own `[install]` table
-   from `bunfig.toml`, since the layer's block has one and TOML allows a table
-   once, adds the run of `tools/checks.json` to its `verify`, and takes the layer.
-2. Moves tests and stories into test folders, gives each its `tsconfig.json`,
-   and changes its `@/` imports to relative ones, by script.
-3. Reformats to 100 columns, while no other branch is open.
-4. Takes the lint rules, a few at a time.
+Agreed on 2026-12-22, in this order. Its checks pass after each step, and the
+user approves each merge in the lab's own session.
+
+1. Changes its `@/` imports to relative ones, by script, and drops the alias.
+   This comes first, since the layer's `tsconfig.base.json` replaces the lab's
+   file of that name, which defines the alias.
+2. Moves tests and stories into test folders, and gives each its
+   `tsconfig.json`.
+3. Takes the layer. It moves its catalog to the top level, removes its own
+   `[install]` table from `bunfig.toml`, since the layer's block has one and
+   TOML allows a table once, and adds the run of `tools/checks.json` to its
+   `verify`. It reformats to 100 columns in the same step, while no other branch
+   is open, and turns off the lint rules that fail, in its own file.
+4. Turns those lint rules on, a few at a time.
 
 Until the React layer exists, it keeps its own browser `tsconfig` file, its
 React `paths` and its browser and story test projects. For its Temporal setup,
