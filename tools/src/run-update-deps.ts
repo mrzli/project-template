@@ -2,7 +2,9 @@ import { dirname, join } from 'node:path';
 
 import { linkManifestLibraries, type Step } from './bootstrap';
 import type { Fetched } from './effects';
+import { decodeUtf8 } from './files';
 import { LAYER_COPIES, refreshedLayers } from './layer-copies';
+import { layerPackages, layerVersions, type Versions, withVersions } from './layer-versions';
 import {
   layerFilePath,
   type Layers,
@@ -20,9 +22,10 @@ import {
 } from './run-sync';
 import { RUST_MANIFESTS_URL, rustChange, withRustVersion } from './rust-version';
 import type { ProjectQuery } from './sync';
-import { withLayerText } from './template';
+import { readTemplate, withLayerText } from './template';
 import { checkEveryLayer, type TemplateCopyEffects } from './template-copy';
 import {
+  changedVersions,
   depsCommitMessage,
   depsReportLines,
   depsSummaryLine,
@@ -30,21 +33,18 @@ import {
   type PinChange,
   packageName,
   pinChanges,
-  readPins,
   type Resolved,
   resolutionManifest,
   type Unfilled,
   unfillName,
   type UpdateDepsArgs,
-  type Versions,
-  withPins,
 } from './update-deps';
 
 // bin/dev update-deps: moves the template's pins to the newest versions that
-// the minimum release age of the tooling layer's bunfig.toml allows: the
-// tooling layer's dev dependencies, as .meta's libs update-deps does, with its
-// lockfile, and the Rust layer's Rust version, which must pass the check of
-// verify-layers. It commits them on the current branch, and then syncs the
+// the minimum release age of the tooling layer's bunfig.toml allows: the npm
+// packages in every layer's package.json, with the tooling layer's lockfile, and
+// the Rust layer's Rust version. New versions outside the tooling layer must
+// pass the check of verify-layers. It commits them on the current branch, and then syncs the
 // projects, this repository always among them, which takes the pins into each
 // project with its verify.
 
@@ -60,9 +60,12 @@ export interface UpdateDepsEffects extends SyncEffects, TemplateCopyEffects {
   readonly withScratchFolder: <Result>(use: (folder: string) => Promise<Result>) => Promise<Result>;
 }
 
-// The files beside the tooling layer's package.json that update-deps uses.
+// The files beside the tooling layer's package.json that update-deps uses, by
+// name and by their path in a project.
 const lockfileName = 'bun.lock';
 const bunfigName = 'bunfig.toml';
+const toolingLockfile = join(dirname(TOOLING_PACKAGE), lockfileName);
+const toolingBunfig = join(dirname(TOOLING_PACKAGE), bunfigName);
 
 // A layer's file that takes new pins, with its new text.
 interface PinnedFile {
@@ -74,39 +77,34 @@ interface PinnedFile {
 
 // Updates the template's pins, then syncs the projects. Returns the exit code:
 // 1 when anything failed, or for a check, when any newer version exists.
-// Every check that can refuse the sync, and the check of a new Rust version,
-// runs before the template's new pins are written and committed.
+// Every check that can refuse the sync, and the check of every layer, runs
+// before the template's new pins are written and committed.
 export async function runUpdateDeps(
   places: SyncPlaces,
   args: UpdateDepsArgs,
   effects: UpdateDepsEffects,
 ): Promise<number> {
-  const packageLabel = layerFilePath(TOOLING_LAYER, TOOLING_PACKAGE);
-  const packagePath = join(places.repositoryFolder, packageLabel);
-  const toolsFolder = dirname(packagePath);
-  const bunfigPath = join(toolsFolder, bunfigName);
-  const lockPath = join(toolsFolder, lockfileName);
-  const packageText = await effects.readText(packagePath);
-  const bunfigText = await effects.readText(bunfigPath);
-  const lockText = await effects.readText(lockPath);
-  const toolchainLabel = layerFilePath(RUST_LAYER, RUST_TOOLCHAIN);
-  const toolchainText = await effects.readText(join(places.repositoryFolder, toolchainLabel));
+  const template = await readTemplate(places.repositoryFolder, effects);
+  if (template.kind === 'problems') {
+    template.problems.forEach(effects.err);
+    return 1;
+  }
+  const { layers } = template;
+  const packageText = layerText(layers, TOOLING_LAYER, TOOLING_PACKAGE);
+  const bunfigText = layerText(layers, TOOLING_LAYER, toolingBunfig);
+  const lockText = layerText(layers, TOOLING_LAYER, toolingLockfile);
+  const toolchainText = layerText(layers, RUST_LAYER, RUST_TOOLCHAIN);
   if (packageText === undefined || bunfigText === undefined || lockText === undefined) {
     effects.err(
-      `Could not read ${packageLabel} and the ${bunfigName} and ${lockfileName} beside it.`,
+      `Could not read ${layerFilePath(TOOLING_LAYER, TOOLING_PACKAGE)} and the ${bunfigName} and ${lockfileName} beside it.`,
     );
     return 1;
   }
   if (toolchainText === undefined) {
-    effects.err(`Could not read ${toolchainLabel}.`);
+    effects.err(`Could not read ${layerFilePath(RUST_LAYER, RUST_TOOLCHAIN)}.`);
     return 1;
   }
-  const pins = readPins(packageText, packageLabel);
-  if (pins.kind === 'problem') {
-    effects.err(pins.message);
-    return 1;
-  }
-  const changes = await resolvePins(pins.pins, bunfigText, places, effects);
+  const changes = await resolvePins(layerVersions(layers), bunfigText, places, effects);
   if (changes.kind === 'problem') {
     effects.err(`Could not resolve the template's versions: ${changes.message}`);
     return 1;
@@ -143,11 +141,12 @@ export async function runUpdateDeps(
     prepared.problems.forEach(effects.err);
     return prepared.exitCode;
   }
-  const newPackage = withPins(packageText, changes.changes);
+  const versions = changedVersions(changes.changes);
+  const packageFiles = layerPackages(prepared.prepared.layers)
+    .map((file): PinnedFile => ({ ...file, text: withVersions(file.text, versions) }))
+    .filter(({ layer, path, text }) => text !== layerText(prepared.prepared.layers, layer, path));
   const manifestFiles: readonly PinnedFile[] = [
-    ...(changes.changes.length === 0
-      ? []
-      : [{ layer: TOOLING_LAYER, path: TOOLING_PACKAGE, text: newPackage }]),
+    ...packageFiles,
     ...(rust.change === undefined
       ? []
       : [
@@ -171,17 +170,21 @@ export async function runUpdateDeps(
     return 1;
   }
   const files = [...manifestFiles];
-  if (changes.changes.length > 0) {
+  const newPackage = packageFiles.find(
+    ({ layer, path }) => layer === TOOLING_LAYER && path === TOOLING_PACKAGE,
+  )?.text;
+  if (newPackage !== undefined) {
     const newLock = await regenerateLock(newPackage, bunfigText, lockText, places, effects);
     if (newLock.kind === 'problem') {
       effects.err(`Could not update the template's ${lockfileName}: ${newLock.message}`);
       return 1;
     }
-    const lockLayerPath = join(dirname(TOOLING_PACKAGE), lockfileName);
-    files.push({ layer: TOOLING_LAYER, path: lockLayerPath, text: newLock.text });
+    files.push({ layer: TOOLING_LAYER, path: toolingLockfile, text: newLock.text });
   }
-  if (rust.change !== undefined) {
-    effects.out(`== every layer with Rust ${rust.change.to}`);
+  // This repository's own verify, which the sync runs, checks only the tooling
+  // layer's versions.
+  if (manifestFiles.some(({ layer }) => layer !== TOOLING_LAYER)) {
+    effects.out('== every layer with the new versions');
     const status = await checkEveryLayer(
       places,
       refreshedLayers(withPinnedFiles(prepared.prepared.layers, files), LAYER_COPIES),
@@ -189,7 +192,7 @@ export async function runUpdateDeps(
     );
     if (status !== 0) {
       effects.err(
-        `The check of every layer failed with Rust ${rust.change.to}, so no pin was changed and nothing was committed.`,
+        'The check of every layer failed with the new versions, so no pin was changed and nothing was committed.',
       );
       return 1;
     }
@@ -208,6 +211,13 @@ export async function runUpdateDeps(
   effects.out(depsSummaryLine(moved.length, false));
   effects.out("Committed the template's new pins on the current branch. Syncing the projects.");
   return syncProjects(places, query, false, effects);
+}
+
+// The text of a layer's file by its path in a project, or undefined when the
+// layer lacks it.
+function layerText(layers: Layers, layer: string, path: string): string | undefined {
+  const file = layers.get(layer)?.files.get(path);
+  return file === undefined ? undefined : decodeUtf8(file.bytes);
 }
 
 // The layers with the files that take new pins.

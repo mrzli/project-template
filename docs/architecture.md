@@ -43,7 +43,10 @@ them. The layers are data; the program reads them, and `create`, `add` and
   name: `tooling`, and `languages/rust`, for Cargo's rules on a project's
   name, for the starting program that `add` leaves out of a project with its
   own `Cargo.toml`, and for the pinned Rust version, which `update-deps` moves
-  from Rust's list of releases at `static.rust-lang.org`. They also read the
+  from Rust's list of releases at `static.rust-lang.org`. They read the npm
+  versions in every layer's `package.json`, of which the template allows one
+  per package, and install a project's root packages whenever they write a
+  `package.json` there, whichever layer it comes from. They also read the
   starting files for `{{name}}`: `add` applies the name rule of the package
   `<name>-tooling`, which refuses a leading dot, only when a starting
   `package.json` takes the name, so `.meta` can take layers that start none.

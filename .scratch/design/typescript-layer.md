@@ -2,7 +2,8 @@
 
 **Partly agreed.** On 2026-12-22 the user agreed to two layers (decision 1) and
 to relying on the order of Oxlint's overrides, with a test (decision 2), and so
-to the first slice, which is built. The user then agreed to slices 2 and 3.
+to the first slice. The user then agreed to slices 2 and 3. Slices 1 and 2 are
+built.
 Decision 3 is open, and slices 4 and 5 are still a proposal. It builds on the
 decisions in
 backlog item 4 and on `.scratch/investigations/trading-lab-fit.md`. Facts are
@@ -239,7 +240,10 @@ layer's design decides whether that needs help.
    `tools/` extending its copies of them. Useful alone: one source for the lint
    rules and compiler options of every project's tools, which `.meta` can also
    pass on to the libraries.
-2. The commands: installs, the lockfile, `update-deps` and the version check.
+2. **Built:** the commands: installs, the lockfile, `update-deps` and the version
+   check. `update-deps` also runs the check of every layer before it writes when
+   a version outside the `tooling` layer moves, since this repository's own
+   `verify` does not run those layers' checks.
 3. `workspaces/typescript`, with its scripts and checks. From here, `create`
    makes a TypeScript monorepo.
 4. The lab takes it, as below.

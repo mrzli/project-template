@@ -1,8 +1,9 @@
 import { isRecord } from './bootstrap';
+import { isRegistrySpec, type Versions } from './layer-versions';
 
-// The policy of bin/dev update-deps, as .meta's libs update-deps has it for
-// the template's package pins: which dependencies are resolved, what changed, how the
-// package.json takes the new versions and how that is reported. Pure:
+// The policy of bin/dev update-deps: how the layers' pinned versions, which
+// layer-versions.ts reads and writes, are resolved, what changed, the lockfile
+// and how that is reported. Pure:
 // run-update-deps.ts resolves the versions with Bun and reads and writes the
 // files.
 
@@ -13,9 +14,6 @@ export interface UpdateDepsArgs {
   // Whether to only report the newer versions.
   readonly check: boolean;
 }
-
-// Package names and their version specs.
-export type Versions = Readonly<Record<string, string>>;
 
 export const PINS_READ_KINDS = ['pins', 'problem'] as const;
 export type PinsReadKind = (typeof PINS_READ_KINDS)[number];
@@ -64,12 +62,6 @@ export function readPins(text: string, name: string): PinsRead {
     pins[key] = spec;
   }
   return { kind: 'pins', pins };
-}
-
-// Whether a version spec names a version from the registry, such as 1.2.3 or
-// ^1.2.3, and not a link, a workspace, an alias, a tag or a Git address.
-export function isRegistrySpec(spec: string): boolean {
-  return /^[~^]?\d+(\.\d+){0,2}([-+][0-9A-Za-z.+-]+)?$/.test(spec);
 }
 
 // The entries of the versions that name registry versions.
@@ -134,31 +126,9 @@ export function pinChanges(sent: Versions, resolvedText: string): Resolved {
   return { kind: 'changes', changes };
 }
 
-// The text of a package.json with the versions of the changes as dev
-// dependencies, written with two spaces and a final newline, in the file's key
-// order. The text itself when there are no changes or it is not a JSON object.
-export function withPins(text: string, changes: readonly PinChange[]): string {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return text;
-  }
-  if (changes.length === 0 || !isRecord(json)) {
-    return text;
-  }
-  const devDependencies = isRecord(json['devDependencies']) ? json['devDependencies'] : {};
-  return `${JSON.stringify(
-    {
-      ...json,
-      devDependencies: {
-        ...devDependencies,
-        ...Object.fromEntries(changes.map(({ name, to }) => [name, to])),
-      },
-    },
-    undefined,
-    2,
-  )}\n`;
+// The new version of each package that moved, by name.
+export function changedVersions(changes: readonly PinChange[]): Versions {
+  return Object.fromEntries(changes.map(({ name, to }) => [name, to]));
 }
 
 // The placeholder in the template's starting files for the project's name.

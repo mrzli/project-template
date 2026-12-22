@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import { decodeUtf8, type TemplateFile } from './files';
+import { versionProblems } from './layer-versions';
 import {
   groupLayerFiles,
   type Layer,
@@ -12,7 +13,7 @@ import {
 } from './layers';
 
 // Reading the template: every layer under layers/ with its files, checked as
-// layerProblems checks them. buildLayers is pure, and readTemplate reads the
+// layerProblems and versionProblems check them. buildLayers is pure, and readTemplate reads the
 // files through the effects it is given.
 
 // What reading the template uses of the outside world.
@@ -75,7 +76,9 @@ export function buildLayers(files: ReadonlyMap<string, TemplateFile>): TemplateR
   if (problems.length === 0 && layers.size === 0) {
     problems.push(`${LAYERS_FOLDER}/ holds no layer`);
   }
-  problems.push(...(problems.length === 0 ? layerProblems(layers) : []));
+  if (problems.length === 0) {
+    problems.push(...layerProblems(layers), ...versionProblems(layers));
+  }
   return problems.length === 0 ? { kind: 'layers', layers } : { kind: 'problems', problems };
 }
 

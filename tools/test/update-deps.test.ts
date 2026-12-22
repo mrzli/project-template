@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
+  changedVersions,
   depsCommitMessage,
   depsReportLines,
   depsSummaryLine,
   fillName,
-  isRegistrySpec,
   packageName,
   pinChanges,
   readPins,
   resolutionManifest,
   unfillName,
-  withPins,
 } from '../src/update-deps';
 
 const packageText = JSON.stringify({
@@ -35,16 +34,6 @@ describe('update-deps', () => {
       expect(readPins('[]', 'p').kind).toBe('problem');
       expect(readPins('{"devDependencies":[]}', 'p').kind).toBe('problem');
       expect(readPins('{"devDependencies":{"a":1}}', 'p').kind).toBe('problem');
-    });
-  });
-
-  describe('isRegistrySpec()', () => {
-    it('accepts versions and ranges, not links or tags', () => {
-      expect(isRegistrySpec('1.2.3')).toBe(true);
-      expect(isRegistrySpec('^1.2')).toBe(true);
-      expect(isRegistrySpec('1.0.0-beta.1')).toBe(true);
-      expect(isRegistrySpec('link:../x')).toBe(false);
-      expect(isRegistrySpec('latest')).toBe(false);
     });
   });
 
@@ -86,17 +75,11 @@ describe('update-deps', () => {
     });
   });
 
-  describe('withPins()', () => {
-    it('sets the versions and keeps the rest and the key order', () => {
-      const text = withPins(packageText, [{ name: 'oxlint', from: '1.0.0', to: '1.1.0' }]);
-      expect(Object.keys(JSON.parse(text))).toEqual(['name', 'dependencies', 'devDependencies']);
-      expect(JSON.parse(text).devDependencies.oxlint).toBe('1.1.0');
-      expect(JSON.parse(text).devDependencies.typescript).toBe('7.0.0');
-      expect(text.endsWith('}\n')).toBe(true);
-    });
-
-    it('returns the text itself for no changes', () => {
-      expect(withPins(packageText, [])).toBe(packageText);
+  describe('changedVersions()', () => {
+    it('gives the new version of each package that moved', () => {
+      expect(changedVersions([{ name: 'oxlint', from: '1.0.0', to: '1.1.0' }])).toEqual({
+        oxlint: '1.1.0',
+      });
     });
   });
 

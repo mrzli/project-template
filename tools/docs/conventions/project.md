@@ -226,11 +226,13 @@ layer's.
     leaves behind are this repository's own.
 
 - `bin/dev update-deps [--only <names>] [--check]`:
-  1. resolves the newest versions of `layers/tooling/tools/package.json`'s
-     registry dev dependencies with `bun update --latest --lockfile-only` in
-     a throwaway folder that holds only those pins and the layer's
-     `bunfig.toml`, so exact pins and the three-day `minimumReleaseAge`
-     apply (`link:` entries stay), and the newest Rust version for
+  1. resolves the newest versions of the registry packages that the layers'
+     `package.json` files pin, in `dependencies`, `devDependencies` and a
+     top-level `catalog`, all together with
+     `bun update --latest --lockfile-only` in a throwaway folder that holds
+     only those pins and the tooling layer's `bunfig.toml`, so exact pins and
+     the three-day `minimumReleaseAge` apply (`link:`, `workspace:` and
+     `catalog:` entries stay), and the newest Rust version for
      `layers/languages/rust/rust-toolchain.toml` from
      `https://static.rust-lang.org/manifests.txt`. The Rust Forge's page
      [The Rust Release Channel Layout](https://forge.rust-lang.org/infra/channel-layout.html)
@@ -247,13 +249,15 @@ layer's.
      repository on a branch other than `main` or `master`, and no
      uncommitted or ignored changes in the paths that this repository's sync
      of the new pins would write, with the layer copies refreshed;
-  4. when a package moved, regenerates `layers/tooling/tools/bun.lock` with
+  4. when a package of the tooling layer moved, regenerates
+     `layers/tooling/tools/bun.lock` with
      `bun install --lockfile-only` in a throwaway folder (the stand-in
      project name `template` stands for `{{name}}` while Bun runs, and goes
      back);
-  5. when the Rust version moved, runs `verify-layers`' check on the layers
-     with all the new versions, which are still only in memory. When it
-     fails, nothing is written or committed;
+  5. when a version outside the tooling layer moved, runs `verify-layers`'
+     check on the layers with all the new versions, which are still only in
+     memory, since this repository's own verify does not run those layers'
+     checks. When it fails, nothing is written or committed;
   6. writes the changed files and commits them on the current branch;
   7. then runs `sync` on the projects, `--only` limiting them, and always on
      this repository, so that its own verify keeps passing. That takes the
@@ -279,6 +283,9 @@ The template is sound when:
   place;
 - no two layers own or start the same path, and no layer has a path inside
   another layer's owned folder;
+- each `package.json` of a layer is a JSON object whose `dependencies`,
+  `devDependencies` and `catalog` hold texts, and the layers pin one version
+  of each registry package;
 - each merged JSON file of a layer has the fields and objects it names, and
   its owned parts hold no placeholder; no two layers own the same field or
   object entry of one file, and no layer owns a field whose entries another
@@ -330,8 +337,10 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/root-packages.ts`: the install of a project's packages outside
   `tools/`, with the links to the libraries.
 - `src/places.ts`: what the commands take from the process.
-- `src/update-deps.ts`: the policy of `update-deps`: the pins, the changes, the
-  lockfile's name.
+- `src/layer-versions.ts`: the npm versions that the layers pin: reading them,
+  the check that they agree, and writing new ones.
+- `src/update-deps.ts`: the policy of `update-deps`: resolving the pins, the
+  changes, the lockfile's name.
 - `src/rust-version.ts`: the policy of the pinned Rust version: the list of
   releases, the choice of the version, and the new `rust-toolchain.toml`.
 - `src/run-update-deps.ts`: the order of `update-deps`' steps.

@@ -82,7 +82,30 @@ interface World {
   // Paths that have uncommitted changes, which git status reports when it is
   // asked about them.
   readonly dirty?: readonly string[];
+  // Whether the template has the workspace layer, whose package.json pins
+  // oxlint too, and vitest in its catalog.
+  readonly withWorkspace?: boolean;
 }
+
+const workspacePath = '/repo/layers/workspace/package.json';
+const workspaceText = JSON.stringify({
+  name: '{{name}}',
+  catalog: { vitest: '5.0.0' },
+  devDependencies: { oxlint: '1.0.0', vitest: 'catalog:' },
+});
+const workspaceFiles: readonly (readonly [string, string])[] = [
+  [
+    '/repo/layers/workspace/sync.json',
+    JSON.stringify({
+      description: 'A workspace.',
+      requires: ['tooling'],
+      owned: { files: [], folders: [] },
+      starting: ['package.json'],
+      merged: { json: [], text: [] },
+    }),
+  ],
+  [workspacePath, workspaceText],
+];
 
 function worldOf(world: World) {
   const files = new Map<string, string>([
@@ -105,6 +128,7 @@ function worldOf(world: World) {
     ...projectFiles('/repo', 'repo'),
     ...projectFiles('/p/proj', 'proj'),
     ...(world.staleCopy === true ? staleCopyFiles : []),
+    ...(world.withWorkspace === true ? workspaceFiles : []),
   ]);
   const shown: string[] = [];
   const steps: string[] = [];
@@ -199,7 +223,7 @@ function worldOf(world: World) {
       if (step.name === 'bun update --latest') {
         files.set(
           '/scratch/package.json',
-          JSON.stringify({ devDependencies: { oxlint: world.newest } }),
+          JSON.stringify({ devDependencies: { oxlint: world.newest, vitest: '5.1.0' } }),
         );
       }
       if (step.name === 'bun install --lockfile-only') {
@@ -344,6 +368,63 @@ describe('run-update-deps', () => {
       expect(world.steps.join('\n')).not.toContain(LAYERS_CHECK);
     });
 
+    describe('several layers', () => {
+      it('resolves the versions of every layer once, also in a catalog', async () => {
+        const world = worldOf({ newest: '1.1.0', withWorkspace: true });
+        expect(await runUpdateDeps(places, { only: undefined, check: true }, world.effects)).toBe(
+          1,
+        );
+        expect(world.shown).toEqual([
+          'out: == template',
+          'out:   oxlint: 1.0.0 → 1.1.0',
+          'out:   vitest: 5.0.0 → 5.1.0',
+          'out: Newer versions are available for 2 template pins.',
+        ]);
+      });
+
+      it('writes each place, after the check of every layer', async () => {
+        const world = worldOf({ newest: '1.1.0', withWorkspace: true });
+        await runUpdateDeps(places, { only: ['proj'], check: false }, world.effects);
+        expect(JSON.parse(world.files.get(workspacePath) ?? '')).toEqual({
+          name: '{{name}}',
+          catalog: { vitest: '5.1.0' },
+          devDependencies: { oxlint: '1.1.0', vitest: 'catalog:' },
+        });
+        expect(
+          JSON.parse(world.files.get('/repo/layers/tooling/tools/package.json') ?? '')
+            .devDependencies,
+        ).toEqual({ oxlint: '1.1.0' });
+        expect(world.steps).toContain(
+          `git add -- /repo/layers/tooling/tools/package.json ${workspacePath} /repo/layers/tooling/tools/bun.lock`,
+        );
+        const verify = world.steps.findIndex((step) => step.startsWith(LAYERS_CHECK));
+        expect(verify).toBeGreaterThan(-1);
+        expect(world.steps.findIndex((step) => step.startsWith('git commit'))).toBeGreaterThan(
+          verify,
+        );
+      });
+
+      it('leaves every place as it is when the check of every layer fails', async () => {
+        const world = worldOf({ newest: '1.1.0', withWorkspace: true, layersStatus: 1 });
+        expect(await runUpdateDeps(places, { only: undefined, check: false }, world.effects)).toBe(
+          1,
+        );
+        expect(world.files.get(workspacePath)).toBe(workspaceText);
+        expect(world.files.get('/repo/layers/tooling/tools/package.json')).toBe(packageText);
+      });
+
+      it('refuses layers that pin two versions of one package', async () => {
+        const world = worldOf({ newest: '1.1.0', withWorkspace: true });
+        world.files.set(workspacePath, workspaceText.replace('"1.0.0"', '"0.9.0"'));
+        expect(await runUpdateDeps(places, { only: undefined, check: true }, world.effects)).toBe(
+          1,
+        );
+        expect(world.shown).toEqual([
+          'err: The layers pin different versions of oxlint: 1.0.0 in layers/tooling/tools/package.json (devDependencies), 0.9.0 in layers/workspace/package.json (devDependencies)',
+        ]);
+      });
+    });
+
     describe('the Rust version', () => {
       it('is reported by a check like the other pins, which changes nothing', async () => {
         const world = worldOf({ newest: '1.1.0', newestRust: '1.91.0' });
@@ -401,7 +482,7 @@ describe('run-update-deps', () => {
         expect(world.steps.join('\n')).not.toContain('git commit');
         expect(world.shown.join('\n')).not.toContain('Updated');
         expect(world.shown.at(-1)).toBe(
-          'err: The check of every layer failed with Rust 1.91.0, so no pin was changed and nothing was committed.',
+          'err: The check of every layer failed with the new versions, so no pin was changed and nothing was committed.',
         );
       });
 
