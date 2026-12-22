@@ -44,7 +44,9 @@ Agreed on 2026-12-21:
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
 monorepo, both agreed and built. The lab took them on 2026-12-22, with every
-lint rule on. The React layer is left.
+lint rule on. The React layer is left. It waits until the user plans a second
+React project: raise it then, before that project is created. Until then the lab
+is the only project that would use it.
 
 Notes from the user, for later:
 
@@ -80,9 +82,6 @@ Found by the lab's move to the TypeScript layers, and not decided yet:
   hold it. The React layer needs the same for React, so its design is the place
   to decide it.
 
-- **`promise/always-return`.** The lab sets `ignoreLastCallback: true`, since
-  the last `then()` of a chain often only acts on the answer. The shared base
-  file could set it for every project.
 - **`react/exhaustive-effect-dependencies`.** It rejects a dependency that the
   effect does not read, while the lab's effects often list one only as the
   trigger to run again, such as a retry counter. The lab has 11 inline

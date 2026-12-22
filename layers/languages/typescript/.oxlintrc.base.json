@@ -84,6 +84,9 @@
     ],
     "typescript/switch-exhaustiveness-check": ["error", { "requireDefaultForNonUnion": true }],
     "no-param-reassign": ["error", { "props": true }],
+    // The last then() of a chain may only act on the result, since nothing
+    // waits for a value from it.
+    "promise/always-return": ["error", { "ignoreLastCallback": true }],
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],
     "vitest/valid-title": [
       "warn",
