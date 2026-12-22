@@ -1,0 +1,120 @@
+// Copied from mrzli/project-template by its sync. Edit it there.
+import { dirname, join } from 'node:path';
+
+import { isRecord } from './is-record';
+import { type LinkEffects, linkManifestLibraries } from './links';
+import type { Step, StepEnd } from './steps';
+
+// The links to the libraries for a Bun workspace: a root package and the
+// packages that its workspaces field lists. link: in a package.json is relative
+// to that package, so each package has a folder of links of its own.
+
+const manifestName = 'package.json';
+
+// What linkWorkspaceLibraries uses of the outside world.
+export interface WorkspaceLinkEffects {
+  readonly link: LinkEffects;
+  // Reads a text file, or returns undefined when it is missing.
+  readonly readText: (path: string) => Promise<string | undefined>;
+  // Runs a step and returns its standard output.
+  readonly runStepCaptured: (step: Step) => Promise<StepEnd>;
+}
+
+// Links the libraries of the root package in rootFolder, a folder of a Git
+// repository, and of each package of its workspace, as linkManifestLibraries
+// does for one package. bun install needs the links first. Returns the problem
+// of the first package that cannot be linked, which leaves the links of those
+// before it, or undefined. A workspace's packages are found among the files
+// that Git tracks or would track, so not those outside the repository.
+export async function linkWorkspaceLibraries(
+  rootFolder: string,
+  ownerFolder: string,
+  effects: WorkspaceLinkEffects,
+): Promise<string | undefined> {
+  const manifest = await effects.readText(join(rootFolder, manifestName));
+  if (manifest === undefined) {
+    return `${manifestName} is missing in ${rootFolder}`;
+  }
+  const root = await linkManifestLibraries(rootFolder, manifest, ownerFolder, effects.link);
+  if (root.kind === 'problem') {
+    return root.problem;
+  }
+  const patterns = workspacePatterns(JSON.parse(manifest));
+  if (patterns.length === 0) {
+    return undefined;
+  }
+  const listed = await effects.runStepCaptured({
+    name: 'git ls-files',
+    cwd: rootFolder,
+    argv: [
+      'git',
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--',
+      `:(glob)**/${manifestName}`,
+    ],
+  });
+  if (listed.problem !== undefined) {
+    return listed.problem;
+  }
+  const folders = new Set(
+    listed.stdout
+      .split('\0')
+      .filter((path) => path !== '')
+      .map((path) => dirname(path)),
+  );
+  for (const folder of workspaceFolders(patterns, [...folders])) {
+    const packageFolder = join(rootFolder, folder);
+    const text = await effects.readText(join(packageFolder, manifestName));
+    // Git also lists a tracked file that the checkout has deleted.
+    if (text !== undefined) {
+      const linked = await linkManifestLibraries(packageFolder, text, ownerFolder, effects.link);
+      if (linked.kind === 'problem') {
+        return `${folder}: ${linked.problem}`;
+      }
+    }
+  }
+  return undefined;
+}
+
+// The patterns of a root package.json's workspaces field, which is a list, or
+// an object with the list as packages. None when it has no workspace.
+export function workspacePatterns(manifest: unknown): string[] {
+  const workspaces = isRecord(manifest) ? manifest['workspaces'] : undefined;
+  const patterns = isRecord(workspaces) ? workspaces['packages'] : workspaces;
+  return Array.isArray(patterns) ? patterns.filter((pattern) => typeof pattern === 'string') : [];
+}
+
+// The folders, relative to the root package, that the patterns of its
+// workspaces field make packages of the workspace, as Bun documents them: a
+// pattern is a path or a glob, and one that starts with ! removes what the
+// globs match, wherever it is in the list, but not a folder listed by its path.
+// !dir/** also removes dir itself.
+export function workspaceFolders(
+  patterns: readonly string[],
+  folders: readonly string[],
+): string[] {
+  const added = patterns.filter((pattern) => !pattern.startsWith('!')).map(plainPath);
+  const removed = patterns
+    .filter((pattern) => pattern.startsWith('!'))
+    .map((pattern) => plainPath(pattern.slice(1)))
+    .flatMap((pattern) =>
+      pattern.endsWith('/**') ? [pattern, pattern.slice(0, -'/**'.length)] : [pattern],
+    );
+  return folders.filter(
+    (folder) =>
+      added.includes(folder) || (matchesAny(added, folder) && !matchesAny(removed, folder)),
+  );
+}
+
+// A pattern without a leading ./ or a trailing /, as Git gives the folders.
+function plainPath(pattern: string): string {
+  return pattern.replace(/^\.\//, '').replace(/\/$/, '');
+}
+
+function matchesAny(patterns: readonly string[], folder: string): boolean {
+  return patterns.some((pattern) => new Bun.Glob(pattern).match(folder));
+}
