@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun test --conditions=@mrzli-jslib/source",
+    "test": "bun test --conditions=@mrzli-jslib/source --timeout=60000",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

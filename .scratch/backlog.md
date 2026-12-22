@@ -79,10 +79,6 @@ Found by the lab's move to the TypeScript layers, and not decided yet:
   project shares with its libraries, so `vitest.unit.config.ts` cannot simply
   hold it. The React layer needs the same for React, so its design is the place
   to decide it.
-- **The time limit of the tools' tests.** Two tests that start programs passed
-  Bun's limit of 5 seconds in the lab, with lint and the type check running
-  beside them. The lab gives each test 60 seconds. The template sets no limit,
-  so other projects may meet the same.
 
 ## 8. Move the design's lasting reasons into permanent docs
 

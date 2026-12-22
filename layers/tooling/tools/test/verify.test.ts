@@ -45,7 +45,11 @@ describe('verify', () => {
         ['format check', `${project}/tools`, `${project}/tools/node_modules/.bin/oxfmt --check`],
         ['lint', `${project}/tools`, `${project}/tools/node_modules/.bin/oxlint --deny-warnings`],
         ['type check', `${project}/tools`, `${project}/tools/node_modules/.bin/tsc --noEmit`],
-        ['tests', `${project}/tools`, '/runtime/bun test --conditions=@mrzli-jslib/source'],
+        [
+          'tests',
+          `${project}/tools`,
+          '/runtime/bun test --conditions=@mrzli-jslib/source --timeout=60000',
+        ],
         ['languages/rust: tests', project, 'cargo test'],
       ]);
     });

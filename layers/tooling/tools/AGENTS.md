@@ -178,7 +178,9 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   source file it tests, such as `src/parse-float.ts` in
   `test/parse-float.test.ts`.
 - `bun test` needs `--conditions=@mrzli-jslib/source`, as the `test` script
-  passes it.
+  passes it. The script also gives each test 60 seconds, as `bin/dev verify`
+  does, since a test that starts programs can pass Bun's default of 5 seconds
+  while other checks run.
 
 ## Testing a change
 
