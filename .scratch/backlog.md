@@ -82,15 +82,6 @@ Found by the trading app's update to `base`, on its branch
   checks by path, as in the app and the lab, may run every test after a sync
   that changed only the tools.
 
-Two nits from the libraries' review, to fix with the next change to the layers,
-both in the TypeScript layer's shared `documentation.md`:
-
-- Its last paragraph names only `jsdoc/require-param` and
-  `jsdoc/require-returns` as the rules that a package used by other
-  repositories turns on. The libraries also keep `jsdoc/require-property` and
-  `jsdoc/require-yields`.
-- Lines 17 and 64 are longer than 80 columns.
-
 ## 8. Move the design's lasting reasons into permanent docs
 
 `.scratch/design/project-template.md` holds the design of the layers and the
