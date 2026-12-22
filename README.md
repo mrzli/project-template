@@ -385,6 +385,9 @@ How it commits:
   `tools/` or at the root, runs the project's `bin/dev verify`, when it has the
   `tooling` layer, and commits, each changed `package.json` with its
   `bun.lock`.
+- Sync cannot tell whether another `verify` of the project is running. When the
+  project's checks use something that only one run can have, such as a fixed
+  port, sync it while no other `verify` of it runs.
 - The project's own checkout stays untouched. Sync leaves the branch in the
   project for you to merge, and removes the worktree.
 - When a step fails, the worktree stays with the synced files uncommitted,
