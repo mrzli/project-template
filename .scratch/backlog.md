@@ -45,7 +45,7 @@ Agreed on 2026-12-21:
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
 monorepo, both agreed and built. It lists the slices that are left, the lab's
-move and the React layer, and the two decisions that are open.
+move and the React layer, and the decision that is open.
 
 Notes from the user, for later:
 

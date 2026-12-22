@@ -25,7 +25,9 @@ libs/greeting/
   those types in its own file, such as `"types": ["bun"]`, and its package lists
   the package that has them.
 - The type check finds every `tsconfig.json` by itself, and fails for a
-  TypeScript file that none of them covers.
+  TypeScript file that its nearest one does not read, the one in its own folder
+  or in the closest folder above it. A source file that only the tests'
+  configuration reads fails too, since it would see the tests' types.
 - A package lists every package that it imports in its own `package.json`.
   `node_modules` is isolated, so it finds no other, except those that the root
   lists, such as `vitest`. No check finds a missing entry for one of those.

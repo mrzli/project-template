@@ -4,6 +4,7 @@ import { describe, expect, it } from 'bun:test';
 import type { Step } from '../../src/bootstrap';
 import {
   checkTypes,
+  nearestConfig,
   readOutput,
   type TypeCheckEffects,
   typeScriptFiles,
@@ -83,6 +84,44 @@ describe('type-check', () => {
     });
   });
 
+  describe('nearestConfig()', () => {
+    interface Example {
+      readonly description: string;
+      readonly input: string;
+      readonly expected: string | undefined;
+    }
+    const configs = ['libs/a/tsconfig.json', 'libs/a/test/unit/tsconfig.json'];
+    const EXAMPLES: readonly Example[] = [
+      {
+        description: "takes the one in the file's own folder",
+        input: 'libs/a/test/unit/a.test.ts',
+        expected: 'libs/a/test/unit/tsconfig.json',
+      },
+      {
+        description: 'takes the closest one above it',
+        input: 'libs/a/test/unit/deep/er/b.test.ts',
+        expected: 'libs/a/test/unit/tsconfig.json',
+      },
+      {
+        description: 'does not take one beside its folder',
+        input: 'libs/a/src/a.ts',
+        expected: 'libs/a/tsconfig.json',
+      },
+      { description: 'gives none without one', input: 'libs/b/src/b.ts', expected: undefined },
+      { description: 'gives none for a file at the root', input: 'c.ts', expected: undefined },
+    ];
+    for (const { description, input, expected } of EXAMPLES) {
+      it(description, () => {
+        expect(nearestConfig(input, configs)).toBe(expected);
+      });
+    }
+
+    it("takes the root's for a file at the root and one with no closer one", () => {
+      expect(nearestConfig('c.config.ts', ['tsconfig.json'])).toBe('tsconfig.json');
+      expect(nearestConfig('libs/a/a.ts', ['tsconfig.json'])).toBe('tsconfig.json');
+    });
+  });
+
   describe('readOutput()', () => {
     it("tells the files read from the compiler's diagnostics", () => {
       const output = [
@@ -152,21 +191,71 @@ describe('type-check', () => {
       ]);
     });
 
-    it('fails for a TypeScript file that no configuration covers', async () => {
+    it('fails for a TypeScript file without a configuration in its folder or above it', async () => {
       const world = worldOf({ listed: [...listed, 'libs/b/stray.ts'], output });
       expect(await checkTypes(PROJECT, 2, world.effects)).toEqual({
         configs: 2,
         files: 2,
         problems: [
-          'libs/b/stray.ts is in no tsconfig.json, so nothing checks its types. Add it to one.',
+          'libs/b/stray.ts has no tsconfig.json in its folder or above it, so nothing checks its types. Add one to its folder.',
         ],
       });
     });
 
-    it('names no uncovered file when a compiler did not run', async () => {
-      const world = worldOf({ listed, failing: ['libs/a/src/tsconfig.json'] });
+    describe('with a root configuration for *.config.ts', () => {
+      const root = ['tsconfig.json', 'vitest.config.ts'];
+      const rootOutput = { 'tsconfig.json': '/p/app/vitest.config.ts\n' };
+
+      it("covers the root's *.config.ts files", async () => {
+        const world = worldOf({ listed: root, output: rootOutput });
+        expect(await checkTypes(PROJECT, 2, world.effects)).toEqual({
+          configs: 1,
+          files: 1,
+          problems: [],
+        });
+      });
+
+      it("fails for a source file that only a test's configuration reads", async () => {
+        const test = 'libs/a/test/unit/tsconfig.json';
+        const world = worldOf({
+          listed: [...root, 'libs/a/src/a.ts', test, 'libs/a/test/unit/a.test.ts'],
+          output: {
+            ...rootOutput,
+            [test]: '/p/app/libs/a/src/a.ts\n/p/app/libs/a/test/unit/a.test.ts\n',
+          },
+        });
+        expect(await checkTypes(PROJECT, 2, world.effects)).toEqual({
+          configs: 2,
+          files: 2,
+          problems: [
+            'libs/a/src/a.ts is not read by tsconfig.json, the nearest one, so it is not checked with its own types. Add a tsconfig.json to its folder, or include it in that one.',
+          ],
+        });
+      });
+    });
+
+    it('accepts one configuration for the source and its tests', async () => {
+      const files = ['libs/a/src/a.ts', 'libs/a/test/unit/a.test.ts'];
+      const world = worldOf({
+        listed: ['libs/a/tsconfig.json', ...files],
+        output: { 'libs/a/tsconfig.json': files.map((path) => `/p/app/${path}\n`).join('') },
+      });
+      expect(await checkTypes(PROJECT, 2, world.effects)).toEqual({
+        configs: 1,
+        files: 2,
+        problems: [],
+      });
+    });
+
+    it('names no uncovered file of a configuration whose compiler did not run, only of others', async () => {
+      const world = worldOf({
+        listed: [...listed, 'libs/b/src/unread.ts'],
+        output: { 'libs/b/src/tsconfig.json': output['libs/b/src/tsconfig.json'] },
+        failing: ['libs/a/src/tsconfig.json'],
+      });
       expect((await checkTypes(PROJECT, 2, world.effects)).problems).toEqual([
         'libs/a/src/tsconfig.json failed (exit status 2)',
+        'libs/b/src/unread.ts is not read by libs/b/src/tsconfig.json, the nearest one, so it is not checked with its own types. Add a tsconfig.json to its folder, or include it in that one.',
       ]);
     });
 

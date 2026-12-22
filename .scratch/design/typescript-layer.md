@@ -4,7 +4,7 @@
 to relying on the order of Oxlint's overrides, with a test (decision 2), and so
 to the first slice. The user then agreed to slices 2 and 3. Slices 1 to 3 are
 built.
-Decisions 3 and 4 are open, and slices 4 and 5 are still a proposal. It builds
+Decision 3 is open, and slices 4 and 5 are still a proposal. It builds
 on the decisions in backlog item 4 and on
 `.scratch/investigations/trading-lab-fit.md`. Facts are marked as
 **ran**, **documented** or **assumed**. The trials ran in temporary copies on
@@ -18,8 +18,8 @@ Vitest 5.1.2.
   `workspaces/typescript`, holds what a monorepo needs: the root package, the
   versions, the checks and a starting package.
 - **No list of packages to maintain.** The type check finds every
-  `tsconfig.json` through Git, and fails for a TypeScript file that none of
-  them covers.
+  `tsconfig.json` through Git, and fails for a TypeScript file that its nearest
+  one does not read.
 - **Strict lint for everyone from one base file.** A project that adopts it in
   steps lists the rules it has not taken yet in its own file.
 - **One version of each package in the whole template,** moved together by
@@ -58,16 +58,6 @@ Ordered by what blocks the most.
    Recommended: (a). The alias needs a setting in TypeScript, Vite and Vitest,
    and it breaks when the source gets a `tsconfig.json` of its own. This can
    wait until the lab takes the layer.
-4. **What counts as covered by the type check.** Raised by the review of slice 3.
-   A source file without a `tsconfig.json` in its own folder counts as covered
-   when a test's configuration reads it, so it can use the tests' types unnoticed
-   (ran).
-   - (a) A file is covered when any configuration reads it, as built.
-   - (b) Its nearest `tsconfig.json` must read it, which is the one that editors
-     and Oxlint use.
-
-   Open. Recommended: (b), since it keeps the rule that the source does not see
-   the tests' types.
 
 ## `languages/typescript`
 
@@ -173,7 +163,8 @@ sorting).
 
 A script runs `tsc --noEmit --listFiles -p` for each `tsconfig.json` that Git
 lists outside `tools/`, several at a time. It fails when one fails, or when Git
-lists a TypeScript file that no run read.
+lists a TypeScript file that its nearest `tsconfig.json` did not read, the one in
+its own folder or in the closest folder above it.
 
 On a copy of the lab (ran):
 
@@ -299,6 +290,10 @@ name must be repeated, since Vitest never inherits it (documented, ran).
 - The layer's name, `workspaces/typescript`.
 - A library as the starting package, not an app.
 - A `tsconfig.json` per code folder.
+- A file counts as covered only when its nearest `tsconfig.json` reads it, the one
+  that editors and Oxlint use. The alternative, that any configuration reads it,
+  let a source file without a `tsconfig.json` of its own use the tests' types
+  unnoticed, when a test imported it (ran).
 - `"prepares"` as a new field in `tools/checks.json`.
 - The TypeScript scripts live in `tools/src/typescript/`, owned by the layer.
 - No lockfile in the layer.

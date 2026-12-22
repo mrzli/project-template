@@ -1,11 +1,13 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
-import { isAbsolute, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 
 import type { Step } from '../bootstrap';
 
 // The type check of every package: it runs the compiler for each tsconfig.json
 // that Git lists outside tools/, which has a check of its own, and finds the
-// TypeScript files that none of them covers. So no list of packages is needed.
+// TypeScript files that their nearest tsconfig.json does not read. So no list of
+// packages is needed. That another configuration reads a file does not count: it
+// checks the file with the types of another place, such as those of the tests.
 
 const configName = 'tsconfig.json';
 
@@ -22,7 +24,7 @@ export interface TypeCheckEffects {
 export interface TypeCheckResult {
   // How many configurations it ran.
   readonly configs: number;
-  // How many of the project's TypeScript files they cover.
+  // How many of the project's TypeScript files their nearest one reads.
   readonly files: number;
   // The problems, as lines to show, none when every file has the right types.
   readonly problems: readonly string[];
@@ -57,28 +59,58 @@ export async function checkTypes(
         config,
       ],
     });
-    return { problem: end.problem, ...readOutput(end.stdout, projectFolder) };
+    return { config, problem: end.problem, ...readOutput(end.stdout, projectFolder) };
   });
-  const covered = new Set(runs.flatMap(({ files }) => files));
+  const filesRead = new Map(runs.map(({ config, files }) => [config, new Set(files)]));
   const failed = runs.filter((run) => run.problem !== undefined);
-  // A compiler that lists no file did not run, or could not read its
+  // A compiler that fails and lists no file did not run, or could not read its
   // configuration, so what it covers is unknown.
-  const known = failed.every(({ files }) => files.length > 0);
-  const uncovered = known ? sources.filter((path) => !covered.has(path)) : [];
+  const unknown = new Set(
+    failed.filter(({ files }) => files.length === 0).map((run) => run.config),
+  );
+  const nearest = sources.map((path) => ({ path, config: nearestConfig(path, configs) }));
+  const uncovered = nearest.filter(
+    ({ path, config }) => config === undefined || filesRead.get(config)?.has(path) !== true,
+  );
   const failures = failed.map((run) => run.problem).filter((text) => text !== undefined);
   // Each configuration that reads a file reports its errors, so once is enough.
   const diagnostics = new Set(failed.flatMap((run) => run.diagnostics));
   return {
     configs: configs.length,
-    files: sources.filter((path) => covered.has(path)).length,
+    files: sources.length - uncovered.length,
     problems: [
       ...diagnostics,
       ...failures,
-      ...uncovered.map(
-        (path) => `${path} is in no tsconfig.json, so nothing checks its types. Add it to one.`,
-      ),
+      ...uncovered
+        .filter(({ config }) => config === undefined || !unknown.has(config))
+        .map(uncoveredLine),
     ],
   };
+}
+
+// The configuration that must read the file at path: the one in its own folder,
+// or in the closest folder above it that has one, as editors and Oxlint choose
+// it. Undefined when there is none.
+export function nearestConfig(path: string, configs: readonly string[]): string | undefined {
+  const folder = dirname(path);
+  const config = join(folder, configName);
+  if (configs.includes(config)) {
+    return config;
+  }
+  return folder === '.' ? undefined : nearestConfig(folder, configs);
+}
+
+// The line that reports a file that its nearest configuration does not read.
+function uncoveredLine({
+  path,
+  config,
+}: {
+  readonly path: string;
+  readonly config: string | undefined;
+}): string {
+  return config === undefined
+    ? `${path} has no ${configName} in its folder or above it, so nothing checks its types. Add one to its folder.`
+    : `${path} is not read by ${config}, the nearest one, so it is not checked with its own types. Add a ${configName} to its folder, or include it in that one.`;
 }
 
 // The files that Git lists in the folder with the options, relative to it,
