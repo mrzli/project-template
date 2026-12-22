@@ -13,7 +13,9 @@ and `../bin/dev`: those that the `sync.json` of its tooling layer,
 `package.json` fields and entries it merges. They include this file,
 `../bin/dev`, the configuration files, `src/dev.ts`, `src/checks.ts`,
 `src/bootstrap/`, `src/logged-runs/` and `docs/conventions/shared/`, and the
-template's layers' entries in `checks.json`. A sync from
+template's layers' entries in `checks.json`. Another layer may own more, such
+as `workspaces/typescript`, which owns `src/typescript/`, the program behind its
+checks. A sync from
 `project-template` overwrites them. Do not edit them here. Change them in
 `project-template` and sync.
 
@@ -88,11 +90,14 @@ checks this.
 with checks, such as `languages/rust`, owns an entry by its path: a list of
 steps, each with a `name`, a `folder` relative to the project's root, and a
 `command`, the program first, such as
-`{ "name": "tests", "folder": ".", "command": ["cargo", "test"] }`. The
+`{ "name": "tests", "folder": ".", "command": ["cargo", "test"] }`. A step
+that the others need, such as one that installs packages, also has
+`"prepares": true`: it runs before all the others and alone. The others do not
+depend on each other, so a project's `verify` may run them side by side. The
 template's sync keeps the entries current, in the order of the layers'
 requirements. `bin/dev verify` runs the tooling's own checks, then every
-entry's steps in the file's order, named `<entry>: <name>`, then the
-project's own checks, which `src/verify.ts` adds after them.
+entry's steps, those that prepare first and otherwise in the file's order,
+named `<entry>: <name>`, then the project's own checks, which `src/verify.ts` adds after them.
 `src/checks.ts` reads the file, and refuses a step with another field, an
 empty name or command, or a folder outside the project. A check that must be
 computed goes in `src/verify.ts`, not in `checks.json`. The format check
@@ -109,7 +114,9 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   which it copies here from the same layer. They hold only what differs in
   `tools/`. The base file's `vitest` rules check only tests that import from
   `vitest`, so they report nothing here.
-- Only `src/dev.ts` reads process state: the arguments, the environment, the
+- Only an entry point reads process state. A layer's program for its checks, such
+  as `src/typescript/main.ts`, reads the little it needs. `src/dev.ts` reads the
+  rest: the arguments, the environment, the
   working folder, the system's temporary folder, the processor count, the
   script's location, the clock, the channel to a parent `bin/dev`, the stop
   signals and the exit event, and ending the process. It passes them down in

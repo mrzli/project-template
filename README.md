@@ -80,7 +80,10 @@ runs Oxlint and fails when that changes.
 A layer lists its checks as data in `tools/checks.json`, a merged JSON file:
 each layer with checks owns one entry, named by its path, that lists steps.
 A step has a `name`, a `folder` relative to the project's root, and a
-`command`, the program first:
+`command`, the program first. A step that the others need, such as an install
+of packages, has `"prepares": true`: it runs before the others and alone. The
+others do not depend on each other, so a project's own `verify` may run them
+side by side.
 
 ```json
 {
@@ -90,9 +93,9 @@ A step has a `name`, a `folder` relative to the project's root, and a
 }
 ```
 
-A project's `bin/dev verify` runs the tooling's own checks, then each
-entry's steps in the order of the layers' requirements, then the project's
-own checks. `sync` keeps the entries current. A check that must be computed
+A project's `bin/dev verify` runs the tooling's own checks, then the steps
+that prepare, then each entry's other steps in the order of the layers'
+requirements, then the project's own checks, one at a time. `sync` keeps the entries current. A check that must be computed
 stays in the project's own `tools/src/verify.ts`. A project moved onto the
 template by hand adds the run of `tools/checks.json` to its `verify`.
 
