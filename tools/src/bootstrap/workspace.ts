@@ -5,9 +5,10 @@ import { isRecord } from './is-record';
 import { type LinkEffects, linkManifestLibraries } from './links';
 import type { ProgramEnd, Step, StepEnd } from './steps';
 
-// The links to the libraries and the install for a Bun workspace: a root package
-// and the packages that its workspaces field lists. link: in a package.json is relative
-// to that package, so each package has a folder of links of its own.
+// The links to the libraries and the install for a Bun workspace: a root
+// package and the packages that its workspaces field lists. link: in a
+// package.json is relative to that package, so each package has a folder of
+// links of its own.
 
 const manifestName = 'package.json';
 
