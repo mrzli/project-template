@@ -288,10 +288,10 @@ layers to add. It:
    folder or whose name does not fit `create`'s name rules, of which the
    rule that serves the package name `<name>-tooling` (no leading dot, at
    most 206 characters) applies only when `add` would write a `package.json`
-   that takes the name, which are the one of the `tooling` layer's `tools/` and
-   those of `workspaces/typescript`:
-   without one, such as with `base,languages/typescript`, the name may also
-   start with a dot followed by a letter or digit, as `.meta` does; a name
+   that takes the name, as those of the `tooling` layer's `tools/` and of
+   `workspaces/typescript` do: without one, such as with
+   `base,languages/typescript`, the name may also start with a dot followed by a
+   letter or digit, as `.meta` does; a name
    that Cargo refuses, only when `add` would write a `Cargo.toml` that takes
    it, which is the one of the starting program in `apps/cli/`; an invalid
    marker; a layer the project has already (the marker lists the project's
@@ -299,8 +299,8 @@ layers to add. It:
    has `tooling`); a layer, the project's or given, that the template lacks; a
    layer whose requirements the project's layers and the list lack; a starting
    file that cannot be filled; this repository having uncommitted or ignored
-   files under `layers/`; a root `package.json` without `workspaces`, when a
-   layer adds a `catalog` to it; and uncommitted changes in the paths it writes.
+   files under `layers/`; a root `package.json` without `workspaces`, or with a
+   catalog inside `workspaces`, when a layer adds a top-level `catalog` to it; and uncommitted changes in the paths it writes.
 2. Writes the owned files and the layers' parts of the merged files of all the
    project's layers, as a sync would, and the starting files of the added
    layers that the project lacks, with `{{name}}` and `{{owner}}` filled in

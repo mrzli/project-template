@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { changesRootPackages, installNewRootPackages } from '../src/root-packages';
+import { catalogProblem, changesRootPackages, installNewRootPackages } from '../src/root-packages';
 import { worldOf, type World } from './world-fixture';
 
 const PROJECT = '/p/mrzli/app';
@@ -36,6 +36,53 @@ describe('root-packages', () => {
     for (const { description, input, expected } of EXAMPLES) {
       it(description, () => {
         expect(changesRootPackages(input)).toBe(expected);
+      });
+    }
+  });
+
+  describe('catalogProblem()', () => {
+    interface Example {
+      readonly description: string;
+      readonly input: unknown;
+      readonly expected: string | undefined;
+    }
+    const catalog = { vitest: '1.0.0' };
+    const EXAMPLES: readonly Example[] = [
+      { description: 'accepts no catalog', input: { name: 'a' }, expected: undefined },
+      {
+        description: 'accepts one beside a list of workspaces',
+        input: { workspaces: ['libs/*'], catalog },
+        expected: undefined,
+      },
+      {
+        description: 'accepts one beside an object of workspaces',
+        input: { workspaces: { packages: ['libs/*'] }, catalog },
+        expected: undefined,
+      },
+      {
+        description: 'refuses one without workspaces',
+        input: { catalog },
+        expected: 'only with a workspaces list',
+      },
+      {
+        description: 'refuses one beside a catalog inside workspaces',
+        input: { workspaces: { packages: [], catalog }, catalog },
+        expected: 'ignores beside a catalog inside workspaces',
+      },
+      {
+        description: 'refuses one beside named catalogs inside workspaces',
+        input: { workspaces: { packages: [], catalogs: { a: catalog } }, catalog },
+        expected: 'ignores beside a catalog inside workspaces',
+      },
+    ];
+    for (const { description, input, expected } of EXAMPLES) {
+      it(description, () => {
+        const actual = catalogProblem(JSON.stringify(input));
+        if (expected === undefined) {
+          expect(actual).toBeUndefined();
+        } else {
+          expect(actual).toContain(expected);
+        }
       });
     }
   });

@@ -97,7 +97,9 @@ layer's.
   applies only when it would write a starting `package.json` that takes the
   name, so that `.meta` fits without it), a name that Cargo refuses when it
   would write a starting `Cargo.toml` that takes the name, a starting file
-  that cannot be filled, and uncommitted changes in the paths it writes. It
+  that cannot be filled, a root `package.json` without `workspaces`, or with a
+  catalog inside it, when a layer adds a top-level `catalog`, and uncommitted
+  changes in the paths it writes. It
   writes the owned files and merged parts of all the project's layers (the
   marker records one template commit for all), the starting files of the
   given layers that the project lacks (without the starting program of

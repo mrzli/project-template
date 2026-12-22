@@ -229,8 +229,8 @@ cannot use the catalog, since Bun allows one only with `workspaces` (ran).
 | `layers`, `verify` | Refuse two versions of one package across layers. |
 | `verify-layers` | Covers `workspaces/` too, together with Rust in one project (ran). |
 
-`linkWorkspaceLibraries` in `tools/src/bootstrap/` links the libraries of a
-workspace, for these commands and the `packages` step.
+`installWorkspace` in `tools/src/bootstrap/` links the libraries of a workspace
+and installs it, for these commands and the `packages` step.
 
 ## `tools/` and the shared files
 

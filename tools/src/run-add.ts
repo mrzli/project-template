@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path';
 
-import { isRecord, type LinkEffects, type ProgramEnd, type Step } from './bootstrap';
+import type { LinkEffects, ProgramEnd, Step } from './bootstrap';
 import { cargoNameProblems } from './cargo-name';
 import type { PathKind } from './effects';
 import { decodeUtf8 } from './files';
@@ -16,7 +16,12 @@ import {
   targetName,
   targetValues,
 } from './project-target';
-import { changesRootPackages, installNewRootPackages, ROOT_LOCKFILE } from './root-packages';
+import {
+  catalogProblem,
+  changesRootPackages,
+  installNewRootPackages,
+  ROOT_LOCKFILE,
+} from './root-packages';
 import { cargoManifest, leftOutStartingFiles } from './starting-packages';
 import { readTemplate, type TemplateEffects } from './template';
 import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from './template-commit';
@@ -126,11 +131,11 @@ export async function runAdd(
     ]);
   }
   const { plan } = planned;
-  const catalog = plan.writes.find(({ path }) => path === 'package.json');
-  if (catalog !== undefined && lacksWorkspaces(decodeUtf8(catalog.bytes) ?? '')) {
-    return refuse(effects, [
-      `The layers add a catalog of versions to ${join(target, 'package.json')}, which Bun allows only with a workspaces list. Add one first, such as "workspaces": ["libs/*"]`,
-    ]);
+  const rootPackage = plan.writes.find(({ path }) => path === 'package.json');
+  const catalog =
+    rootPackage === undefined ? undefined : catalogProblem(decodeUtf8(rootPackage.bytes) ?? '');
+  if (catalog !== undefined) {
+    return refuse(effects, [`${join(target, 'package.json')} ${catalog}`]);
   }
 
   const templateCommit = await readTemplateCommit(repositoryFolder, 'add', effects);
@@ -199,13 +204,6 @@ export async function runAdd(
     effects.err(`${verify.name} failed: ${end.problem}`);
   }
   return end.status;
-}
-
-// Whether the text of a root package.json has a catalog but no workspaces,
-// which bun install refuses.
-function lacksWorkspaces(text: string): boolean {
-  const json: unknown = JSON.parse(text);
-  return isRecord(json) && 'catalog' in json && !('workspaces' in json);
 }
 
 // The problems with the project's folder: it is no existing Git repository,
