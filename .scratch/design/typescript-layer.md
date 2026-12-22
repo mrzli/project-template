@@ -55,9 +55,9 @@ Ordered by what blocks the most.
    - (a) The lab changes them to relative imports, by script.
    - (b) The shared rule allows an alias inside an app.
 
-   Recommended: (a). The alias needs a setting in TypeScript, Vite and Vitest,
-   and it breaks when the source gets a `tsconfig.json` of its own. This can
-   wait until the lab takes the layer.
+   Agreed: (a), as part of the lab's move to the layer. The alias breaks when
+   the source gets a `tsconfig.json` of its own, and keeping it would need an
+   exception to the shared rule and settings in each app.
 
 ## `languages/typescript`
 
@@ -275,7 +275,7 @@ layer's design decides whether that needs help.
    from `bunfig.toml`, since the layer's block has one and TOML allows a table
    once, adds the run of `tools/checks.json` to its `verify`, and takes the layer.
 2. Moves tests and stories into test folders, gives each its `tsconfig.json`,
-   and settles its `@/` imports.
+   and changes its `@/` imports to relative ones, by script.
 3. Reformats to 100 columns, while no other branch is open.
 4. Takes the lint rules, a few at a time.
 
