@@ -39,6 +39,7 @@ export type {
   ProgramEnd,
   StartFailure,
   Step,
+  StepEnd,
 } from './steps';
 export { isRestarted, restartEnvironment, startAction, withoutRestartMark } from './start';
 export { parseWorktreeList } from './worktrees';

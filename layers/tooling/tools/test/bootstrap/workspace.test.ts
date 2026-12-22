@@ -69,6 +69,15 @@ describe('workspace', () => {
       expect(await find(files)).toEqual({ kind: 'found', folders: ['libs/one'] });
     });
 
+    it('sorts the folders, whatever order Git lists them in', async () => {
+      const files = {
+        '/p/package.json': JSON.stringify({ workspaces: ['libs/*'] }),
+        '/p/libs/two/package.json': '{}',
+        '/p/libs/one/package.json': '{}',
+      };
+      expect(await find(files)).toEqual({ kind: 'found', folders: ['libs/one', 'libs/two'] });
+    });
+
     it('gives none for a root without a workspace', async () => {
       expect(await find({ '/p/package.json': '{}', '/p/libs/one/package.json': '{}' })).toEqual({
         kind: 'found',
@@ -92,6 +101,10 @@ describe('workspace', () => {
       expect(await find({ '/p/package.json': '{' })).toEqual({
         kind: 'problem',
         problem: '/p/package.json is not valid JSON',
+      });
+      expect(await find({ '/p/package.json': '[]' })).toEqual({
+        kind: 'problem',
+        problem: '/p/package.json is not an object',
       });
       const files = { '/p/package.json': JSON.stringify({ workspaces: ['libs/*'] }) };
       expect(await find(files, 'git failed')).toEqual({ kind: 'problem', problem: 'git failed' });
