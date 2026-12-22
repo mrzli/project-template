@@ -89,8 +89,7 @@ export async function checkTypes(
 }
 
 // The configuration that must read the file at path: the one in its own folder,
-// or in the closest folder above it that has one, as editors and Oxlint choose
-// it. Undefined when there is none.
+// or in the closest folder above it that has one. Undefined when there is none.
 export function nearestConfig(path: string, configs: readonly string[]): string | undefined {
   const folder = dirname(path);
   const config = join(folder, configName);
@@ -109,8 +108,8 @@ function uncoveredLine({
   readonly config: string | undefined;
 }): string {
   return config === undefined
-    ? `${path} has no ${configName} in its folder or above it, so nothing checks its types. Add one to its folder.`
-    : `${path} is not read by ${config}, the nearest one, so it is not checked with its own types. Add a ${configName} to its folder, or include it in that one.`;
+    ? `${path} has no ${configName} in its folder or above it. Add one to its folder.`
+    : `${path} is not read by ${config}, the nearest ${configName}, which must check it. Add a ${configName} to its folder, or include it in that one.`;
 }
 
 // The files that Git lists in the folder with the options, relative to it,

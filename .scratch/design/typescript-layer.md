@@ -163,8 +163,8 @@ sorting).
 
 A script runs `tsc --noEmit --listFiles -p` for each `tsconfig.json` that Git
 lists outside `tools/`, several at a time. It fails when one fails, or when Git
-lists a TypeScript file that its nearest `tsconfig.json` did not read, the one in
-its own folder or in the closest folder above it.
+lists a TypeScript file that its nearest `tsconfig.json` did not read, the one
+in its own folder or in the closest folder above it.
 
 On a copy of the lab (ran):
 
@@ -290,10 +290,10 @@ name must be repeated, since Vitest never inherits it (documented, ran).
 - The layer's name, `workspaces/typescript`.
 - A library as the starting package, not an app.
 - A `tsconfig.json` per code folder.
-- A file counts as covered only when its nearest `tsconfig.json` reads it, the one
-  that editors and Oxlint use. The alternative, that any configuration reads it,
-  let a source file without a `tsconfig.json` of its own use the tests' types
-  unnoticed, when a test imported it (ran).
+- A file counts as covered only when its nearest `tsconfig.json` reads it, so
+  that the source cannot see the tests' types. The alternative, that any
+  configuration reads it, let a source file without a `tsconfig.json` of its own
+  use those types unnoticed, when a test imported it (ran).
 - `"prepares"` as a new field in `tools/checks.json`.
 - The TypeScript scripts live in `tools/src/typescript/`, owned by the layer.
 - No lockfile in the layer.

@@ -197,7 +197,7 @@ describe('type-check', () => {
         configs: 2,
         files: 2,
         problems: [
-          'libs/b/stray.ts has no tsconfig.json in its folder or above it, so nothing checks its types. Add one to its folder.',
+          'libs/b/stray.ts has no tsconfig.json in its folder or above it. Add one to its folder.',
         ],
       });
     });
@@ -228,7 +228,7 @@ describe('type-check', () => {
           configs: 2,
           files: 2,
           problems: [
-            'libs/a/src/a.ts is not read by tsconfig.json, the nearest one, so it is not checked with its own types. Add a tsconfig.json to its folder, or include it in that one.',
+            'libs/a/src/a.ts is not read by tsconfig.json, the nearest tsconfig.json, which must check it. Add a tsconfig.json to its folder, or include it in that one.',
           ],
         });
       });
@@ -255,7 +255,7 @@ describe('type-check', () => {
       });
       expect((await checkTypes(PROJECT, 2, world.effects)).problems).toEqual([
         'libs/a/src/tsconfig.json failed (exit status 2)',
-        'libs/b/src/unread.ts is not read by libs/b/src/tsconfig.json, the nearest one, so it is not checked with its own types. Add a tsconfig.json to its folder, or include it in that one.',
+        'libs/b/src/unread.ts is not read by libs/b/src/tsconfig.json, the nearest tsconfig.json, which must check it. Add a tsconfig.json to its folder, or include it in that one.',
       ]);
     });
 
