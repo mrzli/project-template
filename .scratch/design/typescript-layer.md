@@ -2,8 +2,9 @@
 
 **Partly agreed.** On 2026-12-22 the user agreed to two layers (decision 1) and
 to relying on the order of Oxlint's overrides, with a test (decision 2), and so
-to the first slice, which is built. Decision 3 is open, and the later slices
-are still a proposal. It builds on the decisions in
+to the first slice, which is built. The user then agreed to slices 2 and 3.
+Decision 3 is open, and slices 4 and 5 are still a proposal. It builds on the
+decisions in
 backlog item 4 and on `.scratch/investigations/trading-lab-fit.md`. Facts are
 marked as **ran**, **documented** or **assumed**. The trials ran in temporary
 copies on 2026-12-22, with Bun 1.5.0, TypeScript 7.0.2, Oxlint 1.97.0, Oxfmt
