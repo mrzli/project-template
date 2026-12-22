@@ -16,10 +16,10 @@ const verify = {
 
 const verifyLayers = {
   name: 'verify-layers',
-  summary: 'Check every layer, with the language layers, in a new project',
+  summary: 'Check every layer in a new project, with its checks',
   description:
-    "Create a throwaway project from every layer under layers/, in .scratch/temp/layers-check/, run its bin/dev verify, which runs the checks of the language layers too, and remove it, whether it passed or failed. Exits with verify's status. Reads the layers as they are in this checkout, committed or not.\n\n" +
-    'It is not a part of verify, because it needs the toolchains of the languages, such as rustup, which installs the pinned Rust version when it is missing, network, and build time. Run it after a change to a language layer or to how the checks of the layers run.',
+    "Create a throwaway project from every layer under layers/, in .scratch/temp/layers-check/, run its bin/dev verify, which runs the checks of the language, workspace and app layers too, and remove it, whether it passed or failed. Exits with verify's status. Reads the layers as they are in this checkout, committed or not.\n\n" +
+    'It is not a part of verify, because it needs the toolchains of the languages, such as rustup, which installs the pinned Rust version when it is missing, network, which also gives the headless browser of the page tests when it is missing, and build time. Run it after a change to a language, workspace or app layer or to how the checks of the layers run.',
   options: {},
   arguments: { kind: 'positionals', positionals: [] },
 } as const satisfies Command;

@@ -13,7 +13,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
   conventions, for TypeScript the base compiler options, lint rules and unit
   test configuration, and for Rust the Cargo workspace's configuration, starting
   program and checks), and `workspaces/typescript` (a TypeScript monorepo: its
-  root package, versions, starting package and checks). A
+  root package, versions, starting package and checks), and `apps/browser` (apps
+  whose pages run in a browser: Vite, a starting page and the page tests). A
   layer's `sync.json` says which of its files are owned, starting or merged,
   and which layers it requires.
 - `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
@@ -35,8 +36,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
 
 - The layers depend on each other only through `requires`: `tooling` and
   `languages/typescript` require `base`, `languages/rust` requires `base` and
-  `tooling`, and `workspaces/typescript` requires those two and
-  `languages/typescript`. The layer check refuses a cycle or an unknown layer.
+  `tooling`, `workspaces/typescript` requires those two and
+  `languages/typescript`, and `apps/browser` requires all of those but Rust's. The layer check refuses a cycle or an unknown layer.
 - The tooling layer holds copies of the TypeScript rules, compiler options
   and lint rules from `languages/typescript`, since `tools/` is TypeScript in
   every project. `bin/dev sync .` refreshes the copies from their sources, and
@@ -45,7 +46,10 @@ them. The layers are data; the program reads them, and `create`, `add` and
   `tools/src/typescript/`, which its checks start. It uses only the tooling
   layer's `tools/src/bootstrap/`, for the links to the libraries and for running
   programs, and `bin/dev` does not import it. This repository has no copy, so
-  only `verify-layers` runs its tests.
+  only `verify-layers` runs its tests. `apps/browser` has one in the same way, in
+  `tools/src/browser/`. Its page tests also use a package of the workspace that the
+  layer owns, `libs/page-test/`. Its name, `@project-template/page-test`, holds no
+  project's name, since an owned file has no placeholders.
 - The programs in `tools/src` depend on the layers only as data read from
   `layers/`, through the checks in `src/layers.ts`. They know three layers
   by name: `tooling`; `languages/rust`, for Cargo's rules on a project's name,

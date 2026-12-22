@@ -1,0 +1,139 @@
+The template in mrzli/project-template owns this file. Edit it there, in `layers/apps/browser/docs/conventions/shared/browser-app/`, not in this copy, which a sync overwrites.
+
+# Browser apps
+
+These rules apply to the apps whose pages run in a browser. They add to the
+workspace's rules in `docs/conventions/shared/typescript-workspace/`. The
+commands run from the project's root.
+
+## An app
+
+```text
+apps/web/
+  package.json
+  tsconfig.json
+  index.html
+  vite.config.ts
+  playwright.config.ts
+  src/tsconfig.json
+  src/main.ts
+  test/page/tsconfig.json
+  test/page/main.test.ts
+```
+
+- Vite builds the app into `dist/`. It checks no types. The workspace's type
+  check does.
+- `src/tsconfig.json` extends `tsconfig.browser.base.json`, which adds the
+  browser's types, and names `vite/client` in `types`. A library that uses the
+  browser's types extends the same file.
+- The `tsconfig.json` in the app's folder covers its `*.config.ts` files, which
+  run in Node.
+- A folder with a `playwright.config.ts` has page tests, which `bin/dev verify`
+  finds and runs. Every app has one.
+- `libs/page-test/` must be a package of the workspace, so the `workspaces` list
+  in the root `package.json` matches it.
+
+## Page tests
+
+A page test opens the built app in a headless browser. The tests of an app are in
+its `test/page/`, named after the source file whose page or part they open, and
+import `expect` and `test` from `@project-template/page-test`, not from
+`@playwright/test`.
+
+- A test fails when a page reports a problem:
+  - an uncaught error, or a rejected promise that nothing handles,
+  - a `console.error`,
+  - a request that fails, unless the page itself canceled it,
+  - an answer with a status of 400 or more,
+  - an HTML page in place of a file, such as an image. A server that gives
+    `index.html` for every unknown path does this for a missing file.
+- A test that causes a problem on purpose says so with the `expectProblem`
+  fixture. It takes a pattern for the problem's text, which holds the message or
+  the address. The test fails when no such problem comes.
+
+  ```ts
+  test('says that the list is missing', async ({ page, expectProblem }) => {
+    expectProblem(/\/api\/list/);
+    await page.goto('/');
+    await expect(page.getByText('No list')).toBeVisible();
+  });
+  ```
+
+- End a test by checking something that the page shows once it is ready, such as
+  a heading. A problem that comes after the test's end is not seen.
+- The problems of a browser context that the test makes itself, with
+  `browser.newContext()`, are not seen.
+- There are no retries. Fix a test that fails only sometimes.
+- Do not compare screenshots, since pixels differ between machines.
+- A page that draws on a canvas has no elements for a test to find. Give the app
+  its own way to show its state, such as a text beside the canvas.
+
+Run them:
+
+```sh
+bun tools/src/browser/main.ts page-tests                           # every app
+bun tools/src/browser/main.ts page-tests apps/web                  # one app
+bun tools/src/browser/main.ts page-tests apps/web --grep heading   # words for Playwright
+```
+
+A failed test leaves a trace in the app's `test-results/`, with what the page did,
+showed and requested:
+
+- `node_modules/.bin/playwright trace open <trace.zip>` reads it in the terminal,
+  and then `trace actions`, `trace console` and `trace requests` list its parts.
+  End with `trace close`.
+- `node_modules/.bin/playwright show-trace --port 0 <trace.zip>` shows it in your
+  own browser. Without `--port`, it needs a browser that the project does not
+  download.
+
+`verify` downloads the headless browser when it is missing. To download it
+without `verify`, such as after an update of Playwright, run
+`bun tools/src/browser/main.ts install-browser`.
+
+## An app's own settings
+
+`pageTestConfig()` gives Playwright's configuration, so an app adds its own
+settings after it:
+
+```ts
+export default { ...pageTestConfig(), timeout: 120_000 };
+```
+
+An app that another server serves, such as its back end, gives its own
+`webServer`, on the port from `pageTestPort()`:
+
+```ts
+export default {
+  ...pageTestConfig(),
+  webServer: {
+    command: `node_modules/.bin/vite build && my-server --port ${pageTestPort()}`,
+    url: `http://127.0.0.1:${pageTestPort()}/`,
+    reuseExistingServer: false,
+  },
+};
+```
+
+## Looking at a page
+
+After a change to what a page shows or does, look at the page itself:
+
+1. Serve the app, in the background:
+   `bun tools/src/browser/main.ts serve apps/web`. It prints the address, on a
+   port of its own, and reloads the page after a change.
+2. Open the address in a headless browser:
+   `node_modules/.bin/playwright cli open <address>`.
+3. Look at it and use it:
+   - `node_modules/.bin/playwright cli screenshot` saves a picture and prints its
+     path. Read the picture.
+   - `node_modules/.bin/playwright cli console error` lists the errors.
+   - `snapshot` lists the page's elements with their references, and `click <ref>`
+     and `press <key>` use them.
+   - `node_modules/.bin/playwright cli --help` lists the other commands.
+4. End with `node_modules/.bin/playwright cli close`, and stop the server.
+
+- A browser session belongs to the checkout. An agent that shares its checkout
+  with another one names its own session in every command, such as
+  `node_modules/.bin/playwright cli -s=menu open <address>`.
+- Never run `playwright cli kill-all`, which ends the sessions of every checkout.
+- `.playwright/cli.config.json` chooses the browser that the page tests use. Do
+  not pass `--browser`, which picks one that may not be installed.

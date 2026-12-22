@@ -1,0 +1,10 @@
+{
+  "name": "@{{name}}/web",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@project-template/page-test": "workspace:*",
+    "@types/node": "catalog:",
+    "vite": "catalog:"
+  }
+}

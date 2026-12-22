@@ -10,6 +10,7 @@ its `sync.json`:
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
 | `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options, lint rules and unit test configuration. |
 | `workspaces/typescript` | `base`, `tooling`, `languages/typescript` | A TypeScript monorepo: a Bun workspace with a starting package, one version of each dependency, and its format, lint, type and test checks. |
+| `apps/browser` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript` | An app that runs in a browser, without a framework: Vite, browser compiler options, a starting page, and a check that opens each app's page in a headless browser and fails on errors. |
 | `languages/rust` | `base`, `tooling` | Rust: a Cargo workspace with a starting program, a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
 
 What each layer gives a project:
@@ -54,6 +55,28 @@ What each layer gives a project:
   TypeScript file that its nearest one does not read, so there is no list of
   packages to maintain. The project owns the list of workspace folders and
   `bun.lock`.
+- `apps/browser`: apps whose pages run in a browser, built and served with Vite. It
+  has no framework. It starts one app, `apps/web/`, a page with a heading and a
+  page test, and owns:
+  - `libs/page-test/`, the package `@project-template/page-test`, with
+    Playwright's configuration for an app's page tests, and a `test` that fails
+    when a page reports an error, such as an uncaught error, a `console.error`
+    or a missing file;
+  - `tools/src/browser/`, the program that downloads the browser, runs the page
+    tests of every folder with a `playwright.config.ts`, and serves an app
+    while it is changed, each on a free port;
+  - `tsconfig.browser.base.json`, the compiler options of code that runs in a
+    browser;
+  - `.playwright/cli.config.json`, which makes `playwright cli`, the
+    command-line tool that agents look at a page with, use the same browser;
+  - the rules in `docs/conventions/shared/browser-app/`.
+
+  It merges the versions of its packages into the root `package.json`, its
+  output folders into `.gitignore`, and two checks into `tools/checks.json`: the
+  download of the browser, when it is missing, and the page tests. The download
+  is Playwright's headless Chromium and FFmpeg, about 300 MB unpacked, in
+  `~/.cache/ms-playwright/`, which all projects share. Each version of
+  Playwright has its own.
 - `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
   `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
   and `rustfmt.toml`. Every Rust project is a Cargo workspace, with its
@@ -149,7 +172,10 @@ description -->`, since it is given no description. In a TOML file, such as
 
 - Bun and Git.
 - Node.js, for a project with the `tooling` layer, whose format, lint, type and
-  test programs start with `node`.
+  test programs start with `node`. With `apps/browser`, Playwright and Vite run
+  in it too.
+- A system that Playwright's Chromium runs on, for a project with the
+  `apps/browser` layer, and network for its first `verify`.
 - The `@mrzli-jslib` libraries, checked out at
   `~/projects/personal/mrzli-jslib`. A project with the `tooling` layer
   finds them two folders above itself, as `<root>/mrzli-jslib` for a
@@ -170,8 +196,8 @@ description -->`, since it is given no description. In a TOML file, such as
 | `bin/dev`, `tools/` | This repository's own tooling, itself a project of the `tooling` layer. |
 
 Run `bin/dev verify` to check this repository and the layers, and
-`bin/dev verify-layers` to also run the checks of the language and workspace
-layers.
+`bin/dev verify-layers` to also run the checks of the language, workspace
+and app layers.
 
 ## How a project takes a layer
 
@@ -341,6 +367,11 @@ layers to add. It:
      block has one and TOML allows a table once. Tables such as
      `[install.cache]` stay.
 
+   In a project that takes `apps/browser`, the `workspaces` list in the root
+   `package.json` must match `apps/web` and `libs/page-test`. Without that, the
+   install leaves their packages out, and the type check fails. A project that has
+   its own pages removes the `apps/web/` that `add` starts.
+
 It commits nothing.
 
 ### `bin/dev layers`
@@ -446,16 +477,17 @@ them, and exits with code 1 when there is any.
 
 ### `bin/dev verify-layers`
 
-Checks every layer in a new project, with the checks of the language and
-workspace layers, which `bin/dev verify` of this repository does not run. It
+Checks every layer in a new project, with the checks of the language, workspace
+and app layers, which `bin/dev verify` of this repository does not run. It
 makes a throwaway project of every layer under `layers/` in
 `.scratch/temp/layers-check/`, runs that project's `bin/dev verify`, removes the
 project, whether it passed or failed, and exits with `verify`'s status. It reads
 the layers as they are in the checkout, committed or not.
 
 It needs what the languages' checks need: `rustup`, which installs the pinned
-Rust version when it is missing, network, and the time of a build. Run it
-after a change to a language or workspace layer or to how the layers' checks run.
+Rust version when it is missing, network, which also gives the headless browser of
+the page tests, and the time of a build. Run it after a change to a language,
+workspace or app layer or to how the layers' checks run.
 
 ## After `create`
 

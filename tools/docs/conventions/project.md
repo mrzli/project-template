@@ -34,8 +34,8 @@ layer's.
   removes the project, also when a step fails or throws, and exits with
   `verify`'s status. It reads the layers from the checkout, committed or
   not. An unsound layer fails it before it writes anything. It is no part of
-  `verify`, because the languages' checks need `rustup`, network and build
-  time.
+  `verify`, because those layers' checks need `rustup`, network, which also
+  gives the headless browser of the page tests, and build time.
 
 - `bin/dev create <path> --layers <layers> --description <text> [--repo
   private|public]` makes a new project. A description that is not one line of

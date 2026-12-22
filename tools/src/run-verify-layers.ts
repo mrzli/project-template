@@ -6,9 +6,9 @@ import {
 } from './template-copy';
 
 // bin/dev verify-layers: runs the verify of a new project of every layer, so
-// that the checks of the language layers run too. It is no part of bin/dev
-// verify, because the languages' checks need their toolchains, network and
-// build time. It reads the layers as they are in the checkout, committed or
+// that the checks of the language, workspace and app layers run too. It is no
+// part of bin/dev verify, because those checks need toolchains, network and build
+// time. It reads the layers as they are in the checkout, committed or
 // not.
 
 // What verify-layers uses of the outside world.

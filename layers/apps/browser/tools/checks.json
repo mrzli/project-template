@@ -1,0 +1,15 @@
+{
+  "apps/browser": [
+    {
+      "name": "browser",
+      "folder": "tools",
+      "command": ["bun", "--no-env-file", "src/browser/main.ts", "install-browser"],
+      "prepares": true
+    },
+    {
+      "name": "page tests",
+      "folder": "tools",
+      "command": ["bun", "--no-env-file", "src/browser/main.ts", "page-tests"]
+    }
+  ]
+}
