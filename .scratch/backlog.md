@@ -43,8 +43,8 @@ Agreed on 2026-12-21:
 
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
-monorepo, both agreed and built. It lists the slices that are left, the lab's
-move and the React layer, and the decision that is open.
+monorepo, both agreed and built. The lab took them on 2026-12-22 and is turning
+on the lint rules it switched off. The React layer is left.
 
 Notes from the user, for later:
 
@@ -70,6 +70,23 @@ Found by the trading app's update to `base`, and not decided yet:
 - **The marker's place.** It is at the root now, so a `verify` that chooses its
   checks by path, as in the app and the lab, may run every test after a sync
   that changed only the tools.
+
+Found by the lab's move to the TypeScript layers, and not decided yet:
+
+- **One copy of a shared package.** A linked library loaded its own copy of
+  `@js-temporal/polyfill`, and a unit test failed. The lab sets
+  `resolve.dedupe` in its own `vitest.config.ts`. The list depends on what a
+  project shares with its libraries, so `vitest.unit.config.ts` cannot simply
+  hold it. The React layer needs the same for React, so its design is the place
+  to decide it.
+- **The workspace's packages.** `tools/src/bootstrap/workspace.ts` finds them,
+  but `bootstrap/index.ts` does not export that, so the lab has a finder of its
+  own in `tools/src/workspace.ts`, which ignores patterns that start with `!`.
+  One exported function that returns the package folders would replace it.
+- **The time limit of the tools' tests.** Two tests that start programs passed
+  Bun's limit of 5 seconds in the lab, with lint and the type check running
+  beside them. The lab gives each test 60 seconds. The template sets no limit,
+  so other projects may meet the same.
 
 ## 8. Move the design's lasting reasons into permanent docs
 

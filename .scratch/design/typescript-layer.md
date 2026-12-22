@@ -271,7 +271,7 @@ layer's design decides whether that needs help.
 ## What the lab does
 
 Agreed on 2026-12-22, in this order. Its checks pass after each step, and the
-user approves each merge in the lab's own session.
+user approves each merge in the lab's own session. Steps 1 to 3 are merged.
 
 1. Changes its `@/` imports to relative ones, by script, and drops the alias.
    This comes first, since the layer's `tsconfig.base.json` replaces the lab's
