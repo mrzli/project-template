@@ -28,7 +28,9 @@ import {
   OLD_MARKER_PATH,
 } from './marker';
 import { type FilesPlan, type OwnedChange, type OwnedPlan, planOwnedCopies } from './owned-copies';
+import type { CommandPlaces } from './places';
 import { checkoutFiles, type FileSource, readProjectText, readSetFiles } from './project-source';
+import { changesRootPackages, installRootPackages, ROOT_LOCKFILE } from './root-packages';
 import {
   type BaseRead,
   branchName,
@@ -97,14 +99,10 @@ export interface SyncEffects extends TemplateEffects, TemplateCommitEffects {
   readonly runStep: (step: Step) => Promise<ProgramEnd>;
 }
 
-// What sync takes from the process, which src/dev.ts read.
-export interface SyncPlaces {
-  // The checkout of this repository that runs, the main one or a worktree.
-  readonly repositoryFolder: string;
+// What sync takes from the process.
+export interface SyncPlaces extends CommandPlaces {
+  // The folder that holds the libraries.
   readonly ownerFolder: string;
-  readonly workingFolder: string;
-  // The path of the Bun that runs bin/dev.
-  readonly bun: string;
 }
 
 // What syncing one project came to.
@@ -674,8 +672,8 @@ async function planProject(
 }
 
 // The paths that a sync of the project writes, removes and stages, relative
-// to the project: the plan's, the marker files and the tooling's lockfile
-// when its package.json changes.
+// to the project: the plan's, the marker files and the lockfile of each
+// package.json that changes, the tooling's and the root's.
 function touchedPaths(planned: ProjectPlan): string[] {
   const { plan, marker } = planned;
   return [
@@ -683,13 +681,20 @@ function touchedPaths(planned: ProjectPlan): string[] {
     ...plan.removals,
     ...(marker.write === 'none' ? [] : [MARKER_PATH]),
     ...(marker.removeOld ? [OLD_MARKER_PATH] : []),
-    ...(packageChanged(planned) ? [lockfilePath()] : []),
+    ...(toolingPackageChanged(planned) ? [lockfilePath()] : []),
+    ...(rootPackagesChanged(planned) ? [ROOT_LOCKFILE] : []),
   ];
 }
 
 // Whether the sync changes the tooling's package.json, so its lockfile.
-function packageChanged(planned: ProjectPlan): boolean {
+function toolingPackageChanged(planned: ProjectPlan): boolean {
   return planned.tooling && planned.plan.changedJson.includes(TOOLING_PACKAGE);
+}
+
+// Whether the sync changes a package.json at the root or in the workspace, so
+// their lockfile.
+function rootPackagesChanged(planned: ProjectPlan): boolean {
+  return changesRootPackages(planned.plan.writes.map(({ path }) => path));
 }
 
 // The lockfile next to the tooling's package.json, which bun install updates.
@@ -920,8 +925,8 @@ async function removeWorktree(
   }
 }
 
-// Writes the planned changes in folder, and with the tooling layer, brings the
-// lockfile in line when the package changed and runs the project's verify,
+// Writes the planned changes in folder, brings the lockfile of each package.json
+// that changed in line, and with the tooling layer, runs the project's verify,
 // then commits the paths written. Returns what went wrong, or undefined.
 async function applySync(
   folder: string,
@@ -939,11 +944,16 @@ async function applySync(
     await effects.removeFile(join(folder, OLD_MARKER_PATH));
   }
   changeLines(planned.changes, false).forEach(effects.out);
-  if (planned.tooling) {
-    const failure = await checkTooling(folder, packageChanged(planned), places, effects);
-    if (failure !== undefined) {
-      return failure;
-    }
+  const failure =
+    (planned.tooling
+      ? await installTooling(folder, toolingPackageChanged(planned), places, effects)
+      : undefined) ??
+    (rootPackagesChanged(planned)
+      ? await installRootPackages(folder, places.ownerFolder, places.bun, effects)
+      : undefined) ??
+    (planned.tooling ? await verifyProjectIn(folder, effects) : undefined);
+  if (failure !== undefined) {
+    return failure;
   }
   return commitPaths(
     folder,
@@ -953,10 +963,9 @@ async function applySync(
   );
 }
 
-// Links the libraries of the synced tools, runs bun install when the package
-// changed, and runs the project's bin/dev verify. Returns what went wrong, or
-// undefined.
-async function checkTooling(
+// Links the libraries of the synced tools, and runs bun install when the
+// package changed. Returns what went wrong, or undefined.
+async function installTooling(
   folder: string,
   installs: boolean,
   places: SyncPlaces,
@@ -988,6 +997,11 @@ async function checkTooling(
       return `bun install failed: ${install.problem}`;
     }
   }
+  return undefined;
+}
+
+// Runs the project's bin/dev verify. Returns what went wrong, or undefined.
+async function verifyProjectIn(folder: string, effects: SyncEffects): Promise<string | undefined> {
   const verify = await effects.runStep({
     name: "the project's bin/dev verify",
     cwd: folder,

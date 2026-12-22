@@ -3,12 +3,14 @@ import { describe, expect, it } from 'bun:test';
 import { markerText } from '../src/marker';
 import { runAdd } from '../src/run-add';
 import { manifestOf } from './layer-fixture';
-import { BLOCK, COMMIT, LAYER_FILES, worldOf, type World } from './world-fixture';
+import { BLOCK, COMMIT, LAYER_FILES, WORKSPACE_FILES, worldOf, type World } from './world-fixture';
 
 const KINDS: World['kinds'] = {
   '/work/mrzli/my-app': 'folder',
   '/work/mrzli/my-app/.git': 'folder',
 };
+
+const PLACES = { repositoryFolder: '/repo', workingFolder: '/work', bun: '/runtime/bun' } as const;
 
 const ARGS = { path: 'mrzli/my-app', layers: ['base', 'tooling'] };
 
@@ -22,7 +24,7 @@ describe('run-add', () => {
   describe('runAdd()', () => {
     it('writes the layers, fills the placeholders, writes the marker and runs verify', async () => {
       const world = worldOf({ kinds: KINDS });
-      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(0);
+      expect(await runAdd(PLACES, ARGS, world.effects)).toBe(0);
       expect(world.done).toEqual([
         "write /work/mrzli/my-app/README.md 755: # my-app\n\n<!-- fill: the project's description -->\n\n<!-- fill: the purpose -->\n",
         'write /work/mrzli/my-app/tools/package.json 755: { "name": "my-app-tooling" }',
@@ -44,7 +46,7 @@ describe('run-add', () => {
           '/work/mrzli/my-app/.gitignore': '/own/\n',
         },
       });
-      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(0);
+      expect(await runAdd(PLACES, ARGS, world.effects)).toBe(0);
       expect(world.done.some((line) => line.includes('README.md'))).toBe(false);
       expect(world.done).toContain(`write /work/mrzli/my-app/.gitignore 755: /own/\n\n${BLOCK}`);
       expect(world.shown).toContain("out:   kept the project's own README.md");
@@ -58,9 +60,7 @@ describe('run-add', () => {
           '/work/mrzli/my-app/.project-template.json': marker(['base']),
         },
       });
-      expect(await runAdd('/repo', '/work', { ...ARGS, layers: ['tooling'] }, world.effects)).toBe(
-        0,
-      );
+      expect(await runAdd(PLACES, { ...ARGS, layers: ['tooling'] }, world.effects)).toBe(0);
       expect(world.done.at(-2)).toBe(
         `write /work/mrzli/my-app/.project-template.json: ${marker(['base', 'tooling'])}`,
       );
@@ -68,7 +68,7 @@ describe('run-add', () => {
       expect(world.done.some((line) => line.endsWith('README.md'))).toBe(false);
 
       const base = worldOf({ kinds: KINDS });
-      expect(await runAdd('/repo', '/work', { ...ARGS, layers: ['base'] }, base.effects)).toBe(0);
+      expect(await runAdd(PLACES, { ...ARGS, layers: ['base'] }, base.effects)).toBe(0);
       expect(base.done.some((line) => line.includes('verify'))).toBe(false);
     });
 
@@ -80,7 +80,7 @@ describe('run-add', () => {
           '/work/mrzli/my-app/tools/project-tooling.json': `{"commit":"${COMMIT}"}`,
         },
       });
-      expect(await runAdd('/repo', '/work', { ...ARGS, layers: ['base'] }, world.effects)).toBe(0);
+      expect(await runAdd(PLACES, { ...ARGS, layers: ['base'] }, world.effects)).toBe(0);
       expect(world.done).toContain('remove /work/mrzli/my-app/tools/project-tooling.json');
       expect(world.done).toContain(
         `write /work/mrzli/my-app/.project-template.json: ${marker(['tooling', 'base'])}`,
@@ -92,7 +92,7 @@ describe('run-add', () => {
         kinds: KINDS,
         files: { ...LAYER_FILES, '/work/mrzli/my-app/.project-template.json': marker(['base']) },
       });
-      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(1);
+      expect(await runAdd(PLACES, ARGS, world.effects)).toBe(1);
       expect(world.done).toEqual([]);
       expect(world.shown).toEqual([
         'err: /work/mrzli/my-app has the layer base already',
@@ -102,9 +102,7 @@ describe('run-add', () => {
 
     it('refuses a layer whose requirements the project and the list lack', async () => {
       const world = worldOf({ kinds: KINDS });
-      expect(await runAdd('/repo', '/work', { ...ARGS, layers: ['tooling'] }, world.effects)).toBe(
-        1,
-      );
+      expect(await runAdd(PLACES, { ...ARGS, layers: ['tooling'] }, world.effects)).toBe(1);
       expect(world.done).toEqual([]);
       expect(world.shown[0]).toBe(
         "err: tooling requires the layer base, which the project's layers and the list lacks",
@@ -119,7 +117,7 @@ describe('run-add', () => {
 
       it('refuses a name that Cargo rejects when it would write a Cargo.toml that takes it', async () => {
         const world = worldOf({ kinds });
-        expect(await runAdd('/repo', '/work', args, world.effects)).toBe(1);
+        expect(await runAdd(PLACES, args, world.effects)).toBe(1);
         expect(world.done).toEqual([]);
         expect(world.shown).toEqual([
           "err: The project's folder name cannot name a Cargo package, which the layer languages/rust needs, because it starts with a digit: 2d",
@@ -132,7 +130,7 @@ describe('run-add', () => {
           kinds,
           files: { ...LAYER_FILES, [`${target}/Cargo.toml`]: '[package]\nname = "own"\n' },
         });
-        expect(await runAdd('/repo', '/work', args, world.effects)).toBe(0);
+        expect(await runAdd(PLACES, args, world.effects)).toBe(0);
         expect(world.done.some((line) => line.includes('Cargo.toml'))).toBe(false);
         expect(world.done.some((line) => line.includes('main.rs'))).toBe(false);
         expect(world.done).toContain(`write ${target}/rustfmt.toml 755: edition = "2024"\n`);
@@ -152,9 +150,7 @@ describe('run-add', () => {
             [`${target}/.project-template.json`]: marker(all),
           },
         });
-        expect(await runAdd('/repo', '/work', { ...args, layers: ['extra'] }, world.effects)).toBe(
-          0,
-        );
+        expect(await runAdd(PLACES, { ...args, layers: ['extra'] }, world.effects)).toBe(0);
         expect(world.done.some((line) => line.includes('Cargo.toml'))).toBe(false);
       });
     });
@@ -168,7 +164,7 @@ describe('run-add', () => {
 
       it('accepts it when no layer added starts a package that takes the name', async () => {
         const world = worldOf({ kinds: META });
-        expect(await runAdd('/repo', '/work', META_ARGS, world.effects)).toBe(0);
+        expect(await runAdd(PLACES, META_ARGS, world.effects)).toBe(0);
         expect(world.done).toContain(
           "write /work/mrzli/.meta/README.md 755: # .meta\n\n<!-- fill: the project's description -->\n\n<!-- fill: the purpose -->\n",
         );
@@ -177,7 +173,7 @@ describe('run-add', () => {
       it('refuses it when a layer added starts a package that takes the name', async () => {
         const world = worldOf({ kinds: META });
         const args = { ...META_ARGS, layers: ['base', 'tooling'] };
-        expect(await runAdd('/repo', '/work', args, world.effects)).toBe(1);
+        expect(await runAdd(PLACES, args, world.effects)).toBe(1);
         expect(world.done).toEqual([]);
         expect(world.shown[0]).toContain(
           "err: The project's folder name must be lowercase letters, digits, dots, hyphens and underscores, starting with a letter or digit, because the package is named <folder>-tooling: .meta",
@@ -188,7 +184,7 @@ describe('run-add', () => {
         const files = { ...LAYER_FILES, '/work/mrzli/.meta/tools/package.json': '{}\n' };
         const world = worldOf({ kinds: META, files });
         const args = { ...META_ARGS, layers: ['base', 'tooling'] };
-        expect(await runAdd('/repo', '/work', args, world.effects)).toBe(0);
+        expect(await runAdd(PLACES, args, world.effects)).toBe(0);
       });
 
       it('still refuses a name with capitals', async () => {
@@ -197,9 +193,9 @@ describe('run-add', () => {
           '/work/mrzli/.Meta/.git': 'folder',
         };
         const world = worldOf({ kinds });
-        expect(
-          await runAdd('/repo', '/work', { path: 'mrzli/.Meta', layers: ['base'] }, world.effects),
-        ).toBe(1);
+        expect(await runAdd(PLACES, { path: 'mrzli/.Meta', layers: ['base'] }, world.effects)).toBe(
+          1,
+        );
         expect(world.shown[0]).toContain('starting with a letter, digit or dot: .Meta');
       });
     });
@@ -209,15 +205,15 @@ describe('run-add', () => {
         kinds: KINDS,
         files: { ...LAYER_FILES, '/work/mrzli/my-app/.project-template.json': 'nope' },
       });
-      expect(await runAdd('/repo', '/work', ARGS, invalid.effects)).toBe(1);
+      expect(await runAdd(PLACES, ARGS, invalid.effects)).toBe(1);
       expect(invalid.shown[0]).toContain('is not a valid marker file');
 
       const missing = worldOf();
-      expect(await runAdd('/repo', '/work', ARGS, missing.effects)).toBe(1);
+      expect(await runAdd(PLACES, ARGS, missing.effects)).toBe(1);
       expect(missing.shown[0]).toBe('err: /work/mrzli/my-app is not an existing folder');
 
       const noGit = worldOf({ kinds: { '/work/mrzli/my-app': 'folder' } });
-      expect(await runAdd('/repo', '/work', ARGS, noGit.effects)).toBe(1);
+      expect(await runAdd(PLACES, ARGS, noGit.effects)).toBe(1);
       expect(noGit.shown[0]).toContain('is not a Git repository');
     });
 
@@ -226,9 +222,46 @@ describe('run-add', () => {
         kinds: KINDS,
         stdout: { 'git status of the project': ' D tools/package.json\n' },
       });
-      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(1);
+      expect(await runAdd(PLACES, ARGS, world.effects)).toBe(1);
       expect(world.done).toEqual([]);
       expect(world.shown[0]).toContain('uncommitted changes in the paths add writes');
+    });
+
+    describe('with a package.json at the root', () => {
+      const project = '/work/mrzli/my-app';
+      const args = { ...ARGS, layers: ['base', 'tooling', 'workspace'] };
+      const world: World = {
+        kinds: KINDS,
+        files: WORKSPACE_FILES,
+        stdout: { 'git rev-parse': `${project}/.git\n` },
+      };
+
+      it('links the libraries and installs before verify, once the lockfile is clean', async () => {
+        const { done, captured, effects } = worldOf(world);
+        expect(await runAdd(PLACES, args, effects)).toBe(0);
+        expect(done.filter((line) => !line.startsWith('write'))).toEqual([
+          `link ${project}/.links/mrzli-jslib/text /work/mrzli-jslib/text`,
+          `run ${project}: /runtime/bun install`,
+          `run ${project}: ${project}/bin/dev verify`,
+        ]);
+        const status = captured.find(({ name }) => name === 'git status of the project');
+        expect(status?.argv).toContain('bun.lock');
+      });
+
+      it('runs no verify when the install fails', async () => {
+        const ends = { 'bun install at the root': { status: 2, problem: 'exit status 2' } };
+        const { done, shown, effects } = worldOf({ ...world, ends });
+        expect(await runAdd(PLACES, args, effects)).toBe(1);
+        expect(done.at(-1)).toBe(`run ${project}: /runtime/bun install`);
+        expect(shown.at(-1)).toBe(`err: bun install in ${project} failed: exit status 2`);
+      });
+
+      it('installs nothing when the project has the package.json already', async () => {
+        const files = { ...WORKSPACE_FILES, [`${project}/package.json`]: '{}' };
+        const { done, effects } = worldOf({ ...world, files });
+        expect(await runAdd(PLACES, args, effects)).toBe(0);
+        expect(done).not.toContain(`run ${project}: /runtime/bun install`);
+      });
     });
 
     it("exits with verify's status when it fails", async () => {
@@ -236,7 +269,7 @@ describe('run-add', () => {
         kinds: KINDS,
         ends: { [VERIFY]: { status: 3, problem: 'exit status 3' } },
       });
-      expect(await runAdd('/repo', '/work', ARGS, world.effects)).toBe(3);
+      expect(await runAdd(PLACES, ARGS, world.effects)).toBe(3);
       expect(world.shown).toContain(`err: ${VERIFY} failed: exit status 3`);
     });
   });

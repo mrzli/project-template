@@ -99,7 +99,7 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
       return runVerify(placesOf(input), effects);
     }
     case 'verify-layers': {
-      return runVerifyLayers(input.projectFolder, input.ownerFolder, effects);
+      return runVerifyLayers(placesOf(input), effects);
     }
     case 'create': {
       const list = parseLayerList(given.options.layers);
@@ -111,8 +111,7 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
         return Promise.resolve(reportUsage(input, effects, create, [], problem));
       }
       return runCreate(
-        input.projectFolder,
-        input.workingFolder,
+        placesOf(input),
         {
           path: given.positionals.path,
           layers: list.names,
@@ -142,12 +141,7 @@ function runCommand(given: Given, input: DevInput, effects: DevEffects): Promise
       if (list.kind === 'problem') {
         return Promise.resolve(reportUsage(input, effects, add, [], list.message));
       }
-      return runAdd(
-        input.projectFolder,
-        input.workingFolder,
-        { path: given.positionals.path, layers: list.names },
-        effects,
-      );
+      return runAdd(placesOf(input), { path: given.positionals.path, layers: list.names }, effects);
     }
     case 'layers': {
       return runLayers(input.projectFolder, effects);

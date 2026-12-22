@@ -1,10 +1,11 @@
 import { join, resolve } from 'node:path';
 
-import type { ProgramEnd, Step } from './bootstrap';
+import type { LinkEffects, ProgramEnd, Step } from './bootstrap';
 import { cargoNameProblems } from './cargo-name';
 import type { PathKind } from './effects';
 import { combineLayers, hasToolingLayer } from './layers';
 import { MARKER_PATH, markerLayers, markerState, markerText, OLD_MARKER_PATH } from './marker';
+import type { CommandPlaces } from './places';
 import { planProjectFiles, takesName, writeProjectFiles } from './project-files';
 import { checkoutFiles, readSetFiles } from './project-source';
 import {
@@ -14,6 +15,7 @@ import {
   targetName,
   targetValues,
 } from './project-target';
+import { changesRootPackages, installNewRootPackages, ROOT_LOCKFILE } from './root-packages';
 import { cargoManifest, leftOutStartingFiles } from './rust-starting-files';
 import { readTemplate, type TemplateEffects } from './template';
 import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from './template-commit';
@@ -24,7 +26,8 @@ import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from '
 // layers, as a sync would, copies the starting files of the layers added that
 // the project lacks and keeps the ones it has, without the Rust layer's
 // starting program in a project with its own root Cargo.toml, and records the
-// template's newest commit and the layers in the marker file. It runs the
+// template's newest commit and the layers in the marker file. It runs bun
+// install at the root when it writes a package.json outside tools/, then the
 // project's own bin/dev verify when the project has the tooling layer, and
 // commits nothing.
 
@@ -40,6 +43,8 @@ export interface AddEffects extends TemplateEffects, TemplateCommitEffects {
   readonly writeFile: (path: string, bytes: Uint8Array, mode: number) => Promise<void>;
   // Removes a file.
   readonly removeFile: (path: string) => Promise<void>;
+  // What linking the libraries uses.
+  readonly link: LinkEffects;
   // What is at a path, following links.
   readonly pathKind: (path: string) => Promise<PathKind>;
   // Runs a step with its output on the terminal.
@@ -59,16 +64,16 @@ export interface AddArgs {
 // create-project skill replaces.
 export const ADD_DESCRIPTION = "<!-- fill: the project's description -->";
 
-// Adds the layers to the project at args.path, relative to workingFolder, from
-// the template in repositoryFolder. Returns the exit code: 1 when it refuses
-// or fails before verify, otherwise verify's. It writes nothing before all its
+// Adds the layers to the project at args.path, relative to the working folder,
+// from the template in this repository. Returns the exit code: 1 when it
+// refuses or fails before verify, otherwise verify's. It writes nothing before all its
 // checks have passed.
 export async function runAdd(
-  repositoryFolder: string,
-  workingFolder: string,
+  places: CommandPlaces,
   args: AddArgs,
   effects: AddEffects,
 ): Promise<number> {
+  const { repositoryFolder, workingFolder, bun } = places;
   const template = await readTemplate(repositoryFolder, effects);
   if (template.kind === 'problems') {
     return refuse(effects, template.problems);
@@ -127,7 +132,9 @@ export async function runAdd(
   const { commit } = templateCommit;
 
   const removals = [...plan.removals, ...(state.kind === 'old' ? [OLD_MARKER_PATH] : [])];
-  const written = [...plan.writes.map(({ path }) => path), ...removals, MARKER_PATH];
+  const writes = plan.writes.map(({ path }) => path);
+  const installs = changesRootPackages(writes);
+  const written = [...writes, ...removals, MARKER_PATH, ...(installs ? [ROOT_LOCKFILE] : [])];
   const status = await effects.runStepCaptured({
     name: 'git status of the project',
     cwd: target,
@@ -159,6 +166,14 @@ export async function runAdd(
     effects.out(`  left out ${path}, since the project has its own Cargo.toml`);
   }
 
+  if (installs) {
+    effects.out('== bun install at the root');
+    const problem = await installNewRootPackages(target, bun, effects);
+    if (problem !== undefined) {
+      effects.err(problem);
+      return 1;
+    }
+  }
   if (!hasToolingLayer(all)) {
     return 0;
   }

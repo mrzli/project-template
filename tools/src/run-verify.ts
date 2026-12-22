@@ -36,5 +36,5 @@ export async function runVerify(places: SyncPlaces, effects: VerifyEffects): Pro
     return status;
   }
   effects.out('== template copy');
-  return checkTemplateCopy(places.repositoryFolder, places.ownerFolder, template.layers, effects);
+  return checkTemplateCopy(places, template.layers, effects);
 }

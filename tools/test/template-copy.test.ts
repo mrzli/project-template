@@ -5,7 +5,7 @@ import type { Layers } from '../src/layers';
 import { checkEveryLayer, checkTemplateCopy, type TemplateCopyEffects } from '../src/template-copy';
 import { fileOf, layerOf, layersOf, textOf } from './layer-fixture';
 
-const repository = '/repo';
+const places = { repositoryFolder: '/repo', ownerFolder: '/owner', bun: '/runtime/bun' } as const;
 const base = '/repo/.scratch/temp/template-check';
 const project = `${base}/owner/project`;
 
@@ -27,6 +27,7 @@ function layersWith(readme: string): Layers {
 function effectsOf(ends: Readonly<Record<string, ProgramEnd>> = {}) {
   const done: string[] = [];
   const shown: string[] = [];
+  const files = new Map<string, string>();
   const effects: TemplateCopyEffects = {
     out: (line) => {
       shown.push(`out: ${line}`);
@@ -36,6 +37,7 @@ function effectsOf(ends: Readonly<Record<string, ProgramEnd>> = {}) {
     },
     writeFile: (path, bytes, mode) => {
       done.push(`write ${path} ${mode.toString(8)}: ${textOf(bytes)}`);
+      files.set(path, textOf(bytes));
       return Promise.resolve();
     },
     removeFolder: (path) => {
@@ -46,6 +48,21 @@ function effectsOf(ends: Readonly<Record<string, ProgramEnd>> = {}) {
       done.push(`link ${path} ${target}`);
       return Promise.resolve();
     },
+    readText: (path) => Promise.resolve(files.get(path)),
+    // Every library is there, set up, and no links are made yet.
+    link: {
+      pathExists: (path) => Promise.resolve(!path.includes('/.links/')),
+      readLink: () => Promise.resolve(undefined),
+      listFolder: () => Promise.resolve(undefined),
+      replaceLink: (path, target) => {
+        done.push(`link ${path} ${target}`);
+        return Promise.resolve();
+      },
+      removeLink: () => Promise.reject(new Error('no link to remove')),
+      removeEmptyFolder: () => Promise.reject(new Error('no folder to remove')),
+    },
+    runStepCaptured: (step: Step) =>
+      Promise.resolve({ problem: undefined, stdout: `${step.cwd}/.git\n` }),
     runStep: (step: Step) => {
       done.push(`run ${step.cwd}: ${step.argv.join(' ')}`);
       return Promise.resolve(ends[step.name] ?? { status: 0, problem: undefined });
@@ -59,7 +76,7 @@ describe('template-copy', () => {
     it('makes a project of the base and tooling layers beside a link to the owner folder and runs its verify', async () => {
       const world = effectsOf();
       const layers = layersWith('# {{name}} of {{owner}}: {{description}}\n');
-      expect(await checkTemplateCopy(repository, '/owner', layers, world.effects)).toBe(0);
+      expect(await checkTemplateCopy(places, layers, world.effects)).toBe(0);
       expect(world.done).toEqual([
         `remove ${base}`,
         `link ${base}/mrzli-jslib /owner`,
@@ -72,15 +89,13 @@ describe('template-copy', () => {
 
     it("returns the status of the copy's failed verify", async () => {
       const world = effectsOf({ "the template's verify": { status: 4, problem: 'exit status 4' } });
-      expect(await checkTemplateCopy(repository, '/owner', layersWith('x'), world.effects)).toBe(4);
+      expect(await checkTemplateCopy(places, layersWith('x'), world.effects)).toBe(4);
       expect(world.shown.at(-1)).toBe("err: the template's verify failed: exit status 4");
     });
 
     it('fails, and touches nothing, on layers that create would refuse', async () => {
       const world = effectsOf();
-      expect(
-        await checkTemplateCopy(repository, '/owner', layersWith('{{other}}'), world.effects),
-      ).toBe(1);
+      expect(await checkTemplateCopy(places, layersWith('{{other}}'), world.effects)).toBe(1);
       expect(world.done).toEqual([]);
       expect(world.shown).toEqual([
         'err: The starting file README.md has an unknown placeholder: {{other}}',
@@ -94,7 +109,7 @@ describe('template-copy', () => {
 
     it('makes a project of every layer in a folder of its own, runs its verify and removes it', async () => {
       const world = effectsOf();
-      expect(await checkEveryLayer(repository, '/owner', layersWith('x'), world.effects)).toBe(0);
+      expect(await checkEveryLayer(places, layersWith('x'), world.effects)).toBe(0);
       expect(world.done).toEqual([
         `remove ${everyBase}`,
         `link ${everyBase}/mrzli-jslib /owner`,
@@ -107,9 +122,28 @@ describe('template-copy', () => {
       ]);
     });
 
+    it('installs the packages at the root of a project that has them before its verify', async () => {
+      const world = effectsOf();
+      const manifest = JSON.stringify({ dependencies: { text: 'link:.links/mrzli-jslib/text' } });
+      const layers = new Map([
+        ...layersWith('x'),
+        ...layersOf(
+          layerOf('workspace', { starting: ['package.json'] }, { 'package.json': manifest }),
+        ),
+      ]);
+      expect(await checkEveryLayer(places, layers, world.effects)).toBe(0);
+      expect(world.done.slice(-5)).toEqual([
+        `run ${everyProject}: git init --quiet`,
+        `link ${everyProject}/.links/mrzli-jslib/text ${everyBase}/mrzli-jslib/text`,
+        `run ${everyProject}: /runtime/bun install`,
+        `run ${everyProject}: ${everyProject}/bin/dev verify`,
+        `remove ${everyBase}`,
+      ]);
+    });
+
     it("removes the project and returns the status when the project's verify fails", async () => {
       const world = effectsOf({ "the template's verify": { status: 4, problem: 'exit status 4' } });
-      expect(await checkEveryLayer(repository, '/owner', layersWith('x'), world.effects)).toBe(4);
+      expect(await checkEveryLayer(places, layersWith('x'), world.effects)).toBe(4);
       expect(world.done.at(-1)).toBe(`remove ${everyBase}`);
     });
 
@@ -119,7 +153,7 @@ describe('template-copy', () => {
         ...world.effects,
         runStep: () => Promise.reject(new Error('no terminal')),
       };
-      const call = checkEveryLayer(repository, '/owner', layersWith('x'), effects);
+      const call = checkEveryLayer(places, layersWith('x'), effects);
       await expect(call).rejects.toThrow(new Error('no terminal'));
       expect(world.done.at(-1)).toBe(`remove ${everyBase}`);
     });

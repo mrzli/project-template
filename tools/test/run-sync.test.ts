@@ -828,6 +828,70 @@ describe('run-sync', () => {
       expect(world.steps.some((step) => step.includes('git commit'))).toBe(true);
     });
 
+    describe('with a package.json at the root', () => {
+      const ROOT: Readonly<Record<string, string>> = {
+        '/repo/layers/workspace/sync.json': JSON.stringify({
+          description: 'A workspace.',
+          requires: ['tooling'],
+          owned: { files: [], folders: [] },
+          starting: ['package.json'],
+          merged: {
+            json: [{ path: 'package.json', fields: [], objects: ['catalog'] }],
+            text: [],
+          },
+        }),
+        '/repo/layers/workspace/package.json':
+          '{ "name": "{{name}}", "catalog": { "vitest": "2.0.0" } }',
+      };
+      const projectAt = (version: string): Readonly<Record<string, string>> => ({
+        ...SOURCE_FILES,
+        ...ROOT,
+        ...SYNCED,
+        '/p/proj/package.json': JSON.stringify({
+          name: 'proj',
+          dependencies: { cli: 'link:.links/mrzli-jslib/cli' },
+          catalog: { vitest: version, own: '1.0.0' },
+        }),
+        '/p/proj/.project-template.json': markerText({
+          commit: OLD,
+          layers: ['tooling', 'workspace'],
+        }),
+      });
+
+      it('links, installs and commits the lockfile when the package.json changes', async () => {
+        const world = worldOf({ files: projectAt('1.0.0') });
+        expect(await runSync(places, sync, world.effects)).toBe(0);
+        const at = world.steps.indexOf(`link ${WORKTREE}/.links/mrzli-jslib/cli -> /owner/cli`);
+        expect(world.steps.slice(at, at + 3)).toEqual([
+          `link ${WORKTREE}/.links/mrzli-jslib/cli -> /owner/cli`,
+          `${WORKTREE}: /runtime/bun install`,
+          `${WORKTREE}: ${WORKTREE}/bin/dev verify`,
+        ]);
+        expect(world.steps).toContain(
+          `${WORKTREE}: git add --all -- package.json .project-template.json bun.lock`,
+        );
+      });
+
+      it('installs nothing when the package.json stays', async () => {
+        const world = worldOf({ files: projectAt('2.0.0') });
+        expect(await runSync(places, sync, world.effects)).toBe(0);
+        expect(world.steps).not.toContain(`${WORKTREE}: /runtime/bun install`);
+        expect(world.steps).toContain(`${WORKTREE}: git add --all -- .project-template.json`);
+      });
+
+      it('keeps the worktree and runs no verify when the install fails', async () => {
+        const world = worldOf({
+          files: projectAt('1.0.0'),
+          failing: ['bun install at the root'],
+        });
+        expect(await runSync(places, sync, world.effects)).toBe(1);
+        expect(world.steps.join('\n')).not.toContain('bin/dev verify');
+        expect(world.shown.join('\n')).toContain(
+          `proj: bun install in ${WORKTREE} failed: exit status 1. The synced files stay uncommitted`,
+        );
+      });
+    });
+
     it('fails a project whose marker is invalid or lists an unknown layer', async () => {
       const invalid = worldOf({
         files: { ...SOURCE_FILES, ...SYNCED, '/p/proj/.project-template.json': '{}' },

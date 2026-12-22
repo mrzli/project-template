@@ -59,7 +59,8 @@ layer's.
      (escaped for a basic string in a `.toml` file; fill marks stay), the owned files and the layers' parts of the merged
      files as a sync would write them, `.project-template.json` with the
      template commit and the layers as given,
-     `git init --initial-branch=master`, `bin/dev verify` in the new project
+     `git init --initial-branch=master`, the install at the root (below) when
+     it wrote a `package.json` outside `tools/`, `bin/dev verify` in the new project
      when the layers include `tooling` (its output stays on the terminal),
      `git add --all` and the first commit. Files get their modes as Git
      stores them. A failed step, or a thrown error, removes the whole new
@@ -104,8 +105,18 @@ layer's.
   they are one workspace with it; it reports them as left out),
   `{{description}}` filled with a fill mark for the description, and the
   marker with the project's layers followed by the given ones. It runs the
+  install at the root when it wrote a `package.json` outside `tools/`, and
+  checks `bun.lock` for uncommitted changes then too. It runs the
   project's `bin/dev verify` when the project has `tooling`, exits with its
   status, and commits nothing.
+
+- The install at the root (`src/root-packages.ts`), which `create`, `add`,
+  `sync` and the checks of a template copy share: the bootstrap's
+  `linkWorkspaceLibraries` links the libraries of the root package and of each
+  package of its workspace, then `bun install` runs at the root without
+  `--frozen-lockfile`, so that it writes `bun.lock`. `create`, `add` and the
+  copies take the libraries from where the project's own `bin/dev` finds them,
+  and `sync` from this repository's owner folder, as for `tools/`.
 
 - `bin/dev layers` prints each layer sorted by path: its path, then its
   description, its requirements and its starting files, indented, `none` for
@@ -180,10 +191,12 @@ layer's.
        written; with the `tooling` layer, the folder
        `tools/.links/mrzli-jslib` with a link to each library that the
        written `package.json` links, which the worktree lacks, made by the
-       bootstrap's `linkManifestLibraries`, `bun install` in `tools/` when
-       `package.json` changed, to bring `bun.lock` in line, and the
-       project's `bin/dev verify`; `git add` and `git commit` of the paths
-       written;
+       bootstrap's `linkManifestLibraries`, and `bun install` in `tools/` when
+       `package.json` changed, to bring `bun.lock` in line; the install at
+       the root when a `package.json` outside `tools/` changed; with the
+       `tooling` layer, the project's `bin/dev verify`; `git add` and
+       `git commit` of the paths written, each `bun.lock` that an install
+       updated among them;
     4. on success, `git worktree remove` and the temporary folder's removal.
        The branch stays in the project, for someone to merge.
 
@@ -314,6 +327,9 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/sync.ts`: the policy of `sync`: choosing projects, the branches it
   starts from and commits on, the branch and commit names, the reports.
 - `src/run-sync.ts`: the order of `sync`'s steps, for one project and for all.
+- `src/root-packages.ts`: the install of a project's packages outside
+  `tools/`, with the links to the libraries.
+- `src/places.ts`: what the commands take from the process.
 - `src/update-deps.ts`: the policy of `update-deps`: the pins, the changes, the
   lockfile's name.
 - `src/rust-version.ts`: the policy of the pinned Rust version: the list of

@@ -183,8 +183,7 @@ export async function runUpdateDeps(
   if (rust.change !== undefined) {
     effects.out(`== every layer with Rust ${rust.change.to}`);
     const status = await checkEveryLayer(
-      places.repositoryFolder,
-      places.ownerFolder,
+      places,
       refreshedLayers(withPinnedFiles(prepared.prepared.layers, files), LAYER_COPIES),
       effects,
     );

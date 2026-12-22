@@ -223,8 +223,11 @@ It works in three stages:
 2. The local project: the layers' owned, starting and merged files, with
    `{{name}}`, `{{owner}}` and `{{description}}` filled in and the fill marks
    left alone, `.project-template.json`, `git init` on the branch `master`,
-   the new project's `bin/dev verify` when it has the `tooling` layer, which
-   installs the packages first, and the first commit.
+   `bun install` at the root when a layer starts a `package.json` there, the
+   new project's `bin/dev verify` when it has the `tooling` layer, which
+   installs the tools' packages first, and the first commit. The install at the
+   root links the `@mrzli-jslib` libraries first, and writes `bun.lock`, which
+   no layer has, since its content depends on the project's layers.
    **When a step fails, it removes the unfinished folder**, so the same
    command can run again. The output of `verify` has been printed by then.
 3. With `--repo`, the same code as `repo create`. **When it fails, it keeps
@@ -274,8 +277,11 @@ layers to add. It:
 3. Writes `.project-template.json` with the newest commit of this repository
    that changed `layers/`, and the project's layers, and removes the old
    marker.
-4. Runs the project's `bin/dev verify` when it has the `tooling` layer, which
-   installs the packages first. In a project that had a root `Cargo.toml` of
+4. Runs `bun install` at the root when it wrote a `package.json` there or in
+   the workspace, as `create` does. `bun.lock` is then one of the paths that
+   must have no uncommitted changes.
+5. Runs the project's `bin/dev verify` when it has the `tooling` layer, which
+   installs the tools' packages first. In a project that had a root `Cargo.toml` of
    its own, the lint check fails while a crate has no `[lints]` table. Give
    each crate `[lints]` with `workspace = true`, also one with lints of its
    own, which the check accepts although it misses the template's lints. When
@@ -323,8 +329,10 @@ How it commits:
 - Each changed project is synced in a new Git worktree in a temporary folder.
   The worktree is on a new branch `sync-project-template-<commit>`, made from
   the project's `main` or `master` branch.
-- In the worktree, sync runs the project's `bin/dev verify`, when it has the
-  `tooling` layer, and commits.
+- In the worktree, sync runs `bun install` where a `package.json` changed, in
+  `tools/` or at the root, runs the project's `bin/dev verify`, when it has the
+  `tooling` layer, and commits, each changed `package.json` with its
+  `bun.lock`.
 - The project's own checkout stays untouched. Sync leaves the branch in the
   project for you to merge, and removes the worktree.
 - When a step fails, the worktree stays with the synced files uncommitted,

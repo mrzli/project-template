@@ -65,6 +65,20 @@ export const LAYER_FILES: Readonly<Record<string, string>> = {
   '/repo/layers/languages/rust/apps/cli/src/main.rs': 'fn main() {}\n',
 };
 
+// The layer files with a workspace layer, whose root package links a library.
+export const WORKSPACE_FILES: Readonly<Record<string, string>> = {
+  ...LAYER_FILES,
+  '/repo/layers/workspace/sync.json': JSON.stringify(
+    manifestOf({
+      description: 'A workspace.',
+      requires: ['base', 'tooling'],
+      starting: ['package.json'],
+    }),
+  ),
+  '/repo/layers/workspace/package.json':
+    '{ "name": "{{name}}", "dependencies": { "text": "link:.links/mrzli-jslib/text" } }',
+};
+
 export const BLOCK =
   "# project-template begin: the template's sync overwrites edits from here to the end line\n/tmp/\n# project-template end\n";
 
@@ -80,6 +94,8 @@ export function worldOf(world: World = {}) {
   const captured: Step[] = [];
   const shown: string[] = [];
   const files = world.files ?? LAYER_FILES;
+  // The files with those that the command wrote.
+  const contents = new Map(Object.entries(files));
   const kinds = world.kinds ?? {};
   const stdout: Readonly<Record<string, string>> = {
     'git log of the layers': `${COMMIT}\n`,
@@ -99,9 +115,10 @@ export function worldOf(world: World = {}) {
         return Promise.reject(new Error(`cannot write ${path}`));
       }
       done.push(`write ${path}: ${content}`);
+      contents.set(path, content);
       return Promise.resolve();
     },
-    readText: (path) => Promise.resolve(files[path]),
+    readText: (path) => Promise.resolve(contents.get(path)),
     readTemplateFile: (path) => {
       const content = files[path];
       return Promise.resolve(
@@ -111,7 +128,9 @@ export function worldOf(world: World = {}) {
       );
     },
     writeFile: (path, bytes, mode) => {
-      done.push(`write ${path} ${mode.toString(8)}: ${new TextDecoder().decode(bytes)}`);
+      const content = new TextDecoder().decode(bytes);
+      done.push(`write ${path} ${mode.toString(8)}: ${content}`);
+      contents.set(path, content);
       return Promise.resolve();
     },
     removeFile: (path) => {
@@ -133,6 +152,18 @@ export function worldOf(world: World = {}) {
           .map((path) => path.slice(folder.length + 1))
           .toSorted(),
       ),
+    // Every library is there, set up, and no links are made yet.
+    link: {
+      pathExists: (path) => Promise.resolve(!path.includes('/.links/')),
+      readLink: () => Promise.resolve(undefined),
+      listFolder: () => Promise.resolve(undefined),
+      replaceLink: (path, target) => {
+        done.push(`link ${path} ${target}`);
+        return Promise.resolve();
+      },
+      removeLink: () => Promise.reject(new Error('no link to remove')),
+      removeEmptyFolder: () => Promise.reject(new Error('no folder to remove')),
+    },
     pathKind: (path) => Promise.resolve(kinds[path] ?? 'missing'),
     runStepCaptured: (step: Step) => {
       captured.push(step);
