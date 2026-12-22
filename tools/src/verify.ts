@@ -11,6 +11,11 @@ import { CHECKS_FILE, readChecks } from './checks';
 // TypeScript source, which bun test needs as bin/dev does.
 const sourceCondition = '@mrzli-jslib/source';
 
+// The time limit of each of the tools' tests, in milliseconds. Some start
+// programs, which can take longer than Bun's default of 5 seconds while other
+// checks run beside them. The test script in package.json has the same limit.
+const testTimeLimit = 60_000;
+
 // What running steps uses of the outside world.
 export interface StepEffects {
   readonly out: (line: string) => void;
@@ -83,7 +88,11 @@ export function verifySteps(
     { name: 'format check', cwd: tools, argv: [packageProgram(tools, 'oxfmt'), '--check'] },
     { name: 'lint', cwd: tools, argv: [packageProgram(tools, 'oxlint'), '--deny-warnings'] },
     { name: 'type check', cwd: tools, argv: [packageProgram(tools, 'tsc'), '--noEmit'] },
-    { name: 'tests', cwd: tools, argv: [bun, 'test', `--conditions=${sourceCondition}`] },
+    {
+      name: 'tests',
+      cwd: tools,
+      argv: [bun, 'test', `--conditions=${sourceCondition}`, `--timeout=${testTimeLimit}`],
+    },
     ...layerChecks,
   ];
 }
