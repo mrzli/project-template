@@ -5,7 +5,7 @@ decisions in full. One agent takes both in order.
 
 ## 1. The commands install and update packages outside `tools/`
 
-- **Status:** in progress
+- **Status:** integrated
 - **Decision:** the design's section "The template's commands", with the linking
   of libraries for a workspace in `tools/src/bootstrap/`.
 - **Footprint:** `tools/src/` (create, add, sync, update-deps, layers, verify),
@@ -13,11 +13,13 @@ decisions in full. One agent takes both in order.
   conventions.
 - **Depends on:** nothing
 - **Model:** Opus, since the interfaces are left to the implementer.
-- **Times:** started 2026-12-22 01:35
+- **Times:** started 2026-12-22 01:35, integrated 2026-12-22 02:18 with item 2
+- **Measurements:** Opus, no restarts. The first run of the required checks
+  passed. Review: 0 blocking, 1 major, 6 minor, 3 nits, one fix round.
 
 ## 2. The layer `workspaces/typescript`
 
-- **Status:** agreed
+- **Status:** integrated
 - **Decision:** the design's sections "`workspaces/typescript`" and "Lint in
   steps", and `vitest.unit.config.ts` in `languages/typescript`.
 - **Footprint:** `layers/workspaces/typescript/`, `layers/languages/typescript/`,
@@ -25,3 +27,10 @@ decisions in full. One agent takes both in order.
   `README.md`, `AGENTS.md`.
 - **Depends on:** 1
 - **Model:** Opus, in the same agent as item 1.
+- **Times:** integrated 2026-12-22 02:18. The agent ran 40 minutes for both items, and then
+  once more for the change below.
+- **Measurements:** Opus, no restarts. The first run of the required checks
+  passed. Review: 0 blocking, 0 major, 6 minor, 5 nits, two nits declined. The
+  review of its fixes: 1 major, 1 minor, 3 nits, all fixed. Then the type check
+  was tightened to the nearest `tsconfig.json`, a choice of the main session.
+  Review: 1 minor, 3 nits, all fixed.
