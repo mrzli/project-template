@@ -1,0 +1,9 @@
+{
+  "name": "@{{name}}/greeting",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

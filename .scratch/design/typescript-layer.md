@@ -2,7 +2,7 @@
 
 **Partly agreed.** On 2026-12-22 the user agreed to two layers (decision 1) and
 to relying on the order of Oxlint's overrides, with a test (decision 2), and so
-to the first slice. The user then agreed to slices 2 and 3. Slices 1 and 2 are
+to the first slice. The user then agreed to slices 2 and 3. Slices 1 to 3 are
 built.
 Decision 3 is open, and slices 4 and 5 are still a proposal. It builds on the
 decisions in
@@ -68,7 +68,7 @@ Requires `base`, as now. It owns:
 | `docs/conventions/shared/typescript/` | the rules, as now |
 | `tsconfig.base.json` | the libraries' compiler options, with `noEmit`, no DOM and `types: []` |
 | `.oxlintrc.base.json` | the libraries' lint rules, without `id-length` and the four `jsdoc/require-…` rules, and with `**/src/**` and `**/test/**` in place of `src/**` and `test/**` |
-| `vitest.unit.config.ts` | a Vitest project named `unit`: `**/test/unit/**/*.test.ts`, in Node, with the `@mrzli-jslib/source` condition. Not built yet: it waits for slice 3, which uses it |
+| `vitest.unit.config.ts` | a Vitest project named `unit`: `**/test/unit/**/*.test.ts`, in Node, with the `@mrzli-jslib/source` condition. It leaves out `.links/`, since Vitest follows the links to the libraries, and other checkouts and temporary files of the project |
 
 The same three files worked unchanged in a monorepo and in a lone library with
 `src/` and `test/unit/` at its root (ran). A library layer can add
@@ -121,13 +121,17 @@ The project owns the list of workspace folders, which starts as `apps/*` and
 | `tsconfig.json` | started | covers the root's own `*.config.ts` files |
 | `bunfig.toml` | merged block | exact versions, three days' minimum age, the isolated linker. The project adds tables such as `[install.cache]` outside the block. |
 | `.gitignore` | merged block | `node_modules/` and `.links/` |
-| `tools/src/typescript/`, `tools/test/typescript/` | owned | the scripts of the checks below |
+| `tools/src/typescript/`, `tools/test/typescript/` | owned | the program of the checks below, `main.ts`, with the commands `install [--frozen-lockfile]` and `type-check` |
+| `docs/conventions/shared/typescript-workspace/` | owned | the rules of the workspace: a package's folder, dependencies, Vitest as the runner, lint exceptions |
 | `tools/checks.json` | merged | the checks |
 
 The started `ignorePatterns` leave out `tools/`, which has its own check,
-Markdown, TOML, the lockfile, and two files that a sync writes in its own
-layout: `.oxfmtrc.json` and `.project-template.json`. Without this, the format
-check failed on a new project with six layers (ran).
+Markdown, TOML, the lockfile, and three files that a sync writes in its own
+layout: `.oxfmtrc.json`, `.project-template.json` and the root `package.json`.
+Without the first two, the format check failed on a new project with six layers
+(ran). Oxfmt sorts `package.json`'s keys and dependencies, and a sync adds a
+later layer's dependencies at the end, which would fail the check (ran for the
+sorting).
 
 ### The checks
 
@@ -143,10 +147,14 @@ check failed on a new project with six layers (ran).
   `tools/.oxlintrc.json` although `tools/` is ignored, and refuses its
   type-aware setting (ran). So exceptions for one package go in the root file,
   as an override with its path.
-- **Order.** Today the file only says that steps run in order. `packages` gets a
-  new optional field, `"prepares": true`: it runs first and alone. All other
-  steps are independent, so a project may run them side by side. The template's
-  own `verify` keeps running them in order.
+- **Order.** `packages` has the optional field `"prepares": true`: it runs first
+  and alone. All other steps are independent, so a project may run them side by
+  side. The template's own `verify` runs them in order. `readChecks` gives the
+  steps that prepare first, whichever entry they are in.
+- **After a change to a `package.json`,** the frozen install fails and names the
+  command `bun tools/src/typescript/main.ts install`, which links the libraries
+  and updates `bun.lock`. `bun install` alone fails for a library that is not
+  linked yet.
 - **The lab** runs these steps as parts of its own `verify`, and drops its own
   Oxlint, Oxfmt, type check and Node test parts. Its browser tests, Storybook,
   page tests and Python checks stay.
@@ -167,6 +175,16 @@ On a copy of the lab (ran):
 
 It also found two files that nothing checks today: `vitest.config.ts` and
 `vitest.setup.ts`.
+
+The built script runs half as many side by side as there are processors. With 53
+small configurations on 24 processors (ran), in seconds:
+
+| Side by side | 1 | 2 | 3 | 4 | 6 | 12 | 24 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Seconds | 1.81 | 1.03 | 0.78 | 0.66 | 0.53 | 0.44 | 0.42 |
+
+It shows an error once, although each configuration that reads the file reports
+it, and then the configurations that failed.
 
 **Rejected:**
 
@@ -204,14 +222,15 @@ cannot use the catalog, since Bun allows one only with `workspaces` (ran).
 
 | Command | Change |
 | --- | --- |
+| `add` | Leaves out `libs/greeting` in a project with its own root `package.json`, as it does Rust's starting program for a `Cargo.toml`. |
 | `create`, `add` | With a workspace: link the libraries, then `bun install` at the root before `verify`, which writes `bun.lock`. No layer ships this lockfile, since its content depends on the project's layers. |
 | `sync` | When the root `package.json` changes: link, install, and commit `bun.lock` too. Today a sync passes and commits `package.json` without the lockfile (ran). |
 | `update-deps` | Reads the versions of every layer's `package.json`, also in `catalog`, resolves them once, and writes each place. |
 | `layers`, `verify` | Refuse two versions of one package across layers. |
-| `verify-layers` | Covers `workspaces/` too. It passed with stand-ins for both layers, React and Rust in one project (ran, without the type check script). |
+| `verify-layers` | Covers `workspaces/` too, together with Rust in one project (ran). |
 
-The code that links libraries takes one package today. It gets a form for a
-workspace in `tools/src/bootstrap/`, which `sync` and the `packages` step share.
+`linkWorkspaceLibraries` in `tools/src/bootstrap/` links the libraries of a
+workspace, for these commands and the `packages` step.
 
 ## `tools/` and the shared files
 
@@ -244,16 +263,16 @@ layer's design decides whether that needs help.
    check. `update-deps` also runs the check of every layer before it writes when
    a version outside the `tooling` layer moves, since this repository's own
    `verify` does not run those layers' checks.
-3. `workspaces/typescript`, with its scripts and checks. From here, `create`
-   makes a TypeScript monorepo.
+3. **Built:** `workspaces/typescript`, with its scripts and checks. From here,
+   `create` makes a TypeScript monorepo.
 4. The lab takes it, as below.
 5. The React layer, from its own design.
 
-Slices 2 and 3 go into use together, since the layer needs the commands.
-
 ## What the lab does
 
-1. Moves its catalog to the top level, and takes the layer.
+1. Moves its catalog to the top level, moves its own `[install]` table of
+   `bunfig.toml` into the layer's block, since TOML allows a table once, adds the
+   run of `tools/checks.json` to its `verify`, and takes the layer.
 2. Moves tests and stories into test folders, gives each its `tsconfig.json`,
    and settles its `@/` imports.
 3. Reformats to 100 columns, while no other branch is open.
@@ -276,9 +295,10 @@ name must be repeated, since Vitest never inherits it (documented, ran).
 
 ## Not verified
 
-- The scripts for packages and the type check exist only as a small stand-in
-  for the second. Linked libraries were not tried in a new workspace.
 - The time of the lab's type check after the real split: the 49 configurations
   repeat the same files, and the 7 for apps failed because of the `@/` alias.
-- `update-deps` over several layers.
+- Bun's documentation does not say that a folder which a `workspaces` pattern
+  matches may lack a `package.json`, as Rust's `apps/cli` does under `apps/*`. It
+  refers to npm's format, which counts only folders with one. It works (ran), and
+  `verify-layers` fails when that changes.
 - The lint findings in the lab under the final base file.

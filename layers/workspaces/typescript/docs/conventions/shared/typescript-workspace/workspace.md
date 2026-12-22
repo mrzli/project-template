@@ -1,0 +1,65 @@
+The template in mrzli/project-template owns this file. Edit it there, in `layers/workspaces/typescript/docs/conventions/shared/typescript-workspace/`, not in this copy, which a sync overwrites.
+
+# TypeScript workspace
+
+These rules apply to the TypeScript packages of the project's Bun workspace,
+which the `workspaces` list in the root `package.json` finds. They add to the
+TypeScript rules in `docs/conventions/shared/typescript/`. `tools/` is no
+package of the workspace, and has its own rules in `tools/AGENTS.md`.
+
+## A package
+
+```text
+libs/greeting/
+  package.json
+  src/tsconfig.json
+  src/index.ts
+  src/greeting.ts
+  test/unit/tsconfig.json
+  test/unit/greeting.test.ts
+```
+
+- Each folder of code, such as `src/` and `test/unit/`, has its own
+  `tsconfig.json`, which extends the root's `tsconfig.base.json`. So the source
+  does not see the tests' types. A folder whose code runs in Node or Bun names
+  those types in its own file, such as `"types": ["bun"]`, and its package lists
+  the package that has them.
+- The type check finds every `tsconfig.json` by itself, and fails for a
+  TypeScript file that none of them covers.
+- A package lists every package that it imports in its own `package.json`.
+  `node_modules` is isolated, so it finds no other.
+
+## Dependencies
+
+- A package that several packages use has its version in the `catalog` of the
+  root `package.json`, and each names it as `"catalog:"`.
+- A package of the workspace is `"workspace:*"`.
+- A `@mrzli-jslib/<name>` library is
+  `"link:.links/mrzli-jslib/<name>"` in the package that uses it.
+- After a change to a `package.json`, run
+  `bun tools/src/typescript/main.ts install`, and commit `bun.lock` with it. It
+  links the libraries, which `bun install` alone does not, and then installs.
+
+## Tests
+
+- Vitest runs the tests, and they import `describe`, `it`, `expect` and
+  `expectTypeOf` from `vitest`, so the package has `"vitest": "catalog:"` in
+  its `devDependencies`.
+- Unit tests go in `test/unit/`, and run in Node.
+- Each kind of test is a Vitest project of its own, in a root file named
+  `vitest.<kind>.config.ts`, which the root `vitest.config.ts` finds. Run one
+  kind with `node_modules/.bin/vitest run --project <kind>`.
+- The packages have no scripts for their checks or tests. `bin/dev verify` runs
+  them for the whole workspace.
+
+## Exceptions to the lint rules
+
+The root `.oxlintrc.json` holds the project's exceptions, as entries in
+`overrides`. An `.oxlintrc.json` in a package has no effect.
+
+- An exception for one package is an entry with its path, such as
+  `{ "files": ["apps/web/**"], "rules": { "func-style": "off" } }`.
+- A project that takes the rules in steps lists the ones it has not taken in an
+  entry for `**`, which is the last one. Taking a rule removes its line.
+- Turning a rule off in the top-level `rules` does not work for a rule that the
+  base file sets for some paths only.

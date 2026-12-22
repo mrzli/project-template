@@ -1,8 +1,8 @@
 {
-  "description": "TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options and lint rules.",
+  "description": "TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options, lint rules and unit test configuration.",
   "requires": ["base"],
   "owned": {
-    "files": [".oxlintrc.base.json", "tsconfig.base.json"],
+    "files": [".oxlintrc.base.json", "tsconfig.base.json", "vitest.unit.config.ts"],
     "folders": ["docs/conventions/shared/typescript"]
   },
   "starting": [],

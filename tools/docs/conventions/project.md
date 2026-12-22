@@ -30,7 +30,7 @@ layer's.
 
 - `bin/dev verify-layers` makes a project of every layer under `layers/` as
   `verify` makes its copy, in `.scratch/temp/layers-check/`, runs that
-  project's `bin/dev verify`, which runs the language layers' checks too,
+  project's `bin/dev verify`, which runs the other layers' checks too,
   removes the project, also when a step fails or throws, and exits with
   `verify`'s status. It reads the layers from the checkout, committed or
   not. An unsound layer fails it before it writes anything. It is no part of
@@ -100,9 +100,11 @@ layer's.
   that cannot be filled, and uncommitted changes in the paths it writes. It
   writes the owned files and merged parts of all the project's layers (the
   marker records one template commit for all), the starting files of the
-  given layers that the project lacks (without the other starting files of
-  `languages/rust` when the project has its own root `Cargo.toml`, since
-  they are one workspace with it; it reports them as left out),
+  given layers that the project lacks (without the starting program of
+  `languages/rust` when the project has its own root `Cargo.toml`, and the
+  starting package of `workspaces/typescript` when it has its own root
+  `package.json`, since they may be outside its workspace; it reports them as
+  left out),
   `{{description}}` filled with a fill mark for the description, and the
   marker with the project's layers followed by the given ones. It runs the
   install at the root when it wrote a `package.json` outside `tools/`, and
@@ -321,8 +323,8 @@ through the copy check, so run `bin/dev verify` after changing it.
   takes the name.
 - `src/cargo-name.ts`: the project names that Cargo refuses for the starting
   program of the `languages/rust` layer.
-- `src/rust-starting-files.ts`: which starting files of the `languages/rust`
-  layer `add` leaves out.
+- `src/starting-packages.ts`: which starting files of the layers that start a
+  workspace `add` leaves out.
 - `src/repo.ts`: the policy of `repo create`: the `gh` and `git` steps and
   what their answers mean.
 - `src/run-repo-create.ts`: `repo create`, and `createRepository`, which

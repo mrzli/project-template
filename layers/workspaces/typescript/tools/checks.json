@@ -1,0 +1,36 @@
+{
+  "workspaces/typescript": [
+    {
+      "name": "packages",
+      "folder": "tools",
+      "command": [
+        "bun",
+        "--no-env-file",
+        "src/typescript/main.ts",
+        "install",
+        "--frozen-lockfile"
+      ],
+      "prepares": true
+    },
+    {
+      "name": "format check",
+      "folder": ".",
+      "command": ["node_modules/.bin/oxfmt", "--check"]
+    },
+    {
+      "name": "lint",
+      "folder": ".",
+      "command": ["node_modules/.bin/oxlint", "--deny-warnings", "--disable-nested-config"]
+    },
+    {
+      "name": "type check",
+      "folder": "tools",
+      "command": ["bun", "--no-env-file", "src/typescript/main.ts", "type-check"]
+    },
+    {
+      "name": "unit tests",
+      "folder": ".",
+      "command": ["node_modules/.bin/vitest", "run", "--project", "unit"]
+    }
+  ]
+}

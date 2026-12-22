@@ -1,0 +1,44 @@
+{
+  "description": "A TypeScript monorepo: a Bun workspace with a starting package, one version of each dependency, and its format, lint, type and test checks.",
+  "requires": ["base", "tooling", "languages/typescript"],
+  "owned": {
+    "files": [],
+    "folders": [
+      "docs/conventions/shared/typescript-workspace",
+      "tools/src/typescript",
+      "tools/test/typescript"
+    ]
+  },
+  "starting": [
+    ".oxfmtrc.json",
+    ".oxlintrc.json",
+    "libs/greeting/package.json",
+    "libs/greeting/src/greeting.ts",
+    "libs/greeting/src/index.ts",
+    "libs/greeting/src/tsconfig.json",
+    "libs/greeting/test/unit/greeting.test.ts",
+    "libs/greeting/test/unit/tsconfig.json",
+    "package.json",
+    "tsconfig.json",
+    "vitest.config.ts"
+  ],
+  "merged": {
+    "json": [
+      {
+        "path": "package.json",
+        "fields": ["private", "type"],
+        "objects": ["catalog", "devDependencies"]
+      },
+      {
+        "path": ".oxfmtrc.json",
+        "fields": ["printWidth", "singleQuote", "sortImports"],
+        "objects": []
+      },
+      { "path": "tools/checks.json", "fields": ["workspaces/typescript"], "objects": [] }
+    ],
+    "text": [
+      { "path": ".gitignore", "source": "gitignore.lines", "comment": "#" },
+      { "path": "bunfig.toml", "source": "bunfig.toml.lines", "comment": "#" }
+    ]
+  }
+}

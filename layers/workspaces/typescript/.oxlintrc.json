@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./.oxlintrc.base.json"],
+  "plugins": [],
+  // tools/ is a package of its own, with its own lint check.
+  "ignorePatterns": ["/tools/**"],
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  // The exceptions to the base file's rules: for one package, an entry with its
+  // path, such as "apps/web/**", and for a rule that the whole project has not
+  // taken yet, an entry for "**", which goes last.
+  "overrides": []
+}

@@ -16,7 +16,7 @@ import {
   targetValues,
 } from './project-target';
 import { changesRootPackages, installNewRootPackages, ROOT_LOCKFILE } from './root-packages';
-import { cargoManifest, leftOutStartingFiles } from './rust-starting-files';
+import { cargoManifest, leftOutStartingFiles } from './starting-packages';
 import { readTemplate, type TemplateEffects } from './template';
 import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from './template-commit';
 
@@ -24,9 +24,9 @@ import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from '
 // repository, which may be a project of the template already. It writes the
 // owned files and the layers' parts of the merged files of all the project's
 // layers, as a sync would, copies the starting files of the layers added that
-// the project lacks and keeps the ones it has, without the Rust layer's
-// starting program in a project with its own root Cargo.toml, and records the
-// template's newest commit and the layers in the marker file. It runs bun
+// the project lacks and keeps the ones it has, without the package that a layer
+// starts in its workspace when the project has the workspace's root manifest,
+// and records the template's newest commit and the layers in the marker file. It runs bun
 // install at the root when it writes a package.json outside tools/, then the
 // project's own bin/dev verify when the project has the tooling layer, and
 // commits nothing.
@@ -107,7 +107,8 @@ export async function runAdd(
   const added = combineLayers(layers, args.layers).starting;
   const existing = await readSetFiles(checkoutFiles(target, effects), combined, [...added.keys()]);
   const leftOut = leftOutStartingFiles(layers, added, existing);
-  const starting = new Map([...added].filter(([path]) => !leftOut.includes(path)));
+  const leftOutPaths = leftOut.map(({ path }) => path);
+  const starting = new Map([...added].filter(([path]) => !leftOutPaths.includes(path)));
   const folderNameProblems = [
     ...nameProblems(targetName(target), takesName(starting, existing, 'package.json')),
     ...(takesName(starting, existing, cargoManifest) ? cargoNameProblems(targetName(target)) : []),
@@ -162,8 +163,8 @@ export async function runAdd(
   for (const path of plan.kept) {
     effects.out(`  kept the project's own ${path}`);
   }
-  for (const path of leftOut) {
-    effects.out(`  left out ${path}, since the project has its own Cargo.toml`);
+  for (const { path, manifest } of leftOut) {
+    effects.out(`  left out ${path}, since the project has its own ${manifest}`);
   }
 
   if (installs) {

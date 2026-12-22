@@ -10,8 +10,10 @@ them. The layers are data; the program reads them, and `create`, `add` and
   files sit at the paths they have in a project. The layers are `base` (README,
   AGENTS.md, architecture notes, backlog, general conventions), `tooling`
   (`bin/dev` and `tools/`), `languages/typescript` and `languages/rust` (their
-  conventions, for TypeScript the base compiler options and lint rules, and for
-  Rust the Cargo workspace's configuration, starting program and checks). A
+  conventions, for TypeScript the base compiler options, lint rules and unit
+  test configuration, and for Rust the Cargo workspace's configuration, starting
+  program and checks), and `workspaces/typescript` (a TypeScript monorepo: its
+  root package, versions, starting package and checks). A
   layer's `sync.json` says which of its files are owned, starting or merged,
   and which layers it requires.
 - `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
@@ -32,18 +34,26 @@ them. The layers are data; the program reads them, and `create`, `add` and
 ## Dependencies
 
 - The layers depend on each other only through `requires`: `tooling` and
-  `languages/typescript` require `base`, and `languages/rust` requires
-  `base` and `tooling`. The layer check refuses a cycle or an unknown layer.
+  `languages/typescript` require `base`, `languages/rust` requires `base` and
+  `tooling`, and `workspaces/typescript` requires those two and
+  `languages/typescript`. The layer check refuses a cycle or an unknown layer.
 - The tooling layer holds copies of the TypeScript rules, compiler options
   and lint rules from `languages/typescript`, since `tools/` is TypeScript in
   every project. `bin/dev sync .` refreshes the copies from their sources, and
   `verify` checks that they are equal.
+- `workspaces/typescript` has a program of its own in a project's
+  `tools/src/typescript/`, which its checks start. It uses only the tooling
+  layer's `tools/src/bootstrap/`, for the links to the libraries and for running
+  programs, and `bin/dev` does not import it. This repository has no copy, so
+  only `verify-layers` runs its tests.
 - The programs in `tools/src` depend on the layers only as data read from
-  `layers/`, through the checks in `src/layers.ts`. They know two layers by
-  name: `tooling`, and `languages/rust`, for Cargo's rules on a project's
-  name, for the starting program that `add` leaves out of a project with its
-  own `Cargo.toml`, and for the pinned Rust version, which `update-deps` moves
-  from Rust's list of releases at `static.rust-lang.org`. They read the npm
+  `layers/`, through the checks in `src/layers.ts`. They know three layers
+  by name: `tooling`; `languages/rust`, for Cargo's rules on a project's name,
+  for the starting program that `add` leaves out of a project with its own
+  `Cargo.toml`, and for the pinned Rust version, which `update-deps` moves from
+  Rust's list of releases at `static.rust-lang.org`; and
+  `workspaces/typescript`, for the starting package that `add` leaves out of a
+  project with its own `package.json`. They read the npm
   versions in every layer's `package.json`, of which the template allows one
   per package, and install a project's root packages whenever they write a
   `package.json` there, whichever layer it comes from. They also read the

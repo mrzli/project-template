@@ -72,8 +72,8 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
   TypeScript layer's files equal their sources. It also runs the template's own
   verify in a new project copied from the `base` and `tooling` layers under
   `.scratch/temp/template-check/`.
-- `bin/dev verify-layers` too for a change to a language layer (one below
-  `layers/languages/`) or to how the layers' checks run, such as
+- `bin/dev verify-layers` too for a change to a language or workspace layer (one
+  below `layers/languages/` or `layers/workspaces/`) or to how the layers' checks run, such as
   `src/checks.ts` or `src/verify.ts` in `layers/tooling/tools/`. It runs the
-  verify of a new project of every layer, with the languages' own checks, so
+  verify of a new project of every layer, with those layers' own checks, so
   it needs `rustup`, network and build time.

@@ -44,8 +44,8 @@ Agreed on 2026-12-21:
 
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
-monorepo, both agreed. It lists the slices, of which the first two are
-built, and the decision that is open.
+monorepo, both agreed and built. It lists the slices that are left, the lab's
+move and the React layer, and the decision that is open.
 
 Notes from the user, for later:
 
@@ -113,9 +113,9 @@ branches together and packing.
   in their parent folder, `~/projects/personal/mrzli-jslib`.
 - **Agreed on 2026-12-21:** the shared TypeScript rules name no test runner.
   The `tooling` layer's own rules say Bun's, and the library rules Vitest.
-  This is the step for now. Once `languages/typescript` brings Vitest with its
-  settings and packages (item 4), the layer names it outside the shared rules
-  that `tooling` copies, and the library rules drop theirs.
+  This is the step for now. `workspaces/typescript` names Vitest in its own
+  rules. `languages/typescript` has only the unit test configuration, so the
+  library rules keep naming it until the library layers move.
 - **Order, agreed on 2026-12-21:** the trading lab (item 4), whose work gives
   `languages/typescript` what a whole TypeScript project needs; then the move
   of the library layers, if it still pays.
@@ -124,5 +124,5 @@ branches together and packing.
   library may use which; whether creating a library stays a `.meta` command.
 - `.scratch/investigations/library-layers-fit.md` says how well they fit: the
   files well, the commands badly. It lists the decisions still open, and
-  recommends waiting with the rest until `languages/typescript` has a root
-  `package.json`.
+  recommends waiting with the rest until a TypeScript layer has a root
+  `package.json`, which `workspaces/typescript` has.

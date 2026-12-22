@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import type { TemplateFile } from '../src/files';
 import { combineLayers } from '../src/layers';
-import { leftOutStartingFiles } from '../src/rust-starting-files';
+import { leftOutStartingFiles } from '../src/starting-packages';
 import { fileOf, layerOf, layersOf } from './layer-fixture';
 
 const FILES = {
@@ -11,17 +11,29 @@ const FILES = {
   'apps/cli/src/main.rs': 'fn main() {}\n',
 };
 
+const TYPESCRIPT_FILES = {
+  'package.json': '{}\n',
+  'tsconfig.json': '{}\n',
+  'libs/greeting/package.json': '{}\n',
+  'libs/greeting/src/index.ts': 'export {};\n',
+};
+
 const LAYERS = layersOf(
   layerOf('base', { starting: ['README.md'] }, { 'README.md': '# {{name}}\n' }),
   layerOf('languages/rust', { starting: Object.keys(FILES) }, FILES),
+  layerOf('workspaces/typescript', { starting: Object.keys(TYPESCRIPT_FILES) }, TYPESCRIPT_FILES),
 );
-const STARTING = combineLayers(LAYERS, ['base', 'languages/rust']).starting;
+const STARTING = combineLayers(LAYERS, [
+  'base',
+  'languages/rust',
+  'workspaces/typescript',
+]).starting;
 
 function projectWith(paths: readonly string[]): ReadonlyMap<string, TemplateFile> {
   return new Map(paths.map((path) => [path, fileOf('own\n')]));
 }
 
-describe('rust-starting-files', () => {
+describe('starting-packages', () => {
   describe('leftOutStartingFiles()', () => {
     interface Example {
       readonly description: string;
@@ -29,11 +41,16 @@ describe('rust-starting-files', () => {
       readonly expected: readonly string[];
     }
     const EXAMPLES: readonly Example[] = [
-      { description: 'leaves out none in a project without Rust', input: [], expected: [] },
+      { description: 'leaves out none in a project without a workspace', input: [], expected: [] },
       {
         description: 'leaves out the program, and no other file, with a root Cargo.toml',
         input: ['Cargo.toml'],
         expected: ['apps/cli/Cargo.toml', 'apps/cli/src/main.rs'],
+      },
+      {
+        description: 'leaves out the TypeScript package, and no other file, with a package.json',
+        input: ['package.json'],
+        expected: ['libs/greeting/package.json', 'libs/greeting/src/index.ts'],
       },
       {
         description: 'does not count a file that the project has as left out',
@@ -49,9 +66,14 @@ describe('rust-starting-files', () => {
     for (const { description, input, expected } of EXAMPLES) {
       it(description, () => {
         const actual = leftOutStartingFiles(LAYERS, STARTING, projectWith(input));
-        expect(actual).toEqual([...expected]);
+        expect(actual.map(({ path }) => path)).toEqual([...expected]);
       });
     }
+
+    it('names the manifest that is the reason', () => {
+      const actual = leftOutStartingFiles(LAYERS, STARTING, projectWith(['Cargo.toml']));
+      expect(actual[0]).toEqual({ path: 'apps/cli/Cargo.toml', manifest: 'Cargo.toml' });
+    });
 
     it('leaves out none when the Rust layer is not added', () => {
       const { starting } = combineLayers(LAYERS, ['base']);

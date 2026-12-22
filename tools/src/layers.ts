@@ -33,6 +33,9 @@ export const TOOLING_PACKAGE = 'tools/package.json';
 // The layer of a Rust project.
 export const RUST_LAYER = 'languages/rust';
 
+// The layer of a TypeScript monorepo.
+export const TYPESCRIPT_WORKSPACE_LAYER = 'workspaces/typescript';
+
 // The Rust layer's file that pins the Rust version, relative to a project.
 export const RUST_TOOLCHAIN = 'rust-toolchain.toml';
 

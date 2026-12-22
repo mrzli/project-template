@@ -8,7 +8,8 @@ its `sync.json`:
 | --- | --- | --- |
 | `base` | none | What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions, and ignored temporary folders and `.env` files. |
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
-| `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options and lint rules. |
+| `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options, lint rules and unit test configuration. |
+| `workspaces/typescript` | `base`, `tooling`, `languages/typescript` | A TypeScript monorepo: a Bun workspace with a starting package, one version of each dependency, and its format, lint, type and test checks. |
 | `languages/rust` | `base`, `tooling` | Rust: a Cargo workspace with a starting program, a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
 
 What each layer gives a project:
@@ -22,15 +23,36 @@ What each layer gives a project:
 - `tooling`: `bin/dev` and `tools/`. The commands are declared once with
   `@mrzli-jslib/cli`, which reads them, writes their help, and completes them
   in the shell through Archon. Since `tools/` is TypeScript, it owns copies
-  of what `languages/typescript` owns: the rules in
-  `tools/docs/conventions/shared/typescript/`, and the two base files, which
+  of what its code uses from `languages/typescript`: the rules in
+  `tools/docs/conventions/shared/typescript/`, and two base files, which
   `tools/tsconfig.json` and `tools/.oxlintrc.json` extend. It also makes
   `tools/checks.json`, the layers' checks, which `bin/dev verify` runs (see
   "Checks").
 - `languages/typescript`: owns the TypeScript rules in
-  `docs/conventions/shared/typescript/`, and two base files that a project's
-  own configuration extends (see "The TypeScript base files"). The rest comes
-  when a TypeScript project needs it.
+  `docs/conventions/shared/typescript/`, and three files that a project's
+  own configuration builds on (see "The TypeScript base files").
+- `workspaces/typescript`: a monorepo of TypeScript packages, with apps in
+  `apps/` and the packages they share in `libs/`. It starts the root files
+  `package.json`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json` and
+  `vitest.config.ts`, and one small package in `libs/greeting/`. It keeps
+  current, by merging:
+  - in `package.json`, `private`, `type`, and its entries in `devDependencies`
+    and in the `catalog`, which holds the versions that packages share;
+  - in `.oxfmtrc.json`, the line width of 100, single quotes and sorted
+    imports;
+  - in `bunfig.toml`, exact versions, the three-day minimum age and the
+    isolated linker, in an `[install]` table. TOML allows a table once, so a
+    project adds other tables, such as `[install.cache]`, outside the block;
+  - in `.gitignore`, `node_modules/` and `.links/`;
+  - in `tools/checks.json`, its checks: the install of the packages, the format
+    check, lint, the type check and the unit tests.
+
+  It owns the rules in `docs/conventions/shared/typescript-workspace/`, which
+  say how a package is laid out and added, and the program behind two of the
+  checks, in `tools/src/typescript/`. The type check runs the compiler for
+  every `tsconfig.json` that Git lists outside `tools/`, and fails for a
+  TypeScript file that none of them covers, so there is no list of packages to
+  maintain. The project owns the list of workspace folders and `bun.lock`.
 - `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
   `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
   and `rustfmt.toml`. Every Rust project is a Cargo workspace, with its
@@ -54,8 +76,8 @@ What each layer gives a project:
 
 ## The TypeScript base files
 
-The `languages/typescript` layer owns two files that hold the settings of all
-TypeScript code. A project's own files extend them and hold only what differs.
+The `languages/typescript` layer owns three files that hold the settings of all
+TypeScript code. A project's own files build on them and hold only what differs.
 
 - `tsconfig.base.json`: the compiler options. It emits nothing and allows
   neither the DOM nor any package's global types, so a project's file adds
@@ -67,6 +89,10 @@ TypeScript code. A project's own files extend them and hold only what differs.
   `require-yields` off, since only a package that other repositories use needs
   them. The extending file also sets `options`, `categories` and
   `ignorePatterns`, which the base file does not have.
+- `vitest.unit.config.ts`: a Vitest project named `unit`, which runs the tests
+  in every `test/unit/` folder in Node and reads linked `@mrzli-jslib`
+  libraries from their source. It needs `vitest` where the file is, and does
+  nothing until a `vitest.config.ts` lists it in `projects`.
 
 To turn off a rule that the base file sets for some paths only, such as
 `func-style` in `src/`, a project's file needs an entry in its `overrides`.
@@ -120,6 +146,8 @@ description -->`, since it is given no description. In a TOML file, such as
 ## Requirements
 
 - Bun and Git.
+- Node.js, for a project with the `tooling` layer, whose format, lint, type and
+  test programs start with `node`.
 - The `@mrzli-jslib` libraries, checked out at
   `~/projects/personal/mrzli-jslib`. A project with the `tooling` layer
   finds them two folders above itself, as `<root>/mrzli-jslib` for a
@@ -140,7 +168,8 @@ description -->`, since it is given no description. In a TOML file, such as
 | `bin/dev`, `tools/` | This repository's own tooling, itself a project of the `tooling` layer. |
 
 Run `bin/dev verify` to check this repository and the layers, and
-`bin/dev verify-layers` to also run the checks of the language layers.
+`bin/dev verify-layers` to also run the checks of the language and workspace
+layers.
 
 ## How a project takes a layer
 
@@ -275,8 +304,10 @@ layers to add. It:
    and `{{description}}` filled with a fill mark for the description. It
    keeps the starting files the project has, such as its own `README.md`,
    and reports them. A project with its own root `Cargo.toml` gets no
-   starting program from `languages/rust`, since the program would be outside
-   the project's own workspace. `add` reports the files it left out.
+   starting program from `languages/rust`, and one with its own root
+   `package.json` no starting package from `workspaces/typescript`, since it
+   may be outside the project's own workspace. `add` reports the files it left
+   out.
 3. Writes `.project-template.json` with the newest commit of this repository
    that changed `layers/`, and the project's layers, and removes the old
    marker.
@@ -394,8 +425,8 @@ them, and exits with code 1 when there is any.
 
 ### `bin/dev verify-layers`
 
-Checks every layer in a new project, with the checks of the language layers,
-which `bin/dev verify` of this repository does not run. It makes a throwaway
+Checks every layer in a new project, with the checks of the language and
+workspace layers, which `bin/dev verify` of this repository does not run. It makes a throwaway
 project of every layer under `layers/` in `.scratch/temp/layers-check/`, runs
 that project's `bin/dev verify`, removes the project, whether it passed or
 failed, and exits with `verify`'s status. It reads the layers as they are in
@@ -403,7 +434,7 @@ the checkout, committed or not.
 
 It needs what the languages' checks need: `rustup`, which installs the pinned
 Rust version when it is missing, network, and the time of a build. Run it
-after a change to a language layer or to how the layers' checks run.
+after a change to a language or workspace layer or to how the layers' checks run.
 
 ## After `create`
 
@@ -416,7 +447,8 @@ In the project:
 2. Add the project's own commands.
 3. Write the project's specifics in `tools/docs/conventions/project.md`.
 4. Make `bin/dev verify` the project's required check.
-5. If the project runs Oxlint or oxfmt from its root, leave `tools/` out of
+5. If the project runs Oxlint or oxfmt from its root without the
+   `workspaces/typescript` layer, which already does this, leave `tools/` out of
    those runs. Add that rule to the project's root `AGENTS.md`, where an agent
    that changes the root's lint or format configuration reads it.
 6. Push it, with `git push -u origin master`, once the marks are filled and
@@ -429,7 +461,8 @@ rule in `layers/base/AGENTS.md` that says to read the conventions.
 Why `tools/` stays out of root runs:
 
 - The owned `tools/.oxlintrc.json` is type-aware. An Oxlint run from the root
-  fails on a type-aware configuration nested in `tools/`.
+  fails on a type-aware configuration nested in `tools/`, also when `tools/` is
+  ignored, unless it runs with `--disable-nested-config`.
 - A root oxfmt run leaves `tools/` out so that only the owned `.oxfmtrc.json`
   formats it.
 - `bin/dev verify` lints and formats `tools/` with the owned configurations.
