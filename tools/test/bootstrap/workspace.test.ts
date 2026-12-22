@@ -7,6 +7,7 @@ import {
   linkWorkspaceLibraries,
   type LockfileMode,
   workspaceFolders,
+  workspacePackageFolders,
   workspacePatterns,
 } from '../../src/bootstrap/workspace';
 
@@ -54,6 +55,49 @@ function effectsOf(files: Readonly<Record<string, string>>, gitProblem?: string)
 }
 
 describe('workspace', () => {
+  describe('workspacePackageFolders()', () => {
+    const find = (files: Readonly<Record<string, string>>, gitProblem?: string) =>
+      workspacePackageFolders('/p', effectsOf(files, gitProblem).effects);
+
+    it('gives the folders that the patterns match, without a removed or a deleted one', async () => {
+      const files = {
+        '/p/package.json': JSON.stringify({ workspaces: ['libs/*', '!libs/two'] }),
+        '/p/libs/one/package.json': '{}',
+        '/p/libs/two/package.json': '{}',
+        '/p/tools/package.json': '{}',
+      };
+      expect(await find(files)).toEqual({ kind: 'found', folders: ['libs/one'] });
+    });
+
+    it('gives none for a root without a workspace', async () => {
+      expect(await find({ '/p/package.json': '{}', '/p/libs/one/package.json': '{}' })).toEqual({
+        kind: 'found',
+        folders: [],
+      });
+    });
+
+    it('gives the problem of a pattern that leaves the project', async () => {
+      expect(await find({ '/p/package.json': JSON.stringify({ workspaces: ['../x'] }) })).toEqual({
+        kind: 'problem',
+        problem:
+          'the workspaces pattern ../x in /p/package.json is not a path inside the project, relative to it',
+      });
+    });
+
+    it('gives the problem of a root package.json that is missing or no JSON, and of Git', async () => {
+      expect(await find({})).toEqual({
+        kind: 'problem',
+        problem: 'package.json is missing in /p',
+      });
+      expect(await find({ '/p/package.json': '{' })).toEqual({
+        kind: 'problem',
+        problem: '/p/package.json is not valid JSON',
+      });
+      const files = { '/p/package.json': JSON.stringify({ workspaces: ['libs/*'] }) };
+      expect(await find(files, 'git failed')).toEqual({ kind: 'problem', problem: 'git failed' });
+    });
+  });
+
   describe('linkWorkspaceLibraries()', () => {
     it('links the libraries of the root and of each package of the workspace', async () => {
       const world = effectsOf({

@@ -169,7 +169,8 @@ leaves `checks.json` out, since the sync writes it in its own layout.
 - A project with a `package.json` at its root links libraries there, and in the
   packages of its Bun workspace, in the same form, relative to each package's
   own folder. `installWorkspace` from `bootstrap` makes all those links, which
-  `bun install` needs first, and installs.
+  `bun install` needs first, and installs. Where the project's code needs the
+  workspace's packages, take their folders from `workspacePackageFolders` there.
 - The tools test with Bun's runner, through the package's `test` script. Tests
   import `describe`, `it` and `expect` from `bun:test`, and `expectTypeOf` for
   type tests from there too, in the ordinary test file. They are in `test/`, and the tools have one kind
