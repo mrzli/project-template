@@ -65,9 +65,8 @@ TypeScript code. A project's own files extend them and hold only what differs.
   monorepo and in a package with one `src/` at its root. It leaves
   `jsdoc/require-param`, `require-property`, `require-returns` and
   `require-yields` off, since only a package that other repositories use needs
-  them. The extending file also sets
-  `options`, `categories` and `ignorePatterns`, which the base file does not
-  have.
+  them. The extending file also sets `options`, `categories` and
+  `ignorePatterns`, which the base file does not have.
 
 To turn off a rule that the base file sets for some paths only, such as
 `func-style` in `src/`, a project's file needs an entry in its `overrides`.
