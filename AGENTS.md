@@ -73,8 +73,8 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
   verify in a new project copied from the `base` and `tooling` layers under
   `.scratch/temp/template-check/`.
 - `bin/dev verify-layers` too for a change to a language, workspace or app layer
-  (one below `layers/languages/`, `layers/workspaces/` or `layers/apps/`), to how the layers' checks
-  run, such as `src/checks.ts` or `src/verify.ts` in `layers/tooling/tools/`, or
-  to `src/bootstrap/` there, which a workspace or app layer's program uses. It runs the
-  verify of a new project of every layer, with those layers' own checks, so
-  it needs `rustup`, network and build time.
+  (one below `layers/languages/`, `layers/workspaces/` or `layers/apps/`), to how
+  the layers' checks run, such as `src/checks.ts` or `src/verify.ts` in
+  `layers/tooling/tools/`, or to `src/bootstrap/` there, which a workspace or app
+  layer's program uses. It runs the verify of a new project of every layer, with
+  those layers' own checks, so it needs `rustup`, network and build time.

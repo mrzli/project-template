@@ -369,8 +369,8 @@ layers to add. It:
 
    In a project that takes `apps/browser`, the `workspaces` list in the root
    `package.json` must match `apps/web` and `libs/page-test`. Without that, the
-   install leaves their packages out, and the type check fails. A project that has
-   its own pages removes the `apps/web/` that `add` starts.
+   install or the type check fails. A project that has its own pages removes the
+   `apps/web/` that `add` starts.
 
 It commits nothing.
 

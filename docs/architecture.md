@@ -37,7 +37,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
 - The layers depend on each other only through `requires`: `tooling` and
   `languages/typescript` require `base`, `languages/rust` requires `base` and
   `tooling`, `workspaces/typescript` requires those two and
-  `languages/typescript`, and `apps/browser` requires all of those but Rust's. The layer check refuses a cycle or an unknown layer.
+  `languages/typescript`, and `apps/browser` requires all of those but Rust's. The
+  layer check refuses a cycle or an unknown layer.
 - The tooling layer holds copies of the TypeScript rules, compiler options
   and lint rules from `languages/typescript`, since `tools/` is TypeScript in
   every project. `bin/dev sync .` refreshes the copies from their sources, and

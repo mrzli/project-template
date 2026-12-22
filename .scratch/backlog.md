@@ -146,3 +146,12 @@ Left: the user's planned 2D browser game in TypeScript starts from it, and repor
 what does not fit. The lab may take the layer after that, if the user wants. The
 design splits the React layer of item 4 in two: the browser's parts, built, and
 React's on top when that layer is due.
+
+## 13. One unit for listing a project's files through Git
+
+`tools/src/typescript/type-check.ts` in `workspaces/typescript`,
+`tools/src/browser/config-folders.ts` in `apps/browser` and
+`src/bootstrap/workspace.ts` in `tooling` each list files with `git ls-files`,
+without the deleted ones and duplicates. Found by the review of the browser layer.
+One function in `src/bootstrap/` could serve all three. It changes files that every
+project gets at its next sync, so it was left out of that layer's work.
