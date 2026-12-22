@@ -4,10 +4,9 @@
 to relying on the order of Oxlint's overrides, with a test (decision 2), and so
 to the first slice. The user then agreed to slices 2 and 3. Slices 1 to 3 are
 built.
-Decision 3 is open, and slices 4 and 5 are still a proposal. It builds on the
-decisions in
-backlog item 4 and on `.scratch/investigations/trading-lab-fit.md`. Facts are
-marked as **ran**, **documented** or **assumed**. The trials ran in temporary
+Decisions 3 and 4 are open, and slices 4 and 5 are still a proposal. It builds
+on the decisions in backlog item 4 and on
+`.scratch/investigations/trading-lab-fit.md`. Facts are marked as **ran**, **documented** or **assumed**. The trials ran in temporary
 copies on 2026-12-22, with Bun 1.5.0, TypeScript 7.0.2, Oxlint 1.97.0, Oxfmt
 0.82.0 and Vitest 5.1.2.
 
@@ -58,6 +57,16 @@ Ordered by what blocks the most.
    Recommended: (a). The alias needs a setting in TypeScript, Vite and Vitest,
    and it breaks when the source gets a `tsconfig.json` of its own. This can
    wait until the lab takes the layer.
+4. **What counts as covered by the type check.** Raised by the review of slice 3.
+   A source file without a `tsconfig.json` in its own folder counts as covered
+   when a test's configuration reads it, so it can use the tests' types unnoticed
+   (ran).
+   - (a) A file is covered when any configuration reads it, as built.
+   - (b) Its nearest `tsconfig.json` must read it, which is the one that editors
+     and Oxlint use.
+
+   Open. Recommended: (b), since it keeps the rule that the source does not see
+   the tests' types.
 
 ## `languages/typescript`
 
