@@ -17,7 +17,7 @@ Review both projects against the template and bring them up to date with it.
 The order agreed on 2026-12-21: `trading-data` first, then the lab, and the app
 at any time. The review also decides whether they take a layer for their main
 language: Python (item 2) or TypeScript for the lab, C++ (item 3) for the app.
-Both projects still have the template's version from before it had layers.
+Both have the `base` and `tooling` layers since 2026-12-22.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
 layers its files justify. Of the decisions it lists, the first four, which
@@ -26,7 +26,6 @@ below.
 
 Agreed on 2026-12-21:
 
-- The lab takes the small update first: the current tools and `base`.
 - `languages/typescript` holds what every TypeScript project needs, with
   Vitest. A `react` layer on top holds what pages need. There is no back-end
   layer, since it would be empty today.
@@ -54,18 +53,7 @@ Notes from the user, for later:
 - The lab, the trading app and `trading-data` are monorepos, while each library
   is a repository of its own. The design should perhaps take this into account.
 
-What is known already:
-
-The trading app and the trading lab add the `base` layer at their next sync
-(`bin/dev add <path> base`). Until then their `tools/` point to the general
-rules in `docs/conventions/shared/base/`, which they lack. After their next
-sync, each also drops the lines of `tools/.gitignore` and `.gitignore` that
-the template's block now holds, outside the block. Each also copies
-into its own `AGENTS.md` the rule in `layers/base/AGENTS.md` that says to
-read the conventions, since `add` and `sync` leave that file as it is.
-
-Found by the trading app's update to `base`, on its branch
-`tooling/template-base-layer`, and not decided yet:
+Found by the trading app's update to `base`, and not decided yet:
 
 - **Inheritance.** The shared rule allows it only to implement an interface. The
   app also allows a base class that a framework provides, which Qt needs, and
