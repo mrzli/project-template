@@ -1,4 +1,6 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
+import { createServer } from 'node:http';
+
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../src/page-test';
@@ -106,6 +108,31 @@ test.describe('page-test', () => {
       await page.evaluate(() => {
         globalThis.open('/other');
       });
+    });
+
+    test('passes for an image that the server redirects', async ({ page }) => {
+      // A server, since a route cannot follow a redirect that another one gives.
+      const server = createServer((request, response) => {
+        if (request.url === '/old') {
+          response.writeHead(302, { location: '/new', 'content-type': 'text/html' });
+          response.end('<a href="/new">Moved</a>');
+        } else if (request.url === '/new') {
+          response.writeHead(200, { 'content-type': 'image/svg+xml' });
+          response.end('<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>');
+        } else {
+          response.writeHead(200, { 'content-type': 'text/html' });
+          response.end('<!doctype html><title>Page</title><img src="/old" alt="moved">');
+        }
+      });
+      await new Promise<void>((resolve) => {
+        server.listen(0, '127.0.0.1', resolve);
+      });
+      const address = server.address();
+      const port = address === null || typeof address === 'string' ? 0 : address.port;
+      await page.goto(`http://127.0.0.1:${port}/`);
+      await expect(page.getByAltText('moved')).toHaveJSProperty('naturalWidth', 3);
+      server.closeAllConnections();
+      server.close();
     });
 
     test('passes for a request that the page gives up', async ({ page }) => {

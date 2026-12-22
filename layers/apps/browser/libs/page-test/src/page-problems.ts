@@ -68,6 +68,11 @@ function responseProblem(response: Response): string | undefined {
   if (response.status() >= 400) {
     return `status ${response.status()}: ${asked}`;
   }
+  // A redirect often has an HTML page as its body. Its target has a response of
+  // its own.
+  if (response.status() >= 300) {
+    return undefined;
+  }
   const type = response.headers()['content-type'] ?? '';
   return assetTypes.includes(request.resourceType()) && type.startsWith('text/html')
     ? `missing file: ${asked}: the answer is an HTML page, not the ${request.resourceType()}`

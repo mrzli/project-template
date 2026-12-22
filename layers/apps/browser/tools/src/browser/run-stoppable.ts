@@ -24,25 +24,38 @@ export async function runStoppable(
   environment: Environment,
   events: StopEvents,
 ): Promise<InheritedEnd> {
-  const start = await startProgram(step, environment, {
-    stdin: 'inherit',
-    stdout: 'inherit',
-    stderr: 'inherit',
-  });
-  if (start.kind === 'not-started') {
-    return notStartedEnd(start.end);
-  }
-  const { child } = start;
+  // The program, once it runs, and the first signal that came before that.
+  let stopChild: ((signal: NodeJS.Signals) => void) | undefined;
+  let early: NodeJS.Signals | undefined;
   const listeners = stopSignals.map((signal) => ({
     signal,
     stop: (): void => {
-      child.kill(signal);
+      if (stopChild === undefined) {
+        early ??= signal;
+      } else {
+        stopChild(signal);
+      }
     },
   }));
   for (const { signal, stop } of listeners) {
     events.on(signal, stop);
   }
   try {
+    const start = await startProgram(step, environment, {
+      stdin: 'inherit',
+      stdout: 'inherit',
+      stderr: 'inherit',
+    });
+    if (start.kind === 'not-started') {
+      return notStartedEnd(start.end);
+    }
+    const { child } = start;
+    stopChild = (signal): void => {
+      child.kill(signal);
+    };
+    if (early !== undefined) {
+      stopChild(early);
+    }
     return endedEnd(await child.exited, child.signalCode);
   } finally {
     for (const { signal, stop } of listeners) {

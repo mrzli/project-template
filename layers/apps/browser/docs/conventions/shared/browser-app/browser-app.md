@@ -100,15 +100,17 @@ export default { ...pageTestConfig(), timeout: 120_000 };
 ```
 
 An app that another server serves, such as its back end, gives its own
-`webServer`, on the port from `pageTestPort()`:
+`webServer`, on the port from `pageTestPort()`. `wait` names a line that the server
+prints once it listens. Use it instead of `url`, which would also take the answer
+of another program that got the port during the build:
 
 ```ts
 export default {
   ...pageTestConfig(),
   webServer: {
     command: `node_modules/.bin/vite build && my-server --port ${pageTestPort()}`,
-    url: `http://127.0.0.1:${pageTestPort()}/`,
-    reuseExistingServer: false,
+    wait: { stdout: /listening/ },
+    timeout: 180_000,
   },
 };
 ```

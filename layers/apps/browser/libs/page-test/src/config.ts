@@ -69,8 +69,11 @@ export function configOnPort(port: number): PlaywrightTestConfig {
       // In the app's folder. --strictPort fails when another program took the
       // port, where Vite would otherwise choose another one.
       command: `${vite} build && ${vite} preview --host ${host} --port ${port} --strictPort`,
-      url: address,
-      reuseExistingServer: false,
+      // The line in which Vite prints its address once it listens, whose format it
+      // does not document. Without it no page test starts. Waiting for an answer at
+      // the address instead would take that of any program that got the port during
+      // the build, such as another checkout's server.
+      wait: { stdout: new RegExp(`${host}.*${port}`) },
       timeout: serverTimeLimit,
     },
   };
