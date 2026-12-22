@@ -1,8 +1,10 @@
 # The browser app layer
 
-**A proposal.** Nothing here is agreed or built. The user asked for the design
-on 2026-12-22, for a planned 2D browser game in TypeScript with Phaser 4, where
-agents write most of the code. Facts are marked as **ran**, **documented**, **read
+**Agreed on 2026-12-22:** the three decisions below, each as recommended, and
+slice 1. The occasion is a planned 2D browser game in TypeScript with Phaser 4,
+where agents write most of the code. The layer is general: the user's usual
+browser app is a React app, often with a back end, which would use this layer
+under the React layer. Facts are marked as **ran**, **documented**, **read
 in the source** or **assumed**. The trials ran in a throwaway project on
 2026-12-22, with Vite 8.3.8, Playwright 1.65.1 and Bun 1.5.0, on the user's Arch
 machine.
@@ -17,7 +19,7 @@ machine.
 - Agents open the running page with the command-line tool that Playwright
   includes.
 
-## Decisions for the user
+## Decisions
 
 1. **Two layers, browser and React, instead of the one React layer agreed
    before.**
@@ -25,7 +27,7 @@ machine.
    - (b) One React layer that also serves pages without React.
    - (c) No layer: the game sets this up itself.
 
-   Recommended: (a). Vite, the DOM's types, the page check and the agents' tool do
+   Agreed: (a). Vite, the DOM's types, the page check and the agents' tool do
    not depend on React: in the lab, React is one plugin line in the Vite
    configuration, and the types and `jsx` in the compiler options. (b) gives the
    game React's packages and rules. (c) loses the setup for the next page.
@@ -35,14 +37,14 @@ machine.
    - (a) Yes, for every app.
    - (b) A command of its own, which agents run when they change a page.
 
-   Recommended: (a). A check that is not in `verify` gets forgotten, and unit
+   Agreed: (a). A check that is not in `verify` gets forgotten, and unit
    tests do not notice a page that fails to start. It took about 5 seconds for
    three tests (ran).
 3. **`verify` downloads the browser when it is missing.**
    - (a) Yes, as it already installs the packages.
    - (b) It fails, and names the command to run.
 
-   Recommended: (a). Each Playwright version needs its own browser build
+   Agreed: (a). Each Playwright version needs its own browser build
    (documented), so with (b) every update stops the next `verify` once on each
    machine. The download goes to `~/.cache/ms-playwright`, which all projects
    share, and takes 700 MB there for one version with all its parts (measured).
