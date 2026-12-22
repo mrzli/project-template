@@ -1,6 +1,9 @@
 # The TypeScript layers
 
-**A proposal. The user has not agreed to it.** It builds on the decisions in
+**Partly agreed.** On 2026-12-22 the user agreed to two layers (decision 1) and
+to relying on the order of Oxlint's overrides, with a test (decision 2), and so
+to the first slice. Decision 3 is open, and the later slices are still a
+proposal. It builds on the decisions in
 backlog item 4 and on `.scratch/investigations/trading-lab-fit.md`. Facts are
 marked as **ran**, **documented** or **assumed**. The trials ran in temporary
 copies on 2026-12-22, with Bun 1.5.0, TypeScript 7.0.2, Oxlint 1.97.0, Oxfmt
@@ -29,7 +32,7 @@ Ordered by what blocks the most.
      for a monorepo.
    - (b) One layer with both.
 
-   Recommended: (a). `.meta` already has `languages/typescript`, to pass the
+   Agreed: (a). `.meta` already has `languages/typescript`, to pass the
    rules on to the libraries. With (b), its next sync would give it a root
    `package.json` and checks that it has no use for. A library in its own
    repository could not take the layer either. With (a), a kind of project
@@ -39,12 +42,12 @@ Ordered by what blocks the most.
    only. That works in an `overrides` entry of the project's file (ran). Oxlint
    documents that `extends` merges overrides and that later configurations win,
    but not outright that the project's own overrides come after the extended
-   ones.
+   ones. Its documentation, read again on 2026-12-22, does not state it.
    - (a) Rely on it, with a test in the template that fails if it changes.
    - (b) Do not extend. Each project keeps the whole list of rules, which a
      sync cannot keep current.
 
-   Recommended: (a). A change would show at once, as lint errors.
+   Agreed: (a). A change would show at once, as lint errors.
 3. **The lab's `@/` imports.** The shared rule asks for relative imports. The
    lab has 449 imports through `@/`, in 213 files.
    - (a) The lab changes them to relative imports, by script.

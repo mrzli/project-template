@@ -42,8 +42,9 @@ Agreed on 2026-12-21:
   reformatted once, when it takes `languages/typescript` and no other branch is
   open there.
 
-`.scratch/design/typescript-layer.md` proposes how the TypeScript layer is
-built. The user has not agreed to it yet.
+`.scratch/design/typescript-layer.md` has the design: `languages/typescript`
+for what all TypeScript code shares, and a new `workspaces/typescript` for a
+monorepo, both agreed. It lists the slices, and the decision that is open.
 
 Notes from the user, for later:
 
