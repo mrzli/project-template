@@ -6,9 +6,10 @@ to the first slice. The user then agreed to slices 2 and 3. Slices 1 to 3 are
 built.
 Decisions 3 and 4 are open, and slices 4 and 5 are still a proposal. It builds
 on the decisions in backlog item 4 and on
-`.scratch/investigations/trading-lab-fit.md`. Facts are marked as **ran**, **documented** or **assumed**. The trials ran in temporary
-copies on 2026-12-22, with Bun 1.5.0, TypeScript 7.0.2, Oxlint 1.97.0, Oxfmt
-0.82.0 and Vitest 5.1.2.
+`.scratch/investigations/trading-lab-fit.md`. Facts are marked as
+**ran**, **documented** or **assumed**. The trials ran in temporary copies on
+2026-12-22, with Bun 1.5.0, TypeScript 7.0.2, Oxlint 1.97.0, Oxfmt 0.82.0 and
+Vitest 5.1.2.
 
 ## In short
 
