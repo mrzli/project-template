@@ -259,6 +259,27 @@ describe('run-add', () => {
         ]);
       });
 
+      it('refuses a catalog in a package.json without workspaces, and writes nothing', async () => {
+        const files = {
+          ...WORKSPACE_FILES,
+          '/repo/layers/workspace/sync.json': JSON.stringify(
+            manifestOf({
+              requires: ['base', 'tooling'],
+              merged: {
+                json: [{ path: 'package.json', fields: [], objects: ['catalog'] }],
+                text: [],
+              },
+            }),
+          ),
+          '/repo/layers/workspace/package.json': '{ "catalog": { "vitest": "1.0.0" } }',
+          [`${project}/package.json`]: '{ "name": "own" }',
+        };
+        const { done, shown, effects } = worldOf({ ...world, files });
+        expect(await runAdd(PLACES, args, effects)).toBe(1);
+        expect(done).toEqual([]);
+        expect(shown[0]).toContain('which Bun allows only with a workspaces list');
+      });
+
       it('installs nothing when the project has the package.json already', async () => {
         const files = { ...WORKSPACE_FILES, [`${project}/package.json`]: '{}' };
         const { done, effects } = worldOf({ ...world, files });

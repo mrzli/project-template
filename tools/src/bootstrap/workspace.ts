@@ -1,12 +1,12 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
-import { dirname, join, normalize } from 'node:path';
+import { dirname, isAbsolute, join, normalize } from 'node:path';
 
 import { isRecord } from './is-record';
 import { type LinkEffects, linkManifestLibraries } from './links';
-import type { Step, StepEnd } from './steps';
+import type { ProgramEnd, Step, StepEnd } from './steps';
 
-// The links to the libraries for a Bun workspace: a root package and the
-// packages that its workspaces field lists. link: in a package.json is relative
+// The links to the libraries and the install for a Bun workspace: a root package
+// and the packages that its workspaces field lists. link: in a package.json is relative
 // to that package, so each package has a folder of links of its own.
 
 const manifestName = 'package.json';
@@ -26,7 +26,7 @@ export interface WorkspaceLinkEffects {
 // of the first package that cannot be linked, which leaves the links of those
 // before it, or undefined. A workspace's packages are found among the files
 // that Git tracks or would track, so an ignored package is not one, and a
-// pattern that leaves the root folder is a problem.
+// pattern that is absolute or leaves the root folder is a problem.
 export async function linkWorkspaceLibraries(
   rootFolder: string,
   ownerFolder: string,
@@ -44,9 +44,9 @@ export async function linkWorkspaceLibraries(
   if (patterns.length === 0) {
     return undefined;
   }
-  const outside = patterns.find((pattern) => /^!?\.\.(\/|$)/.test(plainPattern(pattern)));
+  const outside = patterns.find((pattern) => leavesRoot(plainPattern(pattern)));
   if (outside !== undefined) {
-    return `the workspaces pattern ${outside} in ${rootFolder}/${manifestName} leaves the project, whose packages must be inside it`;
+    return `the workspaces pattern ${outside} in ${rootFolder}/${manifestName} is not a path inside the project, relative to it`;
   }
   const listed = await effects.runStepCaptured({
     name: 'git ls-files',
@@ -85,6 +85,40 @@ export async function linkWorkspaceLibraries(
   return undefined;
 }
 
+// How an install treats bun.lock: frozen fails when it does not fit the
+// package.json files, and update writes it.
+export const LOCKFILE_MODES = ['frozen', 'update'] as const;
+export type LockfileMode = (typeof LOCKFILE_MODES)[number];
+
+// What installWorkspace uses of the outside world.
+export interface WorkspaceInstallEffects extends WorkspaceLinkEffects {
+  // Runs a step with its output on the terminal, and returns its problem, or
+  // undefined when it succeeded.
+  readonly runStep: (step: Step) => Promise<Pick<ProgramEnd, 'problem'>>;
+}
+
+// Links the libraries as linkWorkspaceLibraries does, then installs the
+// packages of the workspace in rootFolder with bun. Returns what went wrong, or
+// undefined.
+export async function installWorkspace(
+  rootFolder: string,
+  ownerFolder: string,
+  bun: string,
+  lockfile: LockfileMode,
+  effects: WorkspaceInstallEffects,
+): Promise<string | undefined> {
+  const unlinked = await linkWorkspaceLibraries(rootFolder, ownerFolder, effects);
+  if (unlinked !== undefined) {
+    return `could not link the libraries: ${unlinked}`;
+  }
+  const { problem } = await effects.runStep({
+    name: 'bun install at the root',
+    cwd: rootFolder,
+    argv: [bun, 'install', ...(lockfile === 'frozen' ? ['--frozen-lockfile'] : [])],
+  });
+  return problem === undefined ? undefined : `bun install in ${rootFolder} failed: ${problem}`;
+}
+
 // The patterns of a root package.json's workspaces field, which is a list, or
 // an object with the list as packages. None when it has no workspace.
 export function workspacePatterns(manifest: unknown): string[] {
@@ -119,6 +153,12 @@ export function workspaceFolders(
 function plainPattern(pattern: string): string {
   const mark = pattern.startsWith('!') ? '!' : '';
   return `${mark}${normalize(pattern.slice(mark.length)).replace(/\/$/, '')}`;
+}
+
+// Whether a plain pattern is absolute or leads out of the root folder.
+function leavesRoot(pattern: string): boolean {
+  const path = pattern.replace(/^!/, '');
+  return isAbsolute(path) || path === '..' || path.startsWith('../');
 }
 
 function matchesAny(patterns: readonly string[], folder: string): boolean {

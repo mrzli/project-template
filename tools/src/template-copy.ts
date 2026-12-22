@@ -1,13 +1,9 @@
 import { join } from 'node:path';
 
-import type { Step } from './bootstrap';
+import type { ProgramEnd, Step, WorkspaceInstallEffects } from './bootstrap';
 import { combineLayers, type Layers } from './layers';
 import { type Placeholders, planProjectFiles, writeProjectFiles } from './project-files';
-import {
-  changesRootPackages,
-  installNewRootPackages,
-  type RootPackagesEffects,
-} from './root-packages';
+import { changesRootPackages, installNewRootPackages } from './root-packages';
 
 // The checks that the template works as a project: each copies layers into a
 // new project under .scratch/temp/ and runs that project's own bin/dev verify.
@@ -46,9 +42,11 @@ export interface TemplateCopyPlaces {
 }
 
 // What the checks use of the outside world.
-export interface TemplateCopyEffects extends RootPackagesEffects {
+export interface TemplateCopyEffects extends WorkspaceInstallEffects {
   readonly out: (line: string) => void;
   readonly err: (line: string) => void;
+  // Runs a step with its output on the terminal.
+  readonly runStep: (step: Step) => Promise<ProgramEnd>;
   // Writes a file with its permission bits, with the folders it needs.
   readonly writeFile: (path: string, bytes: Uint8Array, mode: number) => Promise<void>;
   // Removes a folder with its contents, if it is there.

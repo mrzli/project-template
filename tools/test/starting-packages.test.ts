@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import type { TemplateFile } from '../src/files';
-import { combineLayers } from '../src/layers';
+import { combineLayers, readLayerManifest } from '../src/layers';
 import { leftOutStartingFiles } from '../src/starting-packages';
 import { fileOf, layerOf, layersOf } from './layer-fixture';
 
@@ -69,6 +69,25 @@ describe('starting-packages', () => {
         expect(actual.map(({ path }) => path)).toEqual([...expected]);
       });
     }
+
+    it('leaves out what the real layers start', async () => {
+      const root = new URL('../../', import.meta.url).pathname;
+      for (const [layer, manifest] of [
+        ['languages/rust', 'Cargo.toml'],
+        ['workspaces/typescript', 'package.json'],
+      ] as const) {
+        const read = readLayerManifest(await Bun.file(`${root}layers/${layer}/sync.json`).text());
+        const paths = read.kind === 'manifest' ? read.manifest.starting : [];
+        const files = Object.fromEntries(paths.map((path) => [path, 'x']));
+        const layers = layersOf(layerOf(layer, { starting: paths }, files));
+        const { starting } = combineLayers(layers, [layer]);
+        const actual = leftOutStartingFiles(layers, starting, projectWith([manifest]));
+        expect(actual.map(({ path }) => path)).toEqual(
+          paths.filter((path) => /^(apps|libs)\//.test(path)),
+        );
+        expect(actual).not.toEqual([]);
+      }
+    });
 
     it('names the manifest that is the reason', () => {
       const actual = leftOutStartingFiles(LAYERS, STARTING, projectWith(['Cargo.toml']));

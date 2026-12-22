@@ -43,5 +43,5 @@ export type {
 export { isRestarted, restartEnvironment, startAction, withoutRestartMark } from './start';
 export { parseWorktreeList } from './worktrees';
 export type { Worktree } from './worktrees';
-export { linkWorkspaceLibraries } from './workspace';
-export type { WorkspaceLinkEffects } from './workspace';
+export { installWorkspace } from './workspace';
+export type { LockfileMode, WorkspaceInstallEffects } from './workspace';

@@ -114,7 +114,7 @@ layer's.
 
 - The install at the root (`src/root-packages.ts`), which `create`, `add`,
   `sync` and the checks of a template copy share: the bootstrap's
-  `linkWorkspaceLibraries` links the libraries of the root package and of each
+  `installWorkspace` links the libraries of the root package and of each
   package of its workspace, then `bun install` runs at the root without
   `--frozen-lockfile`, so that it writes `bun.lock`. `create`, `add` and the
   copies take the libraries from where the project's own `bin/dev` finds them,

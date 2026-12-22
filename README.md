@@ -121,9 +121,10 @@ side by side.
 
 A project's `bin/dev verify` runs the tooling's own checks, then the steps
 that prepare, then each entry's other steps in the order of the layers'
-requirements, then the project's own checks, one at a time. `sync` keeps the entries current. A check that must be computed
-stays in the project's own `tools/src/verify.ts`. A project moved onto the
-template by hand adds the run of `tools/checks.json` to its `verify`.
+requirements, then the project's own checks, one at a time. `sync` keeps the
+entries current. A check that must be computed stays in the project's own
+`tools/src/verify.ts`. A project moved onto the template by hand adds the run of
+`tools/checks.json` to its `verify`.
 
 ## Fill marks
 
@@ -287,7 +288,8 @@ layers to add. It:
    folder or whose name does not fit `create`'s name rules, of which the
    rule that serves the package name `<name>-tooling` (no leading dot, at
    most 206 characters) applies only when `add` would write a `package.json`
-   that takes the name, which is the one of the `tooling` layer's `tools/`:
+   that takes the name, which are the one of the `tooling` layer's `tools/` and
+   those of `workspaces/typescript`:
    without one, such as with `base,languages/typescript`, the name may also
    start with a dot followed by a letter or digit, as `.meta` does; a name
    that Cargo refuses, only when `add` would write a `Cargo.toml` that takes
@@ -297,7 +299,8 @@ layers to add. It:
    has `tooling`); a layer, the project's or given, that the template lacks; a
    layer whose requirements the project's layers and the list lack; a starting
    file that cannot be filled; this repository having uncommitted or ignored
-   files under `layers/`; and uncommitted changes in the paths it writes.
+   files under `layers/`; a root `package.json` without `workspaces`, when a
+   layer adds a `catalog` to it; and uncommitted changes in the paths it writes.
 2. Writes the owned files and the layers' parts of the merged files of all the
    project's layers, as a sync would, and the starting files of the added
    layers that the project lacks, with `{{name}}` and `{{owner}}` filled in
@@ -323,6 +326,19 @@ layers to add. It:
    the root `Cargo.toml` has `[workspace.lints]` tables of its own, move their
    lints out of the tables that the template's block also has, since Cargo
    refuses a table given twice.
+
+   In a project that had TypeScript code at its root before
+   `workspaces/typescript`, `verify` fails until:
+   - each folder of TypeScript code has a `tsconfig.json`, and the files are
+     formatted (`node_modules/.bin/oxfmt`) and pass lint, for which the project's
+     `.oxlintrc.json` may turn off the rules it has not taken yet;
+   - a `vitest.config.ts` of its own lists `./vitest.*.config.ts` in `projects`,
+     an `.oxlintrc.json` of its own extends `./.oxlintrc.base.json` and ignores
+     `tools/`, and an `.oxfmtrc.json` of its own ignores what
+     `layers/workspaces/typescript/.oxfmtrc.json` ignores;
+   - an `[install]` table of its own in `bunfig.toml` goes, since the template's
+     block has one and TOML allows a table once. Tables such as
+     `[install.cache]` stay.
 
 It commits nothing.
 
@@ -426,11 +442,11 @@ them, and exits with code 1 when there is any.
 ### `bin/dev verify-layers`
 
 Checks every layer in a new project, with the checks of the language and
-workspace layers, which `bin/dev verify` of this repository does not run. It makes a throwaway
-project of every layer under `layers/` in `.scratch/temp/layers-check/`, runs
-that project's `bin/dev verify`, removes the project, whether it passed or
-failed, and exits with `verify`'s status. It reads the layers as they are in
-the checkout, committed or not.
+workspace layers, which `bin/dev verify` of this repository does not run. It
+makes a throwaway project of every layer under `layers/` in
+`.scratch/temp/layers-check/`, runs that project's `bin/dev verify`, removes the
+project, whether it passed or failed, and exits with `verify`'s status. It reads
+the layers as they are in the checkout, committed or not.
 
 It needs what the languages' checks need: `rustup`, which installs the pinned
 Rust version when it is missing, network, and the time of a build. Run it

@@ -1,6 +1,12 @@
 import { dirname, join, resolve } from 'node:path';
 
-import { type LinkEffects, linkManifestLibraries, type ProgramEnd, type Step } from './bootstrap';
+import {
+  installWorkspace,
+  type LinkEffects,
+  linkManifestLibraries,
+  type ProgramEnd,
+  type Step,
+} from './bootstrap';
 import type { PathKind } from './effects';
 import type { TemplateFile } from './files';
 import {
@@ -30,7 +36,7 @@ import {
 import { type FilesPlan, type OwnedChange, type OwnedPlan, planOwnedCopies } from './owned-copies';
 import type { CommandPlaces } from './places';
 import { checkoutFiles, type FileSource, readProjectText, readSetFiles } from './project-source';
-import { changesRootPackages, installRootPackages, ROOT_LOCKFILE } from './root-packages';
+import { changesRootPackages, ROOT_LOCKFILE } from './root-packages';
 import {
   type BaseRead,
   branchName,
@@ -951,7 +957,7 @@ async function applySync(
       ? await installTooling(folder, toolingPackageChanged(planned), places, effects)
       : undefined) ??
     (rootPackagesChanged(planned)
-      ? await installRootPackages(folder, places.ownerFolder, places.bun, effects)
+      ? await installWorkspace(folder, places.ownerFolder, places.bun, 'update', effects)
       : undefined) ??
     (planned.tooling ? await verifyProjectIn(folder, effects) : undefined);
   if (failure !== undefined) {

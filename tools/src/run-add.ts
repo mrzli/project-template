@@ -1,8 +1,9 @@
 import { join, resolve } from 'node:path';
 
-import type { LinkEffects, ProgramEnd, Step } from './bootstrap';
+import { isRecord, type LinkEffects, type ProgramEnd, type Step } from './bootstrap';
 import { cargoNameProblems } from './cargo-name';
 import type { PathKind } from './effects';
+import { decodeUtf8 } from './files';
 import { combineLayers, hasToolingLayer } from './layers';
 import { MARKER_PATH, markerLayers, markerState, markerText, OLD_MARKER_PATH } from './marker';
 import type { CommandPlaces } from './places';
@@ -125,6 +126,12 @@ export async function runAdd(
     ]);
   }
   const { plan } = planned;
+  const catalog = plan.writes.find(({ path }) => path === 'package.json');
+  if (catalog !== undefined && lacksWorkspaces(decodeUtf8(catalog.bytes) ?? '')) {
+    return refuse(effects, [
+      `The layers add a catalog of versions to ${join(target, 'package.json')}, which Bun allows only with a workspaces list. Add one first, such as "workspaces": ["libs/*"]`,
+    ]);
+  }
 
   const templateCommit = await readTemplateCommit(repositoryFolder, 'add', effects);
   if (templateCommit.kind === 'problem') {
@@ -192,6 +199,13 @@ export async function runAdd(
     effects.err(`${verify.name} failed: ${end.problem}`);
   }
   return end.status;
+}
+
+// Whether the text of a root package.json has a catalog but no workspaces,
+// which bun install refuses.
+function lacksWorkspaces(text: string): boolean {
+  const json: unknown = JSON.parse(text);
+  return isRecord(json) && 'catalog' in json && !('workspaces' in json);
 }
 
 // The problems with the project's folder: it is no existing Git repository,
