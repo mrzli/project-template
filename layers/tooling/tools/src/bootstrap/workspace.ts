@@ -1,5 +1,5 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
-import { dirname, join } from 'node:path';
+import { dirname, join, normalize } from 'node:path';
 
 import { isRecord } from './is-record';
 import { type LinkEffects, linkManifestLibraries } from './links';
@@ -25,7 +25,8 @@ export interface WorkspaceLinkEffects {
 // does for one package. bun install needs the links first. Returns the problem
 // of the first package that cannot be linked, which leaves the links of those
 // before it, or undefined. A workspace's packages are found among the files
-// that Git tracks or would track, so not those outside the repository.
+// that Git tracks or would track, so an ignored package is not one, and a
+// pattern that leaves the root folder is a problem.
 export async function linkWorkspaceLibraries(
   rootFolder: string,
   ownerFolder: string,
@@ -42,6 +43,10 @@ export async function linkWorkspaceLibraries(
   const patterns = workspacePatterns(JSON.parse(manifest));
   if (patterns.length === 0) {
     return undefined;
+  }
+  const outside = patterns.find((pattern) => /^!?\.\.(\/|$)/.test(plainPattern(pattern)));
+  if (outside !== undefined) {
+    return `the workspaces pattern ${outside} in ${rootFolder}/${manifestName} leaves the project, whose packages must be inside it`;
   }
   const listed = await effects.runStepCaptured({
     name: 'git ls-files',
@@ -92,29 +97,35 @@ export function workspacePatterns(manifest: unknown): string[] {
 // workspaces field make packages of the workspace, as Bun documents them: a
 // pattern is a path or a glob, and one that starts with ! removes what the
 // globs match, wherever it is in the list, but not a folder listed by its path.
-// !dir/** also removes dir itself.
+// dir/** also matches dir itself, which Bun documents for !dir/** and does for
+// both.
 export function workspaceFolders(
   patterns: readonly string[],
   folders: readonly string[],
 ): string[] {
-  const added = patterns.filter((pattern) => !pattern.startsWith('!')).map(plainPath);
-  const removed = patterns
+  const plain = patterns.map(plainPattern);
+  const added = plain.filter((pattern) => !pattern.startsWith('!'));
+  const removed = plain
     .filter((pattern) => pattern.startsWith('!'))
-    .map((pattern) => plainPath(pattern.slice(1)))
-    .flatMap((pattern) =>
-      pattern.endsWith('/**') ? [pattern, pattern.slice(0, -'/**'.length)] : [pattern],
-    );
+    .map((pattern) => pattern.slice(1));
   return folders.filter(
     (folder) =>
       added.includes(folder) || (matchesAny(added, folder) && !matchesAny(removed, folder)),
   );
 }
 
-// A pattern without a leading ./ or a trailing /, as Git gives the folders.
-function plainPath(pattern: string): string {
-  return pattern.replace(/^\.\//, '').replace(/\/$/, '');
+// A pattern with its path normalized and without a trailing /, as Git gives the
+// folders, and with its ! when it has one.
+function plainPattern(pattern: string): string {
+  const mark = pattern.startsWith('!') ? '!' : '';
+  return `${mark}${normalize(pattern.slice(mark.length)).replace(/\/$/, '')}`;
 }
 
 function matchesAny(patterns: readonly string[], folder: string): boolean {
-  return patterns.some((pattern) => new Bun.Glob(pattern).match(folder));
+  const below = '/**';
+  return patterns
+    .flatMap((pattern) =>
+      pattern.endsWith(below) ? [pattern, pattern.slice(0, -below.length)] : [pattern],
+    )
+    .some((pattern) => new Bun.Glob(pattern).match(folder));
 }
