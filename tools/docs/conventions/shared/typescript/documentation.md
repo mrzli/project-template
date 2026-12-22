@@ -57,14 +57,18 @@ none.
 Oxlint's `jsdoc` rules check the tags that a comment has: that each tag name
 is valid and not one that TypeScript makes redundant, that `@param`,
 `@returns` and `@throws` have a description and `@throws` a type, that no
-block is empty and that no tag gives a default value. A package that other
-repositories use also turns on four rules that check for missing tags:
+block is empty and that no tag gives a default value. Four rules check for
+missing tags. Two are on in every package, through Oxlint's `correctness`
+category:
 
-- `jsdoc/require-param`: `@param` for each parameter.
 - `jsdoc/require-property`: `@property` in a `@typedef` or `@namespace` of an
   object type.
-- `jsdoc/require-returns`: `@returns` when the function returns a value.
 - `jsdoc/require-yields`: `@yields` when a generator yields a value.
+
+A package that other repositories use also turns on the other two:
+
+- `jsdoc/require-param`: `@param` for each parameter.
+- `jsdoc/require-returns`: `@returns` when the function returns a value.
 
 All these rules check only comments that exist. These are review checks: that
 a public export has a comment, its `@template` and `@example` tags, the
