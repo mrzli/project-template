@@ -266,7 +266,7 @@ function staleCopiesLines(changes: readonly OwnedChange[]): string[] {
   ];
 }
 
-// Makes each layer's copy of another layer's folder in this repository equal
+// Makes each layer's copy of another layer's files in this repository equal
 // to its source and commits that on the current branch, as a sync of this
 // repository does first: the copies are layer files, so the sync's template
 // commit must come after them. It first runs the refusals of the sync that

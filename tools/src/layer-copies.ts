@@ -5,28 +5,28 @@ import { type Layers, LAYERS_FOLDER } from './layers';
 import { type FilesPlan, type OwnedChange, planFileCopies } from './owned-copies';
 import { changeLines } from './sync';
 
-// The folders of a layer that copy a folder of another layer, so that the
-// template keeps one source for both, and the check that each copy equals its
-// source, which bin/dev verify runs. Pure: template.ts reads the layers.
+// The files and folders of a layer that copy those of another layer, so that
+// the template keeps one source for both, and the check that each copy equals
+// its source, which bin/dev verify runs. Pure: template.ts reads the layers.
 
-// A folder of a layer, by its path in a project.
-export interface LayerFolder {
+// A file or folder of a layer, by its path in a project.
+export interface LayerPath {
   readonly layer: string;
-  readonly folder: string;
+  readonly path: string;
 }
 
-// A layer's folder that copies another layer's folder.
+// A layer's file or folder that copies another layer's.
 export interface LayerCopy {
-  readonly source: LayerFolder;
-  readonly copy: LayerFolder;
+  readonly source: LayerPath;
+  readonly copy: LayerPath;
 }
 
 // The copies in the template: the tooling layer's tools/ is TypeScript in
 // every project, so it has the TypeScript rules of languages/typescript.
 export const LAYER_COPIES: readonly LayerCopy[] = [
   {
-    source: { layer: 'languages/typescript', folder: 'docs/conventions/shared/typescript' },
-    copy: { layer: 'tooling', folder: 'tools/docs/conventions/shared/typescript' },
+    source: { layer: 'languages/typescript', path: 'docs/conventions/shared/typescript' },
+    copy: { layer: 'tooling', path: 'tools/docs/conventions/shared/typescript' },
   },
 ];
 
@@ -34,17 +34,12 @@ export const LAYER_COPIES: readonly LayerCopy[] = [
 // repository: none when every copy equals its source. A layer that the
 // template lacks has no files.
 export function layerCopiesPlan(layers: Layers, copies: readonly LayerCopy[]): FilesPlan {
-  const plans = copies.map(({ source, copy }) => {
-    const target = join(LAYERS_FOLDER, copy.layer, copy.folder);
-    return planFileCopies(
-      new Map(
-        [...folderFiles(layers, source)].map(([path, file]) => [join(target, path), file] as const),
-      ),
-      new Map(
-        [...folderFiles(layers, copy)].map(([path, file]) => [join(target, path), file] as const),
-      ),
-    );
-  });
+  const plans = copies.map(({ source, copy }) =>
+    planFileCopies(
+      repositoryFiles(copy.layer, copiedFiles(layers, source, copy)),
+      repositoryFiles(copy.layer, filesAt(layers, copy)),
+    ),
+  );
   return {
     changes: plans.flatMap(({ changes }) => changes),
     writes: plans.flatMap(({ writes }) => writes),
@@ -61,10 +56,8 @@ export function refreshedLayers(layers: Layers, copies: readonly LayerCopy[]): L
     if (layer === undefined) {
       continue;
     }
-    const kept = [...layer.files].filter(([path]) => !path.startsWith(`${copy.folder}/`));
-    const sourced = [...folderFiles(refreshed, source)].map(
-      ([path, file]) => [`${copy.folder}/${path}`, file] as const,
-    );
+    const kept = [...layer.files].filter(([path]) => !isAt(path, copy.path));
+    const sourced = copiedFiles(refreshed, source, copy);
     refreshed.set(copy.layer, { ...layer, files: new Map([...kept, ...sourced]) });
   }
   return refreshed;
@@ -73,17 +66,42 @@ export function refreshedLayers(layers: Layers, copies: readonly LayerCopy[]): L
 // The commit message of a refresh of the copies that changes changed.
 export function layerCopiesCommitMessage(changes: readonly OwnedChange[]): string {
   return [
-    "Refresh the layers' copies of other layers' folders from their sources",
+    "Refresh the layers' copies of other layers' files from their sources",
     '',
     ...changeLines(changes, false).map((line) => line.trim()),
   ].join('\n');
 }
 
-// The files below a layer's folder, by their path relative to it.
-function folderFiles(layers: Layers, { layer, folder }: LayerFolder): Map<string, TemplateFile> {
+// The files that a copy equal to its source has, by their path in a project.
+function copiedFiles(
+  layers: Layers,
+  source: LayerPath,
+  copy: LayerPath,
+): Map<string, TemplateFile> {
   return new Map(
-    [...(layers.get(layer)?.files ?? [])]
-      .filter(([path]) => path.startsWith(`${folder}/`))
-      .map(([path, file]) => [path.slice(folder.length + 1), file] as const),
+    [...filesAt(layers, source)].map(
+      ([path, file]) => [`${copy.path}${path.slice(source.path.length)}`, file] as const,
+    ),
+  );
+}
+
+// The file at a layer's path, or the files below it when it is a folder, by
+// their path in a project.
+function filesAt(layers: Layers, { layer, path: root }: LayerPath): Map<string, TemplateFile> {
+  return new Map([...(layers.get(layer)?.files ?? [])].filter(([path]) => isAt(path, root)));
+}
+
+// Whether a file's path is the given path or below it.
+function isAt(path: string, root: string): boolean {
+  return path === root || path.startsWith(`${root}/`);
+}
+
+// A layer's files, by their path relative to this repository.
+function repositoryFiles(
+  layer: string,
+  files: ReadonlyMap<string, TemplateFile>,
+): Map<string, TemplateFile> {
+  return new Map(
+    [...files].map(([path, file]) => [join(LAYERS_FOLDER, layer, path), file] as const),
   );
 }

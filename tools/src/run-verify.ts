@@ -5,7 +5,7 @@ import { type ProjectVerifyEffects, verifyProject } from './verify';
 
 // bin/dev verify in this repository: sync --check on itself, which is a
 // project of the template, which also checks that each layer's copy of
-// another layer's folder equals its source, then the template's verify of a
+// another layer's files equals its source, then the template's verify of a
 // project, then the template's verify in a copy of the base and tooling
 // layers.
 
