@@ -46,8 +46,8 @@ work.
   API, and the review check that it does.
 - Folders and imports: Oxlint enforces the import paths with
   `no-restricted-imports` and `export *` with `oxc/no-barrel-file`. The
-  template's TypeScript rules mention both as optional, since the tooling
-  layer's `.oxlintrc.json` sets neither.
+  template's TypeScript rules mention both as optional, although
+  `.oxlintrc.base.json` sets both for `src/`.
 
 ## From `testing.md`
 
