@@ -43,8 +43,8 @@ Agreed on 2026-12-21:
 
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
-monorepo, both agreed and built. The lab took them on 2026-12-22 and is turning
-on the lint rules it switched off. The React layer is left.
+monorepo, both agreed and built. The lab took them on 2026-12-22, with every
+lint rule on. The React layer is left.
 
 Notes from the user, for later:
 
@@ -82,12 +82,22 @@ Found by the lab's move to the TypeScript layers, and not decided yet:
 
 - **`promise/always-return`.** The lab sets `ignoreLastCallback: true`, since
   the last `then()` of a chain often only acts on the answer. The shared base
-  file could set it for every project. Decide it with the other rules that the
-  lab reports, once it has turned on all of them.
+  file could set it for every project.
 - **`react/exhaustive-effect-dependencies`.** It rejects a dependency that the
   effect does not read, while the lab's effects often list one only as the
   trigger to run again, such as a retry counter. The lab has 11 inline
   exceptions, each with its reason. A question for the React layer's design.
+- **Imports in stories.** The base lint file turns `no-restricted-imports` off
+  for `**/test/**` only. The lab also turns it off for `**/stories/**` and each
+  app's `playwright.config.ts`, since a story may show a part that its package
+  does not export. A question for the React layer's design too.
+- **Import cycles in an app.** Most came from the entry point and the React
+  contexts sharing a folder: the entry point imports the router, which imports
+  the pages, which read the contexts. The lab keeps the contexts in `src/app/`,
+  apart from `src/setup/`. The React layer's design may state such a rule.
+- **Exceptions that stay the lab's own.** Files that draw on a canvas may set
+  properties of a parameter named `context` (`no-param-reassign`), and five
+  functions turn off `typescript/no-unsafe-type-assertion`, each with a reason.
 
 ## 8. Move the design's lasting reasons into permanent docs
 

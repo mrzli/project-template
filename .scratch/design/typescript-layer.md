@@ -2,9 +2,8 @@
 
 **Partly agreed.** On 2026-12-22 the user agreed to two layers (decision 1) and
 to relying on the order of Oxlint's overrides, with a test (decision 2), and so
-to the first slice. The user then agreed to slices 2 and 3. Slices 1 to 3 are
-built.
-Decision 3 and slice 4 are agreed too, and slice 5 is still a proposal. It builds
+to the first slice. The user then agreed to slices 2 and 3, to decision 3 and to
+slice 4. Slices 1 to 4 are done, and slice 5 is still a proposal. It builds
 on the decisions in backlog item 4 and on
 `.scratch/investigations/trading-lab-fit.md`. Facts are marked as
 **ran**, **documented** or **assumed**. The trials ran in temporary copies on
@@ -265,13 +264,13 @@ layer's design decides whether that needs help.
    `verify` does not run those layers' checks.
 3. **Built:** `workspaces/typescript`, with its scripts and checks. From here,
    `create` makes a TypeScript monorepo.
-4. The lab takes it, as below.
+4. **Done:** the lab takes it, as below.
 5. The React layer, from its own design.
 
 ## What the lab does
 
 Agreed on 2026-12-22, in this order. Its checks pass after each step, and the
-user approves each merge in the lab's own session. Steps 1 to 3 are merged.
+user approves each merge in the lab's own session. All four steps are merged.
 
 1. Changes its `@/` imports to relative ones, by script, and drops the alias.
    This comes first, since the layer's `tsconfig.base.json` replaces the lab's
