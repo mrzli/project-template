@@ -138,3 +138,10 @@ branches together and packing.
   files well, the commands badly. It lists the decisions still open, and
   recommends waiting with the rest until a TypeScript layer has a root
   `package.json`, which `workspaces/typescript` has.
+
+## 12. A layer for apps that run in a browser
+
+A proposal, not agreed. The user plans a 2D browser game in TypeScript, and
+nothing in the template runs in a browser. `.scratch/design/browser-layer.md` has
+the design and its three decisions. It would split the React layer of item 4 in
+two: the browser's parts now, and React's on top when that layer is due.
