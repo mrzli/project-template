@@ -49,7 +49,8 @@ async function lintWith(settings: Readonly<Record<string, unknown>>) {
   await writeFile(config, JSON.stringify({ extends: [`./${baseFile}`], ...settings }));
   const end = await runCaptured(
     { name: 'oxlint', cwd: folder, argv: [oxlint, '--format', 'unix', ...SOURCES] },
-    {},
+    // The oxlint program finds Node through PATH.
+    { PATH: Bun.env['PATH'] },
   );
   if (end.kind !== 'ended') {
     throw new Error(end.problem);
