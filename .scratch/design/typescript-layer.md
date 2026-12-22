@@ -265,7 +265,7 @@ layer's design decides whether that needs help.
 3. **Built:** `workspaces/typescript`, with its scripts and checks. From here,
    `create` makes a TypeScript monorepo.
 4. **Done:** the lab takes it, as below.
-5. The React layer, from its own design.
+5. **Waiting:** the React layer, from its own design. Backlog item 4 says when.
 
 ## What the lab does
 

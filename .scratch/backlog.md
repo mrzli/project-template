@@ -45,8 +45,9 @@ Agreed on 2026-12-21:
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
 monorepo, both agreed and built. The lab took them on 2026-12-22, with every
 lint rule on. The React layer is left. It waits until the user plans a second
-React project: raise it then, before that project is created. Until then the lab
-is the only project that would use it.
+React project on the template: raise it then, before that project is created or
+takes the template. Until then the lab is the only project on the template that
+would use it.
 
 Notes from the user, for later:
 
