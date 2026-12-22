@@ -694,7 +694,8 @@ function toolingPackageChanged(planned: ProjectPlan): boolean {
 // Whether the sync changes a package.json at the root or in the workspace, so
 // their lockfile.
 function rootPackagesChanged(planned: ProjectPlan): boolean {
-  return changesRootPackages(planned.plan.writes.map(({ path }) => path));
+  const { writes, removals } = planned.plan;
+  return changesRootPackages([...writes.map(({ path }) => path), ...removals]);
 }
 
 // The lockfile next to the tooling's package.json, which bun install updates.
@@ -944,6 +945,7 @@ async function applySync(
     await effects.removeFile(join(folder, OLD_MARKER_PATH));
   }
   changeLines(planned.changes, false).forEach(effects.out);
+  const hadLockfile = (await effects.readText(join(folder, ROOT_LOCKFILE))) !== undefined;
   const failure =
     (planned.tooling
       ? await installTooling(folder, toolingPackageChanged(planned), places, effects)
@@ -955,9 +957,12 @@ async function applySync(
   if (failure !== undefined) {
     return failure;
   }
+  // bun install writes no lockfile when there is nothing to install, and Git
+  // refuses to stage a path that it does not know.
+  const hasLockfile = (await effects.readText(join(folder, ROOT_LOCKFILE))) !== undefined;
   return commitPaths(
     folder,
-    touchedPaths(planned),
+    touchedPaths(planned).filter((path) => path !== ROOT_LOCKFILE || hadLockfile || hasLockfile),
     commitMessage(commit, planned.changes),
     effects,
   );

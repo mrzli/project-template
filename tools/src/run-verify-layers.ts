@@ -14,7 +14,8 @@ import {
 // What verify-layers uses of the outside world.
 export interface VerifyLayersEffects extends TemplateEffects, TemplateCopyEffects {}
 
-// Checks every layer of the template in this repository. Returns the exit code: 0 when the project's verify passed.
+// Checks every layer of the template in this repository. Returns the exit code:
+// 0 when the project's verify passed.
 export async function runVerifyLayers(
   places: TemplateCopyPlaces,
   effects: VerifyLayersEffects,

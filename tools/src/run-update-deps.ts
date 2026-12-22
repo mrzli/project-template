@@ -42,11 +42,11 @@ import {
 
 // bin/dev update-deps: moves the template's pins to the newest versions that
 // the minimum release age of the tooling layer's bunfig.toml allows: the npm
-// packages in every layer's package.json, with the tooling layer's lockfile, and
-// the Rust layer's Rust version. New versions outside the tooling layer must
-// pass the check of verify-layers. It commits them on the current branch, and then syncs the
-// projects, this repository always among them, which takes the pins into each
-// project with its verify.
+// packages in every layer's package.json, with the tooling layer's lockfile,
+// and the Rust layer's Rust version. New versions outside the tooling layer
+// must pass the check of verify-layers. It commits them on the current branch,
+// and then syncs the projects, this repository always among them, which takes
+// the pins into each project with its verify.
 
 // What update-deps uses of the outside world, beyond what sync and the check
 // of every layer use.

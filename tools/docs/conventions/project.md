@@ -227,8 +227,8 @@ layer's.
 
 - `bin/dev update-deps [--only <names>] [--check]`:
   1. resolves the newest versions of the registry packages that the layers'
-     `package.json` files pin, in `dependencies`, `devDependencies` and a
-     top-level `catalog`, all together with
+     `package.json` files pin, in `dependencies`, `devDependencies`,
+     `optionalDependencies` and a top-level `catalog`, all together with
      `bun update --latest --lockfile-only` in a throwaway folder that holds
      only those pins and the tooling layer's `bunfig.toml`, so exact pins and
      the three-day `minimumReleaseAge` apply (`link:`, `workspace:` and
@@ -284,8 +284,9 @@ The template is sound when:
 - no two layers own or start the same path, and no layer has a path inside
   another layer's owned folder;
 - each `package.json` of a layer is a JSON object whose `dependencies`,
-  `devDependencies` and `catalog` hold texts, and the layers pin one version
-  of each registry package;
+  `devDependencies`, `optionalDependencies` and `catalog` hold texts, no
+  catalog is anywhere but at the top level, and the layers pin one version of
+  each registry package;
 - each merged JSON file of a layer has the fields and objects it names, and
   its owned parts hold no placeholder; no two layers own the same field or
   object entry of one file, and no layer owns a field whose entries another

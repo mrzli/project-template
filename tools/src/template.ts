@@ -13,8 +13,8 @@ import {
 } from './layers';
 
 // Reading the template: every layer under layers/ with its files, checked as
-// layerProblems and versionProblems check them. buildLayers is pure, and readTemplate reads the
-// files through the effects it is given.
+// layerProblems and versionProblems check them. buildLayers is pure, and
+// readTemplate reads the files through the effects it is given.
 
 // What reading the template uses of the outside world.
 export interface TemplateEffects {

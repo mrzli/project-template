@@ -12,7 +12,12 @@ import { layerFilePath, type Layers } from './layers';
 // The fields of a package.json that pin versions. catalog holds the versions
 // that a Bun workspace's packages share, at the top level of its root
 // package.json.
-const versionFields = ['dependencies', 'devDependencies', 'catalog'] as const;
+const versionFields = [
+  'dependencies',
+  'devDependencies',
+  'optionalDependencies',
+  'catalog',
+] as const;
 
 // Package names and their version specs.
 export type Versions = Readonly<Record<string, string>>;
@@ -45,17 +50,24 @@ export function layerPackages(layers: Layers): LayerPackage[] {
   );
 }
 
-// One version that a layer's package.json pins.
-interface Pin {
+// One version that a package.json pins.
+export interface Pin {
   readonly name: string;
   readonly version: string;
   // Where it is, such as layers/tooling/tools/package.json (devDependencies).
   readonly place: string;
 }
 
-// The registry versions that a package.json pins, or the problem with it.
-function packagePins({ layer, path, text }: LayerPackage): Pin[] | string {
-  const label = layerFilePath(layer, path);
+// The registry versions that a layer's package.json pins, or the problem with
+// it.
+function layerPins({ layer, path, text }: LayerPackage): Pin[] | string {
+  return packagePins(text, layerFilePath(layer, path));
+}
+
+// The registry versions that the text of a package.json pins, or the problem
+// with it. label says which file it is. Bun also takes catalogs in other
+// places, which are a problem, so that no version is left out unnoticed.
+export function packagePins(text: string, label: string): Pin[] | string {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -64,6 +76,13 @@ function packagePins({ layer, path, text }: LayerPackage): Pin[] | string {
   }
   if (!isRecord(json)) {
     return `${label} is not a JSON object`;
+  }
+  const { workspaces } = json;
+  if (
+    'catalogs' in json ||
+    (isRecord(workspaces) && ('catalog' in workspaces || 'catalogs' in workspaces))
+  ) {
+    return `${label} has a catalog that is not the top-level catalog, the only one the template reads`;
   }
   const pins: Pin[] = [];
   for (const field of versionFields) {
@@ -86,7 +105,7 @@ function packagePins({ layer, path, text }: LayerPackage): Pin[] | string {
 // The problems with the versions that the layers pin, as lines to show: a
 // package.json that cannot be read, and a package with two versions.
 export function versionProblems(layers: Layers): string[] {
-  const read = layerPackages(layers).map(packagePins);
+  const read = layerPackages(layers).map(layerPins);
   const pins = read.filter((found) => typeof found !== 'string').flat();
   const names = [...new Set(pins.map(({ name }) => name))].toSorted();
   return [
@@ -106,7 +125,7 @@ export function versionProblems(layers: Layers): string[] {
 // layers without versionProblems.
 export function layerVersions(layers: Layers): Versions {
   const pins = layerPackages(layers)
-    .map(packagePins)
+    .map(layerPins)
     .filter((found) => typeof found !== 'string')
     .flat();
   return Object.fromEntries(

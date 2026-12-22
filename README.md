@@ -279,7 +279,8 @@ layers to add. It:
    marker.
 4. Runs `bun install` at the root when it wrote a `package.json` there or in
    the workspace, as `create` does. `bun.lock` is then one of the paths that
-   must have no uncommitted changes.
+   must have no uncommitted changes. When the install fails, what `add` wrote
+   stays: undo it, fix the cause and run `add` again.
 5. Runs the project's `bin/dev verify` when it has the `tooling` layer, which
    installs the tools' packages first. In a project that had a root `Cargo.toml` of
    its own, the lint check fails while a crate has no `[lints]` table. Give

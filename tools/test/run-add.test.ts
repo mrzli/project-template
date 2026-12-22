@@ -253,7 +253,10 @@ describe('run-add', () => {
         const { done, shown, effects } = worldOf({ ...world, ends });
         expect(await runAdd(PLACES, args, effects)).toBe(1);
         expect(done.at(-1)).toBe(`run ${project}: /runtime/bun install`);
-        expect(shown.at(-1)).toBe(`err: bun install in ${project} failed: exit status 2`);
+        expect(shown.slice(-2)).toEqual([
+          `err: bun install in ${project} failed: exit status 2`,
+          `err: The files that add wrote stay in ${project}, uncommitted. Undo them there, fix the cause, and run add again.`,
+        ]);
       });
 
       it('installs nothing when the project has the package.json already', async () => {

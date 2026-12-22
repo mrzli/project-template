@@ -852,6 +852,7 @@ describe('run-sync', () => {
           dependencies: { cli: 'link:.links/mrzli-jslib/cli' },
           catalog: { vitest: version, own: '1.0.0' },
         }),
+        '/p/proj/bun.lock': 'lock',
         '/p/proj/.project-template.json': markerText({
           commit: OLD,
           layers: ['tooling', 'workspace'],
@@ -869,6 +870,15 @@ describe('run-sync', () => {
         ]);
         expect(world.steps).toContain(
           `${WORKTREE}: git add --all -- package.json .project-template.json bun.lock`,
+        );
+      });
+
+      it('stages no lockfile when bun writes none', async () => {
+        const { '/p/proj/bun.lock': _lock, ...files } = projectAt('1.0.0');
+        const world = worldOf({ files });
+        expect(await runSync(places, sync, world.effects)).toBe(0);
+        expect(world.steps).toContain(
+          `${WORKTREE}: git add --all -- package.json .project-template.json`,
         );
       });
 

@@ -1,11 +1,10 @@
 import { isRecord } from './bootstrap';
-import { isRegistrySpec, type Versions } from './layer-versions';
+import { packagePins, type Versions } from './layer-versions';
 
 // The policy of bin/dev update-deps: how the layers' pinned versions, which
 // layer-versions.ts reads and writes, are resolved, what changed, the lockfile
-// and how that is reported. Pure:
-// run-update-deps.ts resolves the versions with Bun and reads and writes the
-// files.
+// and how that is reported. Pure: run-update-deps.ts resolves the versions with
+// Bun and reads and writes the files.
 
 export interface UpdateDepsArgs {
   // The project folder names to sync after the template's pins moved, or
@@ -15,69 +14,14 @@ export interface UpdateDepsArgs {
   readonly check: boolean;
 }
 
-export const PINS_READ_KINDS = ['pins', 'problem'] as const;
-export type PinsReadKind = (typeof PINS_READ_KINDS)[number];
-
-export interface PinsReadBase {
-  readonly kind: PinsReadKind;
-}
-
-export interface PinsReadPins extends PinsReadBase {
-  readonly kind: 'pins';
-  readonly pins: Versions;
-}
-
-export interface PinsReadProblem extends PinsReadBase {
-  readonly kind: 'problem';
-  readonly message: string;
-}
-
-// The dev dependencies of a package.json text, or why they cannot be read.
-export type PinsRead = PinsReadPins | PinsReadProblem;
-
-// The dev dependencies of a package.json text, empty when it has none. name
-// says which file it is, for the problem.
-export function readPins(text: string, name: string): PinsRead {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return { kind: 'problem', message: `${name} is not valid JSON.` };
-  }
-  if (!isRecord(json)) {
-    return { kind: 'problem', message: `${name} is not a JSON object.` };
-  }
-  const entries = json['devDependencies'] ?? {};
-  if (!isRecord(entries)) {
-    return { kind: 'problem', message: `${name} has a devDependencies that is not an object.` };
-  }
-  const pins: Record<string, string> = {};
-  for (const [key, spec] of Object.entries(entries)) {
-    if (typeof spec !== 'string') {
-      return {
-        kind: 'problem',
-        message: `${name} has a devDependencies entry ${key} that is not text.`,
-      };
-    }
-    pins[key] = spec;
-  }
-  return { kind: 'pins', pins };
-}
-
-// The entries of the versions that name registry versions.
-export function registryOnly(versions: Versions): Versions {
-  return Object.fromEntries(Object.entries(versions).filter(([, spec]) => isRegistrySpec(spec)));
-}
-
-// The text of a package.json that holds only the registry pins as dev
+// The text of a package.json that holds the registry versions as dev
 // dependencies, which Bun resolves to the newest versions its release age
 // allows, or undefined when there are none to resolve.
-export function resolutionManifest(pins: Versions): string | undefined {
-  const devDependencies = registryOnly(pins);
-  if (Object.keys(devDependencies).length === 0) {
+export function resolutionManifest(versions: Versions): string | undefined {
+  if (Object.keys(versions).length === 0) {
     return undefined;
   }
-  return `${JSON.stringify({ name: 'resolve', private: true, devDependencies }, undefined, 2)}\n`;
+  return `${JSON.stringify({ name: 'resolve', private: true, devDependencies: versions }, undefined, 2)}\n`;
 }
 
 // A pin that moved.
@@ -106,16 +50,17 @@ export interface ResolvedProblem extends ResolvedBase {
 
 export type Resolved = ResolvedChanges | ResolvedProblem;
 
-// The changes that the resolved package.json text makes to the pins that were
-// sent. The text must still name each registry pin that was sent.
+// The changes that the resolved package.json text makes to the registry
+// versions that were sent. The text must still name each of them.
 export function pinChanges(sent: Versions, resolvedText: string): Resolved {
-  const read = readPins(resolvedText, 'The resolved package.json');
-  if (read.kind === 'problem') {
-    return read;
+  const pins = packagePins(resolvedText, 'The resolved package.json');
+  if (typeof pins === 'string') {
+    return { kind: 'problem', message: pins };
   }
+  const resolved = new Map(pins.map(({ name, version }) => [name, version]));
   const changes: PinChange[] = [];
-  for (const [name, from] of Object.entries(registryOnly(sent))) {
-    const to = read.pins[name];
+  for (const [name, from] of Object.entries(sent)) {
+    const to = resolved.get(name);
     if (to === undefined) {
       return { kind: 'problem', message: `Bun did not resolve ${name}.` };
     }

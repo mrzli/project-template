@@ -8,7 +8,6 @@ import {
   fillName,
   packageName,
   pinChanges,
-  readPins,
   resolutionManifest,
   unfillName,
 } from '../src/update-deps';
@@ -20,26 +19,9 @@ const packageText = JSON.stringify({
 });
 
 describe('update-deps', () => {
-  describe('readPins()', () => {
-    it('reads the dev dependencies, empty when there are none', () => {
-      expect(readPins(packageText, 'p')).toEqual({
-        kind: 'pins',
-        pins: { oxlint: '1.0.0', typescript: '7.0.0', local: 'link:../x' },
-      });
-      expect(readPins('{}', 'p')).toEqual({ kind: 'pins', pins: {} });
-    });
-
-    it('reports a text that is not usable', () => {
-      expect(readPins('[', 'p').kind).toBe('problem');
-      expect(readPins('[]', 'p').kind).toBe('problem');
-      expect(readPins('{"devDependencies":[]}', 'p').kind).toBe('problem');
-      expect(readPins('{"devDependencies":{"a":1}}', 'p').kind).toBe('problem');
-    });
-  });
-
   describe('resolutionManifest()', () => {
-    it('holds only the registry pins as dev dependencies', () => {
-      const text = resolutionManifest({ oxlint: '1.0.0', local: 'link:../x' });
+    it('holds the versions as dev dependencies', () => {
+      const text = resolutionManifest({ oxlint: '1.0.0' });
       expect(JSON.parse(text ?? '')).toEqual({
         name: 'resolve',
         private: true,
@@ -48,13 +30,12 @@ describe('update-deps', () => {
     });
 
     it('is undefined when there is nothing to resolve', () => {
-      expect(resolutionManifest({ local: 'link:../x' })).toBeUndefined();
       expect(resolutionManifest({})).toBeUndefined();
     });
   });
 
   describe('pinChanges()', () => {
-    const sent = { oxlint: '1.0.0', typescript: '7.0.0', local: 'link:../x' };
+    const sent = { oxlint: '1.0.0', typescript: '7.0.0' };
 
     it('lists the pins whose version moved', () => {
       const resolved = JSON.stringify({

@@ -32,7 +32,7 @@ describe('root-packages', () => {
       },
       {
         description: "does not count the tooling's, which has a lockfile of its own",
-        input: ['tools/package.json'],
+        input: ['tools/package.json', 'tools/test/fixture/package.json'],
         expected: false,
       },
       { description: 'counts no other file', input: ['src/package.json.ts'], expected: false },

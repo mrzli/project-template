@@ -44,8 +44,8 @@ Agreed on 2026-12-21:
 
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
-monorepo, both agreed. It lists the slices, of which the first is built, and
-the decision that is open.
+monorepo, both agreed. It lists the slices, of which the first two are
+built, and the decision that is open.
 
 Notes from the user, for later:
 

@@ -89,6 +89,18 @@ describe('layer-versions', () => {
           expected: 'has a catalog that is not an object',
         },
         {
+          description: 'a catalog below workspaces',
+          input: '{"workspaces":{"packages":["a"],"catalog":{"b":"1.0.0"}}}',
+          expected:
+            'has a catalog that is not the top-level catalog, the only one the template reads',
+        },
+        {
+          description: 'named catalogs',
+          input: '{"catalogs":{"c":{"b":"1.0.0"}}}',
+          expected:
+            'has a catalog that is not the top-level catalog, the only one the template reads',
+        },
+        {
           description: 'a version that is no text',
           input: '{"devDependencies":{"a":1}}',
           expected: 'has a devDependencies entry a that is not text',

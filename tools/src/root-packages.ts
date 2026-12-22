@@ -7,7 +7,6 @@ import {
   type Step,
   type WorkspaceLinkEffects,
 } from './bootstrap';
-import { TOOLING_PACKAGE } from './layers';
 
 // The packages outside a project's tools/: the one at its root and those of its
 // Bun workspace, which share one lockfile at the root. The project's own verify
@@ -23,10 +22,11 @@ export interface RootPackagesEffects extends WorkspaceLinkEffects {
   readonly runStep: (step: Step) => Promise<ProgramEnd>;
 }
 
-// Whether the files at paths, relative to a project, that a command writes
-// include a package.json outside tools/, so that the packages need an install.
+// Whether the files at paths, relative to a project, that a command writes or
+// removes include a package.json outside tools/, so that the packages need an
+// install.
 export function changesRootPackages(paths: readonly string[]): boolean {
-  return paths.some((path) => basename(path) === 'package.json' && path !== TOOLING_PACKAGE);
+  return paths.some((path) => basename(path) === 'package.json' && !path.startsWith('tools/'));
 }
 
 // Installs the packages of a project that create or add wrote, as

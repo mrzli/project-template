@@ -133,7 +133,7 @@ export async function runAdd(
 
   const removals = [...plan.removals, ...(state.kind === 'old' ? [OLD_MARKER_PATH] : [])];
   const writes = plan.writes.map(({ path }) => path);
-  const installs = changesRootPackages(writes);
+  const installs = changesRootPackages([...writes, ...removals]);
   const written = [...writes, ...removals, MARKER_PATH, ...(installs ? [ROOT_LOCKFILE] : [])];
   const status = await effects.runStepCaptured({
     name: 'git status of the project',
@@ -171,6 +171,9 @@ export async function runAdd(
     const problem = await installNewRootPackages(target, bun, effects);
     if (problem !== undefined) {
       effects.err(problem);
+      effects.err(
+        `The files that add wrote stay in ${target}, uncommitted. Undo them there, fix the cause, and run add again.`,
+      );
       return 1;
     }
   }
