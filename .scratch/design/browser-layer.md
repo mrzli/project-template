@@ -104,9 +104,10 @@ it asks the system for a free port and runs Playwright in Node. Playwright's
 - **An expected problem:** the test calls `expectProblem(pattern)`. It fails when
   no such problem comes, so an expectation that is out of date shows.
 - **Ports:** `--strictPort` makes Vite fail when another program took the port
-  meanwhile. Playwright waits for the line in which Vite prints its address, not for
-  an answer at it, which another program could give (ran). So several checkouts can run the check at once (ran, two at once).
-  Vite's own port 0 is not documented. The lab's fixed ports collided in a sync.
+  meanwhile. Playwright waits for the line in which Vite prints its address, not
+  for an answer at it, which another program could give (ran). So several
+  checkouts can run the check at once (ran, two at once). Vite's own port 0 is not
+  documented. The lab's fixed ports collided in a sync.
 - **A busy machine:** six runs all passed with every one of 24 processors kept
   busy, in 7.6 to 9.3 seconds instead of 4 (ran). The time limits are 60 seconds
   for a test, 15 for a check and 3 minutes for the build, two tests run at once,
