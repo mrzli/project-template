@@ -100,11 +100,13 @@
     "jsdoc/no-defaults": "error",
     "jsdoc/require-param-description": "error",
     "jsdoc/require-param-name": "error",
+    "jsdoc/require-property": "off",
     "jsdoc/require-property-description": "error",
     "jsdoc/require-property-name": "error",
     "jsdoc/require-returns-description": "error",
     "jsdoc/require-throws-type": "error",
     "jsdoc/require-throws-description": "error",
+    "jsdoc/require-yields": "off",
     "jsdoc/require-yields-description": "error"
   },
   "overrides": [
