@@ -163,6 +163,13 @@ describe('type-check', () => {
       });
     });
 
+    it('names no uncovered file when a compiler did not run', async () => {
+      const world = worldOf({ listed, failing: ['libs/a/src/tsconfig.json'] });
+      expect((await checkTypes(PROJECT, 2, world.effects)).problems).toEqual([
+        'libs/a/src/tsconfig.json failed (exit status 2)',
+      ]);
+    });
+
     it('fails when Git cannot list the files', async () => {
       const world = worldOf({ listed, failing: ['git ls-files'] });
       expect((await checkTypes(PROJECT, 2, world.effects)).problems).toEqual([

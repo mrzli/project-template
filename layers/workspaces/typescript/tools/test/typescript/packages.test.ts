@@ -24,19 +24,18 @@ describe('packages', () => {
     it('says how to update the lockfile when a frozen install fails', async () => {
       const world = worldOf({ installProblem: 'exit status 1' });
       expect(await installPackages('/p/me/app', '/bun', 'frozen', world.effects)).toEqual([
-        'bun install failed: exit status 1',
+        'bun install in /p/me/app failed: exit status 1',
         'After a change to a package.json, run "bun tools/src/typescript/main.ts install", which updates bun.lock, and commit it.',
       ]);
       expect(await installPackages('/p/me/app', '/bun', 'update', world.effects)).toEqual([
-        'bun install failed: exit status 1',
+        'bun install in /p/me/app failed: exit status 1',
       ]);
     });
 
     it('installs nothing when a library is missing', async () => {
       const world = worldOf({ libraryExists: false });
       const actual = await installPackages('/p/me/app', '/bun', 'frozen', world.effects);
-      expect(actual).toHaveLength(1);
-      expect(actual[0]).toStartWith('Could not link the libraries: libs/a: ');
+      expect(actual[0]).toStartWith('could not link the libraries: libs/a: ');
       expect(world.done).toEqual([]);
     });
   });

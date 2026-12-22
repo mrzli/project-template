@@ -3,7 +3,9 @@ import { describe, expect, it } from 'bun:test';
 
 import type { Step } from '../../src/bootstrap/steps';
 import {
+  installWorkspace,
   linkWorkspaceLibraries,
+  type LockfileMode,
   workspaceFolders,
   workspacePatterns,
 } from '../../src/bootstrap/workspace';
@@ -87,13 +89,15 @@ describe('workspace', () => {
       );
     });
 
-    it('refuses a pattern that leaves the project, and links nothing below it', async () => {
-      const world = effectsOf({
-        '/p/package.json': JSON.stringify({ workspaces: ['libs/*', 'libs/../../shared'] }),
-      });
-      expect(await linkWorkspaceLibraries('/p', '/owner', world.effects)).toBe(
-        'the workspaces pattern libs/../../shared in /p/package.json leaves the project, whose packages must be inside it',
-      );
+    it('refuses a pattern that is absolute or leaves the project', async () => {
+      for (const pattern of ['libs/../../shared', '/p/libs/*']) {
+        const world = effectsOf({
+          '/p/package.json': JSON.stringify({ workspaces: ['libs/*', pattern] }),
+        });
+        expect(await linkWorkspaceLibraries('/p', '/owner', world.effects)).toBe(
+          `the workspaces pattern ${pattern} in /p/package.json is not a path inside the project, relative to it`,
+        );
+      }
     });
 
     it('gives the problem of a root package.json that is missing or no JSON, and of Git', async () => {
@@ -107,6 +111,51 @@ describe('workspace', () => {
       expect(
         await linkWorkspaceLibraries('/p', '/owner', effectsOf(files, 'git failed').effects),
       ).toBe('git failed');
+    });
+  });
+
+  describe('installWorkspace()', () => {
+    const manifest = (name: string) => ({
+      '/p/package.json': JSON.stringify({ dependencies: link(name) }),
+    });
+    const install = async (
+      files: Readonly<Record<string, string>>,
+      lockfile: LockfileMode,
+      problem?: string,
+    ) => {
+      const { links, effects } = effectsOf(files);
+      const done: string[] = [];
+      const actual = await installWorkspace('/p', '/owner', '/bun', lockfile, {
+        ...effects,
+        runStep: ({ cwd, argv }: Step) => {
+          done.push(`${String(links.length)} links, ${cwd}: ${argv.join(' ')}`);
+          return Promise.resolve({ problem });
+        },
+      });
+      return { actual, done };
+    };
+
+    it('links the libraries, then installs, with the lockfile frozen when asked', async () => {
+      expect(await install(manifest('a'), 'update')).toEqual({
+        actual: undefined,
+        done: ['1 links, /p: /bun install'],
+      });
+      expect(await install(manifest('a'), 'frozen')).toEqual({
+        actual: undefined,
+        done: ['1 links, /p: /bun install --frozen-lockfile'],
+      });
+    });
+
+    it('installs nothing when a library cannot be linked', async () => {
+      expect(await install(manifest('missing'), 'update')).toEqual({
+        actual: 'could not link the libraries: the library missing is missing in /owner',
+        done: [],
+      });
+    });
+
+    it('gives the problem of the install', async () => {
+      const { actual } = await install(manifest('a'), 'update', 'exit status 1');
+      expect(actual).toBe('bun install in /p failed: exit status 1');
     });
   });
 

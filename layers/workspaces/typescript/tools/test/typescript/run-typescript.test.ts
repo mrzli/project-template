@@ -34,7 +34,7 @@ describe('run-typescript', () => {
     it('shows the problems and exits 1', async () => {
       const world = effectsOf({ installProblem: 'exit status 1' });
       expect(await runTypeScript(['install'], PLACES, world.effects)).toBe(1);
-      expect(world.shown).toEqual(['err: bun install failed: exit status 1']);
+      expect(world.shown).toEqual(['err: bun install in /p/me/app failed: exit status 1']);
     });
 
     it('checks the types and says how much it checked', async () => {

@@ -30,7 +30,7 @@
     {
       "name": "unit tests",
       "folder": ".",
-      "command": ["node_modules/.bin/vitest", "run", "--project", "unit"]
+      "command": ["node_modules/.bin/vitest", "run", "--project", "unit", "--passWithNoTests"]
     }
   ]
 }

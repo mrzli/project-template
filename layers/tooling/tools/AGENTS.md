@@ -97,10 +97,10 @@ depend on each other, so a project's `verify` may run them side by side. The
 template's sync keeps the entries current, in the order of the layers'
 requirements. `bin/dev verify` runs the tooling's own checks, then every
 entry's steps, those that prepare first and otherwise in the file's order,
-named `<entry>: <name>`, then the project's own checks, which `src/verify.ts` adds after them.
-`src/checks.ts` reads the file, and refuses a step with another field, an
-empty name or command, or a folder outside the project. A check that must be
-computed goes in `src/verify.ts`, not in `checks.json`. The format check
+named `<entry>: <name>`, then the project's own checks, which `src/verify.ts`
+adds after them. `src/checks.ts` reads the file, and refuses a step with another
+field, an empty name or command, or a folder outside the project. A check that
+must be computed goes in `src/verify.ts`, not in `checks.json`. The format check
 leaves `checks.json` out, since the sync writes it in its own layout.
 
 ## Rules
@@ -168,8 +168,8 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   end.
 - A project with a `package.json` at its root links libraries there, and in the
   packages of its Bun workspace, in the same form, relative to each package's
-  own folder. `linkWorkspaceLibraries` from `bootstrap` makes all those links,
-  which `bun install` needs first.
+  own folder. `installWorkspace` from `bootstrap` makes all those links, which
+  `bun install` needs first, and installs.
 - The tools test with Bun's runner, through the package's `test` script. Tests
   import `describe`, `it` and `expect` from `bun:test`, and `expectTypeOf` for
   type tests from there too, in the ordinary test file. They are in `test/`, and the tools have one kind

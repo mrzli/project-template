@@ -1,5 +1,6 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
-import { type InstallEffects, installPackages } from './packages';
+import type { WorkspaceInstallEffects } from '../bootstrap';
+import { installPackages } from './packages';
 import { checkTypes, type TypeCheckEffects } from './type-check';
 
 // The commands of main.ts.
@@ -14,7 +15,7 @@ export interface TypeScriptPlaces {
   readonly typeChecksAtOnce: number;
 }
 
-export interface TypeScriptEffects extends InstallEffects, TypeCheckEffects {
+export interface TypeScriptEffects extends WorkspaceInstallEffects, TypeCheckEffects {
   readonly out: (line: string) => void;
   readonly err: (line: string) => void;
 }

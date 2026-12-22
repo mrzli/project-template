@@ -1,6 +1,5 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
-import type { Step } from '../../src/bootstrap';
-import type { InstallEffects } from '../../src/typescript/packages';
+import type { Step, WorkspaceInstallEffects } from '../../src/bootstrap';
 
 export interface InstallWorld {
   // How bun install goes wrong.
@@ -20,7 +19,7 @@ const manifests: Readonly<Record<string, string>> = {
 // library. They record the links made and the programs run.
 export function worldOf(world: InstallWorld) {
   const done: string[] = [];
-  const effects: InstallEffects = {
+  const effects: WorkspaceInstallEffects = {
     link: {
       pathExists: (path) =>
         Promise.resolve(!path.includes('/.links/') && world.libraryExists !== false),

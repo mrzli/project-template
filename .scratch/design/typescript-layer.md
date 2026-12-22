@@ -141,7 +141,7 @@ sorting).
 | format check | `oxfmt --check` |
 | lint | `oxlint --deny-warnings --disable-nested-config` |
 | type check | a script, see below |
-| unit tests | `vitest run --project unit` |
+| unit tests | `vitest run --project unit --passWithNoTests`, since a project that adds the layer may have no unit test |
 
 - **`--disable-nested-config` is required.** Without it, Oxlint reads
   `tools/.oxlintrc.json` although `tools/` is ignored, and refuses its
@@ -270,9 +270,9 @@ layer's design decides whether that needs help.
 
 ## What the lab does
 
-1. Moves its catalog to the top level, moves its own `[install]` table of
-   `bunfig.toml` into the layer's block, since TOML allows a table once, adds the
-   run of `tools/checks.json` to its `verify`, and takes the layer.
+1. Moves its catalog to the top level, removes its own `[install]` table
+   from `bunfig.toml`, since the layer's block has one and TOML allows a table
+   once, adds the run of `tools/checks.json` to its `verify`, and takes the layer.
 2. Moves tests and stories into test folders, gives each its `tsconfig.json`,
    and settles its `@/` imports.
 3. Reformats to 100 columns, while no other branch is open.

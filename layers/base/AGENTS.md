@@ -14,8 +14,8 @@ each other.
 - Before changing code, tests or documentation, read the conventions that
   apply to the files you change:
   - `docs/conventions/shared/base/` applies to every file.
-  - A language's folder beside it, if any, such as
-    `docs/conventions/shared/rust/`, applies to that language's files.
+  - The other folders beside it, if any, each apply to the files they name,
+    such as `docs/conventions/shared/rust/` to a language's files.
   - The project's own conventions, if any, are in `docs/conventions/`
     beside `shared/`.
 - Work in progress, such as specifications, investigations and reviews, goes

@@ -60,14 +60,17 @@ export async function checkTypes(
     return { problem: end.problem, ...readOutput(end.stdout, projectFolder) };
   });
   const covered = new Set(runs.flatMap(({ files }) => files));
-  const uncovered = sources.filter((path) => !covered.has(path));
   const failed = runs.filter((run) => run.problem !== undefined);
+  // A compiler that lists no file did not run, or could not read its
+  // configuration, so what it covers is unknown.
+  const known = failed.every(({ files }) => files.length > 0);
+  const uncovered = known ? sources.filter((path) => !covered.has(path)) : [];
   const failures = failed.map((run) => run.problem).filter((text) => text !== undefined);
   // Each configuration that reads a file reports its errors, so once is enough.
   const diagnostics = new Set(failed.flatMap((run) => run.diagnostics));
   return {
     configs: configs.length,
-    files: sources.length - uncovered.length,
+    files: sources.filter((path) => covered.has(path)).length,
     problems: [
       ...diagnostics,
       ...failures,

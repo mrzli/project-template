@@ -27,7 +27,8 @@ libs/greeting/
 - The type check finds every `tsconfig.json` by itself, and fails for a
   TypeScript file that none of them covers.
 - A package lists every package that it imports in its own `package.json`.
-  `node_modules` is isolated, so it finds no other.
+  `node_modules` is isolated, so it finds no other, except those that the root
+  lists, such as `vitest`. No check finds a missing entry for one of those.
 
 ## Dependencies
 
