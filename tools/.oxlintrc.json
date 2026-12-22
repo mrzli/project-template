@@ -10,11 +10,6 @@
     "correctness": "error",
     "suspicious": "warn"
   },
-  "rules": {
-    // The import paths are a review check in tools/, since a project's own
-    // tools may have folders without an index.ts.
-    "no-restricted-imports": "off"
-  },
   "overrides": [
     {
       // The entry point, which reads the process state for the other modules.
