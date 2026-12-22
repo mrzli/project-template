@@ -87,6 +87,15 @@ describe('workspace', () => {
       );
     });
 
+    it('refuses a pattern that leaves the project, and links nothing below it', async () => {
+      const world = effectsOf({
+        '/p/package.json': JSON.stringify({ workspaces: ['libs/*', 'libs/../../shared'] }),
+      });
+      expect(await linkWorkspaceLibraries('/p', '/owner', world.effects)).toBe(
+        'the workspaces pattern libs/../../shared in /p/package.json leaves the project, whose packages must be inside it',
+      );
+    });
+
     it('gives the problem of a root package.json that is missing or no JSON, and of Git', async () => {
       expect(await linkWorkspaceLibraries('/p', '/owner', effectsOf({}).effects)).toBe(
         'package.json is missing in /p',
@@ -126,6 +135,21 @@ describe('workspace', () => {
         expected: ['apps/web/fe', 'libs/fe/a', 'libs/fe/a/test/b'],
       },
       { description: 'takes a path as it is', input: ['./tools/'], expected: ['tools'] },
+      {
+        description: 'takes a path that is not in its shortest form',
+        input: ['apps//web', 'libs/../tools'],
+        expected: ['apps/web', 'tools'],
+      },
+      {
+        description: 'matches the folder itself for a pattern below it',
+        input: ['apps/web/**'],
+        expected: ['apps/web', 'apps/web/fe'],
+      },
+      {
+        description: 'does not count that folder as listed by its path',
+        input: ['apps/web/**', '!apps/web'],
+        expected: ['apps/web/fe'],
+      },
       {
         description: 'leaves out what a negative pattern matches, wherever it is',
         input: ['!libs/**/test/**', 'libs/**'],

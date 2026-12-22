@@ -22,11 +22,39 @@ describe('checks', () => {
             name: 'languages/rust: format check',
             cwd: project,
             argv: ['cargo', 'fmt', '--check'],
+            prepares: false,
           },
-          { name: 'languages/rust: tests', cwd: `${project}/crates/app`, argv: ['cargo', 'test'] },
-          { name: 'other: lint', cwd: `${project}/web`, argv: ['lint'] },
+          {
+            name: 'languages/rust: tests',
+            cwd: `${project}/crates/app`,
+            argv: ['cargo', 'test'],
+            prepares: false,
+          },
+          { name: 'other: lint', cwd: `${project}/web`, argv: ['lint'], prepares: false },
         ],
       });
+    });
+
+    it('gives the steps that prepare first, whichever entry they are in', () => {
+      const step = (name: string, prepares?: boolean) => ({
+        name,
+        folder: '.',
+        command: ['run'],
+        prepares,
+      });
+      const text = JSON.stringify({
+        one: [step('lint'), step('tools', true)],
+        two: [step('packages', true), step('tests', false)],
+      });
+      const actual = readChecks(text, project);
+      expect(
+        actual.kind === 'steps' ? actual.steps.map(({ name, prepares }) => [name, prepares]) : [],
+      ).toEqual([
+        ['one: tools', true],
+        ['two: packages', true],
+        ['one: lint', false],
+        ['two: tests', false],
+      ]);
     });
 
     it('gives no steps for a file without entries', () => {
@@ -58,6 +86,7 @@ describe('checks', () => {
           { name: 'n', folder: '/abs', command: ['a'] },
           { name: 'n', folder: '.', command: [] },
           { name: 'n', folder: '.', command: ['a'], extra: 1 },
+          { name: 'n', folder: '.', command: ['a'], prepares: 'yes' },
         ],
       });
       expect(readChecks(text, project)).toEqual({
@@ -70,6 +99,7 @@ describe('checks', () => {
           'tools/checks.json: step 4 of two has no folder relative to the project, inside it.',
           'tools/checks.json: step 5 of two has no command: a list of texts, the program first.',
           'tools/checks.json: step 6 of two has unknown fields: extra.',
+          'tools/checks.json: step 7 of two has a prepares that is not true or false.',
         ],
       });
     });
