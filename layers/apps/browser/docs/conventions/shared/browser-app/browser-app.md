@@ -23,6 +23,8 @@ apps/web/
 
 - Vite builds the app into `dist/`. It checks no types. The workspace's type
   check does.
+- An app takes `vite` from the `catalog`, since the page tests build it with that
+  version.
 - `src/tsconfig.json` extends `tsconfig.browser.base.json`, which adds the
   browser's types, and names `vite/client` in `types`. A library that uses the
   browser's types extends the same file.
@@ -102,6 +104,9 @@ settings after it:
 ```ts
 export default { ...pageTestConfig(), timeout: 120_000 };
 ```
+
+The shared `webServer` builds only the client part of the app. An app that Vite also
+builds a server part for replaces it too, with `vite build` in its command.
 
 An app that another server serves, such as its back end, gives its own
 `webServer`, on the port from `pageTestPort()`. `wait` names a line that the server

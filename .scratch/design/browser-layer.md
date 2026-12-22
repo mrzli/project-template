@@ -175,8 +175,9 @@ a problem that does not come. The first download took 9 seconds.
 
 ## What slice 1 changed
 
-- **Playwright starts the build and the server, not `tools/src/browser/`.** An app can then
-  replace how it is served, and `libs/page-test/` can test itself without a build.
+- **Playwright starts the build and the server, not `tools/src/browser/`.** An app
+  can then replace how it is served, and `libs/page-test/` can test itself without
+  a build.
 - **`libs/page-test/` has page tests of its own.** They run in every project, since
   only there Playwright and its browser are installed.
 - **No session name per checkout,** since the tool separates checkouts itself.

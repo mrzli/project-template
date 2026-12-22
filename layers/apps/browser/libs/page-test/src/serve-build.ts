@@ -6,7 +6,9 @@ import { build, preview } from 'vite';
 // The program that serves an app to its page tests: node serve-build.ts <host>
 // <port>, in the app's folder. It builds the app with the app's own Vite
 // configuration, serves the build, and then prints the line that config.ts waits
-// for. It ends with an error when the build fails or the port is taken. Node runs
+// for. It ends with an error when the build fails or the port is taken. build()
+// builds only the client part, so an app that Vite also builds a server part for
+// gives its own webServer, with the command vite build. Node runs
 // this file as it is, by leaving out its types, so it imports no other file of
 // this package, which Node would find only with a file extension.
 
