@@ -80,6 +80,15 @@ Found by the lab's move to the TypeScript layers, and not decided yet:
   hold it. The React layer needs the same for React, so its design is the place
   to decide it.
 
+- **`promise/always-return`.** The lab sets `ignoreLastCallback: true`, since
+  the last `then()` of a chain often only acts on the answer. The shared base
+  file could set it for every project. Decide it with the other rules that the
+  lab reports, once it has turned on all of them.
+- **`react/exhaustive-effect-dependencies`.** It rejects a dependency that the
+  effect does not read, while the lab's effects often list one only as the
+  trigger to run again, such as a retry counter. The lab has 11 inline
+  exceptions, each with its reason. A question for the React layer's design.
+
 ## 8. Move the design's lasting reasons into permanent docs
 
 `.scratch/design/project-template.md` holds the design of the layers and the
