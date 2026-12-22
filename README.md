@@ -62,10 +62,10 @@ TypeScript code. A project's own files extend them and hold only what differs.
   those of the place where its code runs, such as `"types": ["bun"]`.
 - `.oxlintrc.base.json`: Oxlint's plugins and rules. The rules for source files
   and tests apply below any `src/` and `test/` folder, so they work in a
-  monorepo and in a package with one `src/` at its root. The file does not set
+  monorepo and in a package with one `src/` at its root. It leaves
   `jsdoc/require-param`, `require-property`, `require-returns` and
-  `require-yields`. The `correctness` category still turns on
-  `require-property` and `require-yields`. The extending file also sets
+  `require-yields` off, since only a package that other repositories use needs
+  them. The extending file also sets
   `options`, `categories` and `ignorePatterns`, which the base file does not
   have.
 

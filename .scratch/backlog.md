@@ -37,9 +37,7 @@ Agreed on 2026-12-21:
   is allowed where it is clear, and full JSDoc is required only in a package
   that other repositories use. The base file in `languages/typescript` leaves
   out Oxlint's `jsdoc/require-param`, `require-property`, `require-returns` and
-  `require-yields`, and the libraries keep them. Oxlint's `correctness` category
-  still turns on `require-property` and `require-yields`, as it did in
-  `tooling` before. Not decided: whether the base file turns those two off.
+  `require-yields`, and the libraries keep them.
 - Lines are at most 100 characters in every project. The lab's files are
   reformatted once, when it takes `languages/typescript` and no other branch is
   open there.
@@ -81,6 +79,10 @@ Found by the trading app's update to `base`, on its branch
 - **Checks that never run.** A project whose own `verify` does not run
   `tools/checks.json` misses the checks of the first layer that brings some.
   `add` and `sync` could warn about it. The app and the lab are such projects.
+- **Import paths in `tools/`.** The base lint file checks that a folder is
+  imported through its `index.ts`, and `tools/.oxlintrc.json` turns that off,
+  because the app's tools break the rule in 38 places: `src/declarations/` has
+  no `index.ts`. Once the app has one, remove the exception.
 - **The marker's place.** It is at the root now, so a `verify` that chooses its
   checks by path, as in the app and the lab, may run every test after a sync
   that changed only the tools.

@@ -65,7 +65,7 @@ Requires `base`, as now. It owns:
 | --- | --- |
 | `docs/conventions/shared/typescript/` | the rules, as now |
 | `tsconfig.base.json` | the libraries' compiler options, with `noEmit`, no DOM and `types: []` |
-| `.oxlintrc.base.json` | the libraries' lint rules, without `id-length` and the four `jsdoc/require-…` rules (`correctness` still turns on `require-property` and `require-yields`; see backlog item 4), and with `**/src/**` and `**/test/**` in place of `src/**` and `test/**` |
+| `.oxlintrc.base.json` | the libraries' lint rules, without `id-length` and the four `jsdoc/require-…` rules, and with `**/src/**` and `**/test/**` in place of `src/**` and `test/**` |
 | `vitest.unit.config.ts` | a Vitest project named `unit`: `**/test/unit/**/*.test.ts`, in Node, with the `@mrzli-jslib/source` condition. Not built yet: it waits for slice 3, which uses it |
 
 The same three files worked unchanged in a monorepo and in a lone library with
