@@ -104,6 +104,11 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   docs, with the general rules that it adds to in the project's
   `../docs/conventions/shared/base/`. The template keeps the TypeScript rules
   in its `languages/typescript` layer and copies them here.
+- `tsconfig.json` and `.oxlintrc.json` extend `tsconfig.base.json` and
+  `.oxlintrc.base.json`, the settings of all the template's TypeScript code,
+  which it copies here from the same layer. They hold only what differs in
+  `tools/`. The base file's `vitest` rules check only tests that import from
+  `vitest`, so they report nothing here.
 - Only `src/dev.ts` reads process state: the arguments, the environment, the
   working folder, the system's temporary folder, the processor count, the
   script's location, the clock, the channel to a parent `bin/dev`, the stop
