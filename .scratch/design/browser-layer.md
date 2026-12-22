@@ -51,6 +51,15 @@ it differs from the proposal, and the sections below describe what is built.
    machine. The download goes to `~/.cache/ms-playwright`, which all projects
    share, and takes 700 MB there for one version with all its parts (measured).
 
+4. **Two behaviors that Playwright does not document,** each covered by tests
+   that run in every project. Agreed on 2026-12-22, since the documented ways are
+   worse:
+   - Chromium's name for a request that the page cancels, `net::ERR_ABORTED`.
+     The documented way, the `canceled` field of the DevTools protocol, needs a
+     session per page and more code for popups and workers.
+   - Playwright loads the TypeScript source of `libs/page-test/`. The documented
+     way is to write that package in JavaScript.
+
 ## What the layer holds
 
 Requires `workspaces/typescript`.
