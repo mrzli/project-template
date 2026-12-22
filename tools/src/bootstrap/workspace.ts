@@ -27,8 +27,9 @@ export interface WorkspacePackagesBase {
   readonly kind: WorkspacePackagesKind;
 }
 
-// The folders of the packages, relative to the root package, without the root
-// itself unless a pattern matches it. None when the root has no workspace.
+// The folders of the packages, sorted, relative to the root package, without
+// the root itself unless a pattern matches it. None when the root has no
+// workspace.
 export interface WorkspacePackagesFound extends WorkspacePackagesBase {
   readonly kind: 'found';
   readonly folders: readonly string[];
@@ -61,6 +62,9 @@ export async function workspacePackageFolders(
     parsed = JSON.parse(manifest);
   } catch {
     return { kind: 'problem', problem: `${manifestPath} is not valid JSON` };
+  }
+  if (!isRecord(parsed)) {
+    return { kind: 'problem', problem: `${manifestPath} is not an object` };
   }
   const patterns = workspacePatterns(parsed);
   if (patterns.length === 0) {
@@ -97,7 +101,7 @@ export async function workspacePackageFolders(
       .map((path) => dirname(path)),
   );
   const folders: string[] = [];
-  for (const folder of workspaceFolders(patterns, [...tracked])) {
+  for (const folder of workspaceFolders(patterns, [...tracked].toSorted())) {
     // Git also lists a tracked file that the checkout has deleted.
     if ((await effects.readText(join(rootFolder, folder, manifestName))) !== undefined) {
       folders.push(folder);
