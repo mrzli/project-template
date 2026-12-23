@@ -64,7 +64,8 @@ What each layer gives a project:
     or a missing file;
   - `tools/src/browser/`, the program that downloads the browser, runs the page
     tests of every folder with a `playwright.config.ts`, and serves an app
-    while it is changed, each on a free port;
+    while it is changed, each on a free port, or an app on the port given with
+    `--port`;
   - `tsconfig.browser.base.json`, the compiler options of code that runs in a
     browser;
   - `.playwright/cli.config.json`, which makes `playwright cli`, the
