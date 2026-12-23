@@ -21,8 +21,8 @@ export async function freePort(): Promise<number> {
   return promise;
 }
 
-// Whether a program listens on the port of this machine. Any other error of
-// the check, such as a value that is no port, is thrown.
+// Whether a program listens on the port at 127.0.0.1. Any other error of the
+// check, such as a value that is no port, is thrown.
 export async function isPortTaken(port: number): Promise<boolean> {
   const server = createServer();
   const { promise, resolve, reject } = Promise.withResolvers<boolean>();

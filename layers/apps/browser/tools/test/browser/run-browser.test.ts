@@ -178,6 +178,9 @@ describe('run-browser', () => {
         ['serve', 'apps/web', '--port', '65536'],
         ['serve', 'apps/web', '--port', '4770', 'x'],
         ['serve', 'apps/web', 'x'],
+        ['serve', 'apps/web', '--foo', '4770'],
+        ['serve', 'apps/web', '--port', '1e4'],
+        ['serve', 'apps/web', '--port', '0x1000'],
       ]) {
         const world = worldOf({ listed: ['apps/web/vite.config.ts'] });
         expect(await runBrowser(words, PROJECT, world.effects)).toBe(2);

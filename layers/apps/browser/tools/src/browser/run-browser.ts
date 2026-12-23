@@ -69,7 +69,7 @@ export async function runBrowser(
     return report(await runPageTests(folder, more, projectFolder, effects), effects);
   }
   if (command === 'serve') {
-    const serveCommand = parseServe(words.slice(1));
+    const serveCommand = parseServeOrUndefined(words.slice(1));
     if (serveCommand !== undefined) {
       return serve(serveCommand, projectFolder, effects);
     }
@@ -87,7 +87,7 @@ interface ServeCommand {
 
 // Reads the words after serve, or returns undefined when they are not
 // <folder> with an optional --port <port>.
-function parseServe(words: readonly string[]): ServeCommand | undefined {
+function parseServeOrUndefined(words: readonly string[]): ServeCommand | undefined {
   const [folder, ...more] = words;
   if (folder === undefined) {
     return undefined;
@@ -99,13 +99,13 @@ function parseServe(words: readonly string[]): ServeCommand | undefined {
   if (option !== portOption || value === undefined || rest.length > 0) {
     return undefined;
   }
-  const port = parsePort(value);
+  const port = parsePortOrUndefined(value);
   return port === undefined ? undefined : { folder, port };
 }
 
 // The port that text names, when it is a whole number of decimal digits in
 // the range of the ports that serve may ask for.
-function parsePort(text: string): number | undefined {
+function parsePortOrUndefined(text: string): number | undefined {
   if (!/^[0-9]+$/.test(text)) {
     return undefined;
   }
