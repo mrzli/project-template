@@ -186,3 +186,24 @@ are to files that every project with the layer gets at its next sync.
 
 `src/dev.ts` and `src/bootstrap/` may import no package and none of the project's
 code, as `tools/AGENTS.md` says.
+
+## 15. Let `serve` of the browser layer take a preferred port
+
+Proposed by `nereus` in a message on 2026-12-23, and not decided yet. It adds an
+option to a program that every project with `apps/browser` gets at its next sync.
+
+- **Why:** `bun tools/src/browser/main.ts serve <folder>` picks a random free port at
+  each start. A browser keeps local storage for each address, so a page's stored
+  options are lost at every restart, and a bookmark does not work. In `nereus`,
+  `bin/dev play` runs `serve apps/web`. The user agreed there that its own command
+  uses a fixed port.
+- **Proposed:** an optional port, such as `serve apps/web --port 4770`. When it is
+  taken, `serve` uses another free port and says that the wanted one is taken and
+  that data stored in the browser for the usual address does not show there.
+- **Unchanged:** without the option the port stays random, which agents need when they
+  serve beside the user. `--strictPort` stays, since a port can be taken between the
+  check and the start.
+- **Where:** `serve` in `tools/src/browser/run-browser.ts`, `free-port.ts`, and the
+  steps on serving in `docs/conventions/shared/browser-app/browser-app.md`.
+
+Tell the `nereus` session the commit when it is built.
