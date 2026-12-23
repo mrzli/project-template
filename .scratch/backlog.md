@@ -17,7 +17,8 @@ Review both projects against the template and bring them up to date with it.
 The order agreed on 2026-12-21: `trading-data` first, then the lab, and the app
 at any time. The review also decides whether they take a layer for their main
 language: Python (item 2) or TypeScript for the lab, C++ (item 3) for the app.
-Both have the `base` and `tooling` layers since 2026-12-22.
+Both have the `base` and `tooling` layers since 2026-12-22. The switch to
+`trading-data` finished by 2026-12-23, so nothing blocks the app's full review.
 
 `.scratch/investigations/trading-lab-fit.md` says what the lab needs and which
 layers its files justify. Of the decisions it lists, the first four, which
@@ -47,7 +48,8 @@ monorepo, both agreed and built. The lab took them on 2026-12-22, with every
 lint rule on. The React layer is left. It waits until the user plans a second
 React project on the template: raise it then, before that project is created or
 takes the template. Until then the lab is the only project on the template that
-would use it.
+would use it. `flashcards-fe` uses React too, but the user does not want it on the
+template yet (2026-12-22).
 
 Notes from the user, for later:
 
@@ -105,8 +107,9 @@ Found by the lab's move to the TypeScript layers, and not decided yet:
 commands, and `.scratch/design/rust-workspace.md` that of the Rust workspace,
 all of it built. Its reasons that the README and the conventions do
 not state move to `docs/`, and the record goes. Item 2 then points to the new
-place. It waits until `trading-data`, the template's first real project,
-has shown what changes in the design.
+place. It waited for `trading-data`, the template's first real project, to show
+what changes in the design. The switch to `trading-data` finished by 2026-12-23, so
+nothing blocks it.
 
 ## 9. One template system for projects and libraries
 
@@ -142,10 +145,10 @@ branches together and packing.
 ## 12. A layer for apps that run in a browser
 
 The layer `apps/browser` is built, slice 1 of `.scratch/design/browser-layer.md`.
-Left: the user's planned 2D browser game in TypeScript starts from it, and reports
-what does not fit. The lab may take the layer after that, if the user wants. The
-design splits the React layer of item 4 in two: the browser's parts, built, and
-React's on top when that layer is due.
+The user's browser game, `~/projects/personal/mrzli/nereus`, started from it and
+reports what does not fit; item 14 is its first report. The lab may take the layer
+after that, if the user wants. The design splits the React layer of item 4 in two:
+the browser's parts, built, and React's on top when that layer is due.
 
 ## 13. One unit for listing a project's files through Git
 
@@ -155,3 +158,31 @@ React's on top when that layer is due.
 without the deleted ones and duplicates. Found by the review of the browser layer.
 One function in `src/bootstrap/` could serve all three. It changes files that every
 project gets at its next sync, so it was left out of that layer's work.
+
+## 14. Let a project's own commands run stoppable programs
+
+Proposed by `nereus` in a handoff on 2026-12-22, and not decided yet. Both changes
+are to files that every project with the layer gets at its next sync.
+
+- **Make `runStoppable` usable outside its folder.** It runs a program until it is
+  stopped, and passes SIGINT, SIGTERM and SIGHUP on to it, also a signal that comes
+  while the program starts. It is in `tools/src/browser/run-stoppable.ts` of
+  `apps/browser`. That folder has no `index.ts`, and the lint rules reject a deep
+  import, so a project's own command that runs a server cannot use it. `nereus`
+  wrote its own copy for `bin/dev play`. `passingOnStops` in `logged-runs` does not
+  fit, since it ignores SIGINT on purpose.
+  - The handoff recommends moving it, with its tests, to `src/bootstrap/` in
+    `tooling`, beside `runInherited`: nothing in it concerns browsers, and projects
+    without the browser layer get it too. The other option is an `index.ts` in
+    `tools/src/browser/`.
+  - After a sync, `nereus` can delete its copy and the copy's tests.
+- **Pass stop signals on when `bin/dev` restarts itself.** `restartWith` in
+  `tools/src/dev.ts` of `tooling` only ignores SIGINT. A SIGTERM or SIGHUP sent to
+  the outer `bin/dev` alone would end it and leave the new process running, with any
+  server that it started. A reviewer found this by reading the code, and nobody has
+  reproduced it. It can happen only in the run that first installs the packages of
+  `tools/`. `runStoppable` may fit, if it can also carry the parent channel that
+  `restartWith` passes to `runInherited`.
+
+`src/dev.ts` and `src/bootstrap/` may import no package and none of the project's
+code, as `tools/AGENTS.md` says.
