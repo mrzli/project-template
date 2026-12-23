@@ -144,7 +144,7 @@ describe('run-browser', () => {
         }
       });
 
-      it('serves on another free port when the wanted one is taken, and says so', async () => {
+      it('tries another free port when the wanted one is taken, and says so', async () => {
         const world = worldOf({ listed, taken: [4770] });
         const words = ['serve', 'apps/web', '--port', '4770'];
         expect(await runBrowser(words, PROJECT, world.effects)).toBe(0);
@@ -152,7 +152,7 @@ describe('run-browser', () => {
           '/p/app/apps/web: node node_modules/.bin/vite --host 127.0.0.1 --port 5001 --strictPort --clearScreen false',
         ]);
         expect(world.shown).toEqual([
-          'err: The port 4770 is taken, so the server uses port 5001 instead. Data that the browser stored for http://127.0.0.1:4770 does not show there.',
+          "err: The port 4770 is taken, so serve tries port 5001. Data that the browser stored for http://127.0.0.1:4770 does not show there. When this checkout serves the app already, Vite stops and gives that server's address.",
         ]);
       });
 

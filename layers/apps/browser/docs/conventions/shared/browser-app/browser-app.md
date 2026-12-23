@@ -134,10 +134,15 @@ After a change to what a page shows or does, look at the page itself:
    - A command for a person, such as one in `bin/dev`, adds `--port <port>`, with a
      port from 1024 to 65535, such as `serve apps/web --port 4770`. The browser keeps
      the data that a page stores for each address, so a fixed port keeps a page's
-     stored options and bookmarks across restarts. When another program takes the
-     port, the server uses a free port instead and prints that the wanted port is
-     taken, and the stored data does not show on the new port.
-   - Agents leave `--port` out, so that they serve beside the user on a free port.
+     stored options and bookmarks across restarts. When the port is taken, `serve`
+     says so and tries a free port, where the stored data does not show.
+   - Agents leave `--port` out, so that they serve on a free port beside a server of
+     another checkout.
+   - When the same checkout serves the app already, such as for the user, Vite
+     refuses a second server and gives the address of the running one. Open that
+     address instead, and leave that server running. Never pass Vite's
+     `--bypass-lock`: two servers of one folder share Vite's package cache and break
+     each other's pages.
 2. Open the address in a headless browser:
    `node_modules/.bin/playwright cli open <address>`.
 3. Look at it and use it:
@@ -147,7 +152,8 @@ After a change to what a page shows or does, look at the page itself:
    - `snapshot` lists the page's elements with their references, and `click <ref>`
      and `press <key>` use them.
    - `node_modules/.bin/playwright cli --help` lists the other commands.
-4. End with `node_modules/.bin/playwright cli close`, and stop the server.
+4. End with `node_modules/.bin/playwright cli close`, and stop the server if you
+   started it.
 
 - A browser session belongs to the checkout. An agent that shares its checkout
   with another one names its own session in every command, such as

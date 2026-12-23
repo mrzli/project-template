@@ -198,19 +198,3 @@ the next change to the `tooling` layer.
   step passes the same `--timeout`".
 - Some paragraphs are not rewrapped, such as the rule "The tools test with Bun's
   runner", which has a line much longer than its neighbors.
-
-## 17. `serve` beside a server of the same checkout
-
-Found by `nereus` on 2026-12-23, and not decided yet. Vite 8.4 refuses a second
-development server for the same folder, with "Found another Vite dev process for this
-project". `serve` of `apps/browser` first says that it uses another port when the
-wanted one is taken by that server, and then Vite stops, so the messages contradict
-each other. The rule in `browser-app.md` that agents serve beside the user holds only
-between checkouts.
-
-- **Pass Vite's `--bypass-lock`**, which its help and error message name. The two
-  servers then share Vite's cache of prepared packages in `cacheDir`, so first check
-  what happens when both write it. The release notes of Vite 8.4 give no reason
-  connected with the cache.
-- **Keep the lock**, and correct the message and the rule. Vite's error then gives the
-  address of the server that runs already.

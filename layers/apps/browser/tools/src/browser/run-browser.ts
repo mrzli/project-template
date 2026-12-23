@@ -169,8 +169,10 @@ async function runPageTests(
 
 // Serves the app in folder with Vite's development server, which prints its
 // address, until this program is stopped. It serves on the wanted port when it
-// is free, and otherwise, or when no port is wanted, on a free port. Returns the
-// exit code.
+// is free, and otherwise, or when no port is wanted, on a free port. Vite refuses
+// a second server for the same folder, and gives the address of the first. Its
+// --bypass-lock would allow one, but the two would share Vite's package cache and
+// break each other's pages. Returns the exit code.
 async function serve(
   command: ServeCommand,
   projectFolder: string,
@@ -216,7 +218,7 @@ async function servePort(
   }
   const port = await effects.freePort();
   effects.err(
-    `The port ${wanted} is taken, so the server uses port ${port} instead. Data that the browser stored for http://127.0.0.1:${wanted} does not show there.`,
+    `The port ${wanted} is taken, so serve tries port ${port}. Data that the browser stored for http://127.0.0.1:${wanted} does not show there. When this checkout serves the app already, Vite stops and gives that server's address.`,
   );
   return { port, fallback: true };
 }
