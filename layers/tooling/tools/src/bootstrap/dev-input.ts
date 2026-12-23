@@ -47,8 +47,10 @@ export interface DevInput {
   readonly workingFolder: string;
   // The system's folder for temporary files: TMPDIR, or the system's default.
   readonly temporaryFolder: string;
-  // The environment, without the mark of a restart after an install. Pass it
-  // as the environment of every program that a command runs.
+  // The environment, without the mark of a restart after an install and without
+  // Git's repository variables, such as GIT_DIR, those that
+  // git rev-parse --local-env-vars lists. Pass it as the environment of every
+  // program that a command runs.
   readonly environment: Environment;
   // The path of the Bun that runs bin/dev, for the programs that need Bun,
   // so that they use the same version.

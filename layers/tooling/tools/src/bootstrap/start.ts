@@ -1,4 +1,5 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
+import { withoutVariables } from './environment';
 import type { Installed } from './install';
 import { ensureNever } from './never';
 import type { Environment } from './steps';
@@ -79,6 +80,5 @@ export function restartEnvironment(environment: Environment, projectFolder: stri
 // other than the new process, so that no program inherits the mark, such as
 // another bin/dev of this project that a command runs.
 export function withoutRestartMark(environment: Environment): Environment {
-  const { [RESTART_VARIABLE]: _mark, ...rest } = environment;
-  return rest;
+  return withoutVariables(environment, [RESTART_VARIABLE]);
 }

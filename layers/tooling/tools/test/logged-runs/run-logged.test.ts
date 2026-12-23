@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import type { ProcessEvents } from '../../src/bootstrap';
 import { type LoggedRunInput, runLogged } from '../../src/logged-runs/run-logged';
+import { initRepository } from '../temporary-repository';
 
 // runLogged end to end, with a real child program in a temporary Git
 // repository, on the branch "probe-branch".
@@ -44,7 +45,7 @@ beforeAll(async () => {
   project = await mkdtemp(join(tmpdir(), 'logged-runs-'));
   script = join(project, 'child.js');
   await writeFile(script, childProgram);
-  Bun.spawnSync(['git', 'init', '--quiet', '-b', 'probe-branch'], { cwd: project });
+  await initRepository(project, 'probe-branch', Bun.env);
 });
 
 afterAll(async () => {

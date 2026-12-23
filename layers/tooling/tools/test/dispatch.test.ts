@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { DevInput } from '../src/bootstrap';
 import { type DevEffects, runParsed } from '../src/dispatch';
 import { fakeInput } from './fake-input';
+import { initRepository } from './temporary-repository';
 
 // Effects whose runStep records the steps and ends each with a success, and
 // whose tools/checks.json has no entries.
@@ -53,7 +54,7 @@ describe('dispatch', () => {
     it('runs a listed command as a logged run outside one', async () => {
       const project = await mkdtemp(join(tmpdir(), 'dispatch-'));
       try {
-        expect(Bun.spawnSync(['git', 'init', '--quiet'], { cwd: project }).exitCode).toBe(0);
+        await initRepository(project, 'main', Bun.env);
         const { input, errLines } = fakeInput(['verify'], {
           projectFolder: project,
           environment: { PATH: Bun.env['PATH'] },

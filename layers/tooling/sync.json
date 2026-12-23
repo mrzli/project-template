@@ -13,6 +13,8 @@
       "tools/src/dev.ts",
       "tools/test/checks.test.ts",
       "tools/test/dev.test.ts",
+      "tools/test/temporary-repository.test.ts",
+      "tools/test/temporary-repository.ts",
       "tools/tsconfig.base.json",
       "tools/tsconfig.json"
     ],

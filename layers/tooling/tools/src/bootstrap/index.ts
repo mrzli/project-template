@@ -1,8 +1,9 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
 // The start-up of bin/dev, which src/dev.ts runs before the project's
-// commands: it finds the owner folder, links the libraries, installs the tools'
-// packages, and starts again after an install. It imports nothing from the
-// tools' packages or from the project's code.
+// commands: it removes Git's repository variables from the environment, finds
+// the owner folder, links the libraries, installs the tools' packages, and
+// starts again after an install. It imports nothing from the tools' packages or
+// from the project's code.
 export type { DevInput, DevOutput, ProcessEvents, StopSignal } from './dev-input';
 export {
   installEffects,
@@ -21,6 +22,8 @@ export { ignoringInterrupts } from './interrupts';
 export { isRecord } from './is-record';
 export { ensureNever } from './never';
 export { findCheckout } from './checkout';
+export { withoutVariables } from './environment';
+export { findLocalGitVariables } from './local-git-variables';
 export {
   couldNotStart,
   endedEnd,

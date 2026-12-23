@@ -30,9 +30,15 @@ and its layers. Only `project-template` writes it.
 1. `bin/dev` runs `src/dev.ts` with Bun, without loading a `.env`, and with
    the `@mrzli-jslib/source` condition, so linked libraries resolve to their
    TypeScript source and need no build.
-2. `src/dev.ts` finds the main checkout through Git's common folder, so a
-   worktree finds it too, and the owner folder: `mrzli-jslib` two levels
-   above the main checkout.
+2. `src/dev.ts` removes from the environment Git's repository variables,
+   those that `git rev-parse --local-env-vars` lists, such as `GIT_DIR`. Git
+   sets some for its hooks and for the commands of `git rebase --exec`, and a
+   Git command that inherits them acts on their repository, whatever folder it
+   runs in. Everything from here on runs without them: the steps below, the
+   commands, the programs they run and logged runs. When Git does not give the
+   list, `bin/dev` reports it and exits 1. Then `src/dev.ts` finds the main
+   checkout through Git's common folder, so a worktree finds it too, and the
+   owner folder: `mrzli-jslib` two levels above the main checkout.
 3. Except for the shell's completion, `src/bootstrap/` checks the install. It
    makes `.links/mrzli-jslib` a real folder that holds one symbolic link to
    each library linked as `link:.links/mrzli-jslib/<name>`, each to
@@ -116,7 +122,8 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   `vitest`, so they report nothing here.
 - Only an entry point reads process state. A layer's program for its checks, such
   as `src/typescript/main.ts`, reads the little it needs. `src/dev.ts` reads the
-  rest: the arguments, the environment, the
+  rest: the arguments, the environment, which it passes down without Git's
+  repository variables (above), the
   working folder, the system's temporary folder, the processor count, the
   script's location, the clock, the channel to a parent `bin/dev`, the stop
   signals and the exit event, and ending the process. It passes them down in
@@ -177,6 +184,12 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   of test, so there is no `test/unit/`. A test file sits at the path of the
   source file it tests, such as `src/parse-float.ts` in
   `test/parse-float.test.ts`.
+- A test that needs a Git repository makes it in a temporary folder with
+  `initRepository` from `test/temporary-repository.ts`, not with `git init` of
+  its own. A test run by `bun test` alone may have inherited `GIT_DIR`, with
+  which `git init` changes that repository instead. A test that runs other Git
+  commands in such a repository gives them an environment without Git's
+  repository variables too.
 - `bun test` needs `--conditions=@mrzli-jslib/source`, as the `test` script
   passes it. The script also gives each test 60 seconds, since a test that
   starts programs can pass Bun's default of 5 seconds while other checks run.

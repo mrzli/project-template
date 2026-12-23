@@ -7,8 +7,10 @@ import {
   type DevOutput,
   ensureNever,
   ensureToolPackages,
+  type Environment,
   exitCodeOf,
   findCheckout,
+  findLocalGitVariables,
   ignoringInterrupts,
   installEffects,
   isRestarted,
@@ -17,6 +19,7 @@ import {
   runStepCaptured,
   startAction,
   withoutRestartMark,
+  withoutVariables,
 } from './bootstrap';
 
 // The project's one command: bin/dev <command>. This is the only module that
@@ -44,10 +47,10 @@ const temporaryFolder = tmpdir();
 const processors = availableParallelism();
 
 // Whether this process is the new one that an install started, and the
-// environment without that mark, in which every program runs but the new
-// process, so that none inherits the mark.
+// environment without that mark, so that no program inherits it. main removes
+// Git's repository variables too.
 const restarted = isRestarted(process.env, projectFolder);
-const environment = withoutRestartMark(process.env);
+const unmarkedEnvironment = withoutRestartMark(process.env);
 
 // The first word of Archon's completion request, which the shell's completion
 // sends on Tab. run-dev.ts answers it.
@@ -83,6 +86,18 @@ const output: DevOutput = {
 };
 
 async function main(words: readonly string[]): Promise<number> {
+  // Git sets variables that name a repository for its hooks and for the
+  // commands of rebase --exec. No program runs with them, so that none acts on
+  // that repository from another folder: every program from here on, also the
+  // new process after an install, runs in environment.
+  const local = await findLocalGitVariables(projectFolder, (step) =>
+    runStepCaptured(step, unmarkedEnvironment),
+  );
+  if (local.kind === 'problem') {
+    output.err(`bin/dev: ${local.message}`);
+    return 1;
+  }
+  const environment = withoutVariables(unmarkedEnvironment, local.names);
   const checkout = await findCheckout(projectFolder, (step) => runStepCaptured(step, environment));
   if (checkout.kind === 'problem') {
     output.err(`bin/dev: ${checkout.message}`);
@@ -104,7 +119,7 @@ async function main(words: readonly string[]): Promise<number> {
         break;
       }
       case 'restart': {
-        return restartWith(words);
+        return restartWith(words, environment);
       }
       case 'fail': {
         output.err(`bin/dev: ${action.problem}`);
@@ -143,7 +158,7 @@ async function main(words: readonly string[]): Promise<number> {
 // its exit code. When this one has a parent channel, the new one gets its own,
 // whose messages go on to the parent. Ctrl+C reaches the new one, and this one
 // ignores it, so that it waits and ends with the new one's status.
-async function restartWith(words: readonly string[]): Promise<number> {
+async function restartWith(words: readonly string[], environment: Environment): Promise<number> {
   const end = await ignoringInterrupts(process, () =>
     runInherited(
       { name: 'the restart of bin/dev', cwd: workingFolder, argv: [...restart, ...words] },
