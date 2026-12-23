@@ -131,6 +131,13 @@ After a change to what a page shows or does, look at the page itself:
 1. Serve the app, in the background:
    `bun tools/src/browser/main.ts serve apps/web`. It prints the address, on a
    port of its own, and reloads the page after a change.
+   - A command for a person, such as one in `bin/dev`, adds `--port <port>`, with a
+     port from 1024 to 65535, such as `serve apps/web --port 4770`. The browser keeps
+     the data that a page stores for each address, so a fixed port keeps a page's
+     stored options and bookmarks across restarts. When another program takes the
+     port, the server uses a free port instead and prints that the wanted port is
+     taken, and the stored data does not show on the new port.
+   - Agents leave `--port` out, so that they serve beside the user on a free port.
 2. Open the address in a headless browser:
    `node_modules/.bin/playwright cli open <address>`.
 3. Look at it and use it:

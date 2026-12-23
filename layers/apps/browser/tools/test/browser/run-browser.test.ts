@@ -11,6 +11,8 @@ interface World {
   readonly listed?: readonly string[];
   // The names of the steps that fail.
   readonly failing?: readonly string[];
+  // The ports that another program listens on.
+  readonly taken?: readonly number[];
 }
 
 function worldOf(world: World) {
@@ -39,6 +41,7 @@ function worldOf(world: World) {
       port += 1;
       return Promise.resolve(port);
     },
+    isPortTaken: (wanted) => Promise.resolve(world.taken?.includes(wanted) === true),
     runStep: run,
     runStoppable: (step) => run(step, {}),
     runStepCaptured: () =>
@@ -119,6 +122,38 @@ describe('run-browser', () => {
         ]);
       });
 
+      it('serves on the wanted port when it is free', async () => {
+        const world = worldOf({ listed });
+        const words = ['serve', 'apps/web', '--port', '4770'];
+        expect(await runBrowser(words, PROJECT, world.effects)).toBe(0);
+        expect(world.ran).toEqual([
+          '/p/app/apps/web: node node_modules/.bin/vite --host 127.0.0.1 --port 4770 --strictPort',
+        ]);
+        expect(world.shown).toEqual([]);
+      });
+
+      it('accepts the first and the last port of the range', async () => {
+        for (const port of ['1024', '65535']) {
+          const world = worldOf({ listed });
+          expect(await runBrowser(['serve', 'apps/web', '--port', port], PROJECT, world.effects)).toBe(0);
+          expect(world.ran).toEqual([
+            `/p/app/apps/web: node node_modules/.bin/vite --host 127.0.0.1 --port ${port} --strictPort`,
+          ]);
+        }
+      });
+
+      it('serves on another free port when the wanted one is taken, and says so', async () => {
+        const world = worldOf({ listed, taken: [4770] });
+        const words = ['serve', 'apps/web', '--port', '4770'];
+        expect(await runBrowser(words, PROJECT, world.effects)).toBe(0);
+        expect(world.ran).toEqual([
+          '/p/app/apps/web: node node_modules/.bin/vite --host 127.0.0.1 --port 5001 --strictPort --clearScreen false',
+        ]);
+        expect(world.shown).toEqual([
+          'err: The port 4770 is taken, so the server uses port 5001 instead. Data that the browser stored for http://127.0.0.1:4770 does not show there.',
+        ]);
+      });
+
       it("exits with the server's exit code", async () => {
         const world = worldOf({ listed, failing: ['the server of apps/web'] });
         expect(await runBrowser(['serve', 'apps/web'], PROJECT, world.effects)).toBe(3);
@@ -131,6 +166,22 @@ describe('run-browser', () => {
           "err: 'folder' must be a folder of the project with a vite.config.ts (apps/web), got libs/a",
         ]);
       });
+    });
+
+    it('exits 2 for an invalid --port', async () => {
+      for (const words of [
+        ['serve', 'apps/web', '--port'],
+        ['serve', 'apps/web', '--port', 'abc'],
+        ['serve', 'apps/web', '--port', '1023'],
+        ['serve', 'apps/web', '--port', '65536'],
+        ['serve', 'apps/web', '--port', '4770', 'x'],
+        ['serve', 'apps/web', 'x'],
+      ]) {
+        const world = worldOf({ listed: ['apps/web/vite.config.ts'] });
+        expect(await runBrowser(words, PROJECT, world.effects)).toBe(2);
+        expect(world.ran).toEqual([]);
+        expect(world.shown[0]).toStartWith('err: Usage: bun tools/src/browser/main.ts <command>');
+      }
     });
 
     it('exits 2 for words that are no command', async () => {

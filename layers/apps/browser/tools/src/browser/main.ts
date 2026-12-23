@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 import { readText, runInherited, runStepCaptured } from '../bootstrap';
-import { freePort } from './free-port';
+import { freePort, isPortTaken } from './free-port';
 import { runBrowser } from './run-browser';
 import { runStoppable } from './run-stoppable';
 
@@ -31,6 +31,7 @@ process.exitCode = await runBrowser(
     },
     readText,
     freePort,
+    isPortTaken,
     runStep: (step, variables) => runInherited(step, { ...environment, ...variables }, undefined),
     runStoppable: (step) => runStoppable(step, environment, process),
     runStepCaptured: (step) => runStepCaptured(step, environment),
