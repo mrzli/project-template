@@ -135,7 +135,9 @@ describe('run-browser', () => {
       it('accepts the first and the last port of the range', async () => {
         for (const port of ['1024', '65535']) {
           const world = worldOf({ listed });
-          expect(await runBrowser(['serve', 'apps/web', '--port', port], PROJECT, world.effects)).toBe(0);
+          expect(
+            await runBrowser(['serve', 'apps/web', '--port', port], PROJECT, world.effects),
+          ).toBe(0);
           expect(world.ran).toEqual([
             `/p/app/apps/web: node node_modules/.bin/vite --host 127.0.0.1 --port ${port} --strictPort`,
           ]);

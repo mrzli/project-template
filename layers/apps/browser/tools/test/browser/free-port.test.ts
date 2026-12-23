@@ -16,7 +16,11 @@ describe('free-port', () => {
 
   describe('isPortTaken()', () => {
     it('says that a port is taken when a program listens on it', async () => {
-      const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('here') });
+      const server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch: () => new Response('here'),
+      });
       expect(await isPortTaken(server.port)).toBe(true);
       await server.stop();
     });
