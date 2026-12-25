@@ -32,7 +32,7 @@ function effectsOf(ends: Readonly<Record<string, ProgramEnd>> = {}, checks?: str
 
 describe('verify', () => {
   describe('verifySteps()', () => {
-    it("runs Git's whitespace checks, the format check, lint, the type check and the tests, then the layers' checks", () => {
+    it("runs Git's whitespace checks, the format check, the type check and the tests, then the layers' checks", () => {
       const layerCheck = {
         name: 'languages/rust: tests',
         cwd: project,
@@ -43,11 +43,6 @@ describe('verify', () => {
         ['git diff --check', project, 'git diff --check'],
         ['git diff --cached --check', project, 'git diff --cached --check'],
         ['format check', `${project}/tools`, `${project}/tools/node_modules/.bin/oxfmt --check`],
-        [
-          'lint',
-          `${project}/tools`,
-          `${project}/tools/node_modules/.bin/oxlint --deny-warnings --type-aware --report-unused-disable-directives-severity=error`,
-        ],
         ['type check', `${project}/tools`, `${project}/tools/node_modules/.bin/tsc --noEmit`],
         [
           'tests',

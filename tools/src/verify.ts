@@ -16,16 +16,6 @@ const sourceCondition = '@mrzli-jslib/source';
 // checks run beside them. The test script in package.json has the same limit.
 const testTimeLimit = 60_000;
 
-// The lint settings that Oxlint accepts only on the command line or in the
-// `options` of a root configuration. They are flags because the tools'
-// .oxlintrc.json is a nested configuration, in which Oxlint refuses `options`,
-// for an editor that runs Oxlint from the project's root.
-const lintFlags = [
-  '--deny-warnings',
-  '--type-aware',
-  '--report-unused-disable-directives-severity=error',
-];
-
 // What running steps uses of the outside world.
 export interface StepEffects {
   readonly out: (line: string) => void;
@@ -79,9 +69,11 @@ export async function runSteps(steps: readonly Step[], effects: StepEffects): Pr
 
 // The steps of bin/dev verify, in order: the tooling's own checks, then the
 // layers' checks from tools/checks.json. The project's own checks go after
-// them. The tooling's checks are the whitespace checks of Git on the worktree
-// and the index, the format check, lint, the type check and the tests, which
-// run with bun, the path of the Bun that runs bin/dev.
+// them. The tooling's checks here are the whitespace checks of Git on the
+// worktree and the index, the format check, the type check and the tests, which
+// run with bun, the path of the Bun that runs bin/dev. The tooling's lint is in
+// tools/checks.json, among the layers' checks: its flags belong with the owned
+// .oxlintrc.json, so a sync must bring both together.
 export function verifySteps(
   projectFolder: string,
   bun: string,
@@ -96,7 +88,6 @@ export function verifySteps(
       argv: ['git', 'diff', '--cached', '--check'],
     },
     { name: 'format check', cwd: tools, argv: [packageProgram(tools, 'oxfmt'), '--check'] },
-    { name: 'lint', cwd: tools, argv: [packageProgram(tools, 'oxlint'), ...lintFlags] },
     { name: 'type check', cwd: tools, argv: [packageProgram(tools, 'tsc'), '--noEmit'] },
     {
       name: 'tests',

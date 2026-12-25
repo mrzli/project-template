@@ -9,7 +9,7 @@ const verify = {
   name: 'verify',
   summary: 'Run all the required checks',
   description:
-    "Run, in order, sync --check on this repository, which checks that its copies of what its layers own and merge equal the layers', that each layer's copy of another layer's files equals its source, and that every layer is sound, git diff --check on the worktree and the index, the format check, lint, the type check, the tests, and the template's own verify in a new project copied from the base and tooling layers under .scratch/temp/template-check/. Stops at the first that fails, and exits with its status.",
+    "Run, in order, sync --check on this repository, which checks that its copies of what its layers own and merge equal the layers', that each layer's copy of another layer's files equals its source, and that every layer is sound, git diff --check on the worktree and the index, the format check, the type check, the tests, the checks of the layers in tools/checks.json, lint among them, and the template's own verify in a new project copied from the base and tooling layers under .scratch/temp/template-check/. Stops at the first that fails, and exits with its status.",
   options: {},
   arguments: { kind: 'positionals', positionals: [] },
 } as const satisfies Command;

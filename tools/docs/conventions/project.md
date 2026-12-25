@@ -17,9 +17,11 @@ layer's.
      `tsconfig.base.json` and `.oxlintrc.base.json`. When one differs, the
      check fails and `bin/dev sync .` refreshes it from the source. It does not
      need `layers/` to be committed;
-  2. `git diff --check` on the worktree and the index, the format check,
-     lint, the type check and the tests, then the steps of `tools/checks.json`,
-     as the template's verify runs them (this repository's has no entries);
+  2. `git diff --check` on the worktree and the index, the format check, the
+     type check and the tests, then the steps of `tools/checks.json`, as the
+     template's verify runs them. This repository's has the `tooling` layer's
+     lint of `tools/`, which is there because its flags belong with the owned
+     `.oxlintrc.json`, and a sync must bring both together;
   3. the template's own verify, in a new project copied from the `base` and
      `tooling` layers into `.scratch/temp/template-check/owner/project/`,
      beside a link `.scratch/temp/template-check/mrzli-jslib` to the owner

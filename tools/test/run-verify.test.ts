@@ -115,7 +115,6 @@ describe('run-verify', () => {
         'git diff --check',
         'git diff --cached --check',
         'format check',
-        'lint',
         'type check',
         'tests',
         'git init',
@@ -126,7 +125,6 @@ describe('run-verify', () => {
         'out: == git diff --check',
         'out: == git diff --cached --check',
         'out: == format check',
-        'out: == lint',
         'out: == type check',
         'out: == tests',
         'out: == template copy',
@@ -167,9 +165,9 @@ describe('run-verify', () => {
     });
 
     it('stops before the template copy when a step fails, with its status', async () => {
-      const world = effectsOf(equal, { lint: { status: 5, problem: 'exit status 5' } });
+      const world = effectsOf(equal, { tests: { status: 5, problem: 'exit status 5' } });
       expect(await runVerify(places, world.effects)).toBe(5);
-      expect(world.ran.at(-1)).toBe('lint');
+      expect(world.ran.at(-1)).toBe('tests');
     });
   });
 });
