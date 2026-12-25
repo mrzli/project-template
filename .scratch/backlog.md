@@ -125,8 +125,7 @@ branches together and packing.
   general and TypeScript rules from here, and `.meta` keeps only its library
   rules. `.meta` is a project of the template with the `base`, `tooling` and
   `languages/typescript` layers. The rest, moving the library layers, is not
-  decided yet. The work in `.meta` and the libraries goes to the live session
-  in their parent folder, `~/projects/personal/mrzli-jslib`.
+  decided yet.
 - **Agreed on 2026-12-21:** the shared TypeScript rules name no test runner.
   The `tooling` layer's own rules say Bun's, and the library rules Vitest.
   This is the step for now. `workspaces/typescript` names Vitest in its own

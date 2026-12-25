@@ -64,6 +64,14 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
 - Work in progress goes in `.scratch/`. Transient files go in
   `.scratch/temp/`, which Git ignores.
 
+## Coordinating with other projects
+
+Send work for `mrzli-jslib/.meta` or any `@mrzli-jslib/*` library to the one
+session in their parent folder, `~/projects/personal/mrzli-jslib`, never to a
+session in `.meta` or in a library. That session owns all of those
+repositories, although the folder itself is not a Git repository. If it is not
+running, write the handoff for that folder.
+
 ## Checks
 
 - `bin/dev verify` for every change. It also runs `sync --check` on this
