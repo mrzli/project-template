@@ -146,10 +146,10 @@ sorting).
   rules, so exceptions for one package go there, as an override with its path.
   Leaving `tools/` out needs it beside the ignore pattern: with the pattern
   alone, Oxlint still lints `tools/` with the nested file there (ran).
-  It also keeps a nested file with `options`, which Oxlint refuses outside the
-  root file, from failing the run, even in an ignored folder (ran). The owned
-  `tools/.oxlintrc.json` has none, so an editor, which does not pass the flag,
-  can read it.
+  The flag also keeps a nested file with `options`, which Oxlint refuses outside
+  the root file, from failing the run, even in an ignored folder (ran). The
+  owned `tools/.oxlintrc.json` has none, so an editor, which does not pass the
+  flag, can read it.
 - **Order.** `packages` has the optional field `"prepares": true`: it runs first
   and alone. All other steps are independent, so a project may run them side by
   side. The template's own `verify` runs them in order. `readChecks` gives the

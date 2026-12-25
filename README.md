@@ -515,10 +515,11 @@ rule in `layers/base/AGENTS.md` that says to read the conventions.
 Why `tools/` stays out of root runs:
 
 - `bin/dev verify` lints and formats `tools/` with the owned configurations.
-- An Oxlint run from the root leaves `tools/` out only with both `/tools/**` in
-  the root file's `ignorePatterns` and `--disable-nested-config`, as in the
-  `workspaces/typescript` layer. With the pattern alone, Oxlint still lints
-  `tools/` with the owned `tools/.oxlintrc.json`. With the flag alone, it lints
-  `tools/` with the root file, and reports what the owned file allows.
+- An Oxlint run over the whole project leaves `tools/` out only with both
+  `/tools/**` in the root file's `ignorePatterns` and
+  `--disable-nested-config`, as in the `workspaces/typescript` layer. With the
+  pattern alone, Oxlint still lints `tools/` with the owned
+  `tools/.oxlintrc.json`. With the flag alone, it lints `tools/` with the root
+  file, and reports what the owned file allows.
 - A root oxfmt run leaves `tools/` out so that only the owned `.oxfmtrc.json`
   formats it.
