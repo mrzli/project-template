@@ -160,11 +160,11 @@ leaves `checks.json` out, since the sync writes it in its own layout.
 - Import modules without `.ts` extensions. Oxlint checks this.
 - When the project runs Oxlint or oxfmt from its root, leave `tools/` out of
   those runs. `bin/dev verify` lints and formats `tools/` with the owned
-  configurations. For Oxlint this needs both `/tools/**` in the root file's
-  `ignorePatterns` and `--disable-nested-config`. With the pattern alone,
-  Oxlint still lints `tools/` with the owned `.oxlintrc.json`. With the flag
-  alone, it lints `tools/` with the root file, and reports what the owned file
-  allows.
+  configurations. Leaving `tools/` out of an Oxlint run needs both `/tools/**`
+  in the root file's `ignorePatterns` and `--disable-nested-config`. With the
+  pattern alone, Oxlint still lints `tools/` with the owned `.oxlintrc.json`.
+  With the flag alone, it lints `tools/` with the root file, and reports what
+  the owned file allows.
 - Keep `options` out of `.oxlintrc.json`. An editor that runs Oxlint from the
   project's root reads the file as a nested configuration, in which Oxlint
   refuses them. The project's own lint step, in `src/verify.ts` unless the
