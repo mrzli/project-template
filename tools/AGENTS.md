@@ -124,19 +124,19 @@ owned `.oxlintrc.json`, so a sync must bring both together.
   which it copies here from the same layer. They hold only what differs in
   `tools/`. The base file's `vitest` rules check only tests that import from
   `vitest`, so they report nothing here.
-- Only an entry point reads process state. A layer's program for its checks, such
-  as `src/typescript/main.ts`, reads the little it needs. `src/dev.ts` reads the
-  rest: the arguments, the environment, which it passes down without Git's
-  repository variables (above), the working folder, the system's temporary
-  folder, the processor count, the script's location, the clock, the channel to
-  a parent `bin/dev`, the stop signals and the exit event, and ending the
-  process. It passes them down in
-  `runDev`'s input: the main checkout, found through Git, as `mainCheckout`,
-  and the owner folder derived from it as `ownerFolder`, the temporary
-  folder as `temporaryFolder`, the processor count as `processors`, the
-  clock and the channel as `now` and `sendToParent`, the signals and the
-  exit event as `events`, and ending the process as `exit`.
-  `ignoringInterrupts` from `bootstrap` takes `input.events`.
+- Only an entry point reads process state. A layer's program for its checks,
+  such as `src/typescript/main.ts`, reads the little it needs. `src/dev.ts`
+  reads the rest: the arguments, the environment, which it passes down without
+  Git's repository variables (above), the working folder, the system's
+  temporary folder, the processor count, the script's location, the clock, the
+  channel to a parent `bin/dev`, the stop signals and the exit event, and
+  ending the process. It passes them down in `runDev`'s input: the main
+  checkout, found through Git, as `mainCheckout`, and the owner folder derived
+  from it as `ownerFolder`, the temporary folder as `temporaryFolder`, the
+  processor count as `processors`, the clock and the channel as `now` and
+  `sendToParent`, the signals and the exit event as `events`, and ending the
+  process as `exit`. `ignoringInterrupts` from `bootstrap` takes
+  `input.events`.
 - `runDev` builds the project's effects, such as running programs. Policy is
   pure: it takes values and returns values, and receives its effects as
   functions.
