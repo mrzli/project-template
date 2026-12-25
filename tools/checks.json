@@ -1,1 +1,14 @@
-{}
+{
+  "tooling": [
+    {
+      "name": "lint",
+      "folder": "tools",
+      "command": [
+        "node_modules/.bin/oxlint",
+        "--deny-warnings",
+        "--type-aware",
+        "--report-unused-disable-directives-severity=error"
+      ]
+    }
+  ]
+}

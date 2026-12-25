@@ -5,8 +5,10 @@
 // requires order. An entry is a list of steps: a name, a folder relative to
 // the project's root, the command's words, the program first, and optionally
 // "prepares": true for a step that the others need, such as one that installs
-// packages. verify runs them after the tooling's own checks. Pure: verify reads
-// the file.
+// packages. verify runs them after the checks that it holds itself. The tooling
+// layer's entry holds its lint of tools/, whose flags belong with the owned
+// .oxlintrc.json, so a sync must bring both together. Pure: verify reads the
+// file.
 
 import { isAbsolute, join, normalize } from 'node:path';
 

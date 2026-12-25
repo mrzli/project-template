@@ -15,9 +15,8 @@ and `../bin/dev`: those that the `sync.json` of its tooling layer,
 `src/bootstrap/`, `src/logged-runs/` and `docs/conventions/shared/`, and the
 template's layers' entries in `checks.json`. Another layer may own more, such
 as `workspaces/typescript`, which owns `src/typescript/`, the program behind its
-checks. A sync from
-`project-template` overwrites them. Do not edit them here. Change them in
-`project-template` and sync.
+checks. A sync from `project-template` overwrites them. Do not edit them here.
+Change them in `project-template` and sync.
 
 Everything else is the project's own, such as `package.json`'s `name` and
 `dependencies`, `bun.lock`, the program in `src/`, its tests, and
@@ -101,13 +100,18 @@ that the others need, such as one that installs packages, also has
 `"prepares": true`: it runs before all the others and alone. The others do not
 depend on each other, so a project's `verify` may run them side by side. The
 template's sync keeps the entries current, in the order of the layers'
-requirements. `bin/dev verify` runs the tooling's own checks, then every
-entry's steps, those that prepare first and otherwise in the file's order,
-named `<entry>: <name>`, then the project's own checks, which `src/verify.ts`
-adds after them. `src/checks.ts` reads the file, and refuses a step with another
-field, an empty name or command, or a folder outside the project. A check that
-must be computed goes in `src/verify.ts`, not in `checks.json`. The format check
-leaves `checks.json` out, since the sync writes it in its own layout.
+requirements. `bin/dev verify` runs the checks that `src/verify.ts` holds for
+the tooling, then every entry's steps, those that prepare first and otherwise
+in the file's order, named `<entry>: <name>`, then the project's own checks,
+which `src/verify.ts` adds after them. `src/checks.ts` reads the file, and
+refuses a step with another field, an empty name or command, or a folder
+outside the project. A check that must be computed goes in `src/verify.ts`, not
+in `checks.json`. The format check leaves `checks.json` out, since the sync
+writes it in its own layout.
+
+The `tooling` layer's entry holds its lint of `tools/`. It is here rather than
+in `src/verify.ts`, which the project owns, because its flags belong with the
+owned `.oxlintrc.json`, so a sync must bring both together.
 
 ## Rules
 
@@ -123,10 +127,10 @@ leaves `checks.json` out, since the sync writes it in its own layout.
 - Only an entry point reads process state. A layer's program for its checks, such
   as `src/typescript/main.ts`, reads the little it needs. `src/dev.ts` reads the
   rest: the arguments, the environment, which it passes down without Git's
-  repository variables (above), the
-  working folder, the system's temporary folder, the processor count, the
-  script's location, the clock, the channel to a parent `bin/dev`, the stop
-  signals and the exit event, and ending the process. It passes them down in
+  repository variables (above), the working folder, the system's temporary
+  folder, the processor count, the script's location, the clock, the channel to
+  a parent `bin/dev`, the stop signals and the exit event, and ending the
+  process. It passes them down in
   `runDev`'s input: the main checkout, found through Git, as `mainCheckout`,
   and the owner folder derived from it as `ownerFolder`, the temporary
   folder as `temporaryFolder`, the processor count as `processors`, the
@@ -167,11 +171,15 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   the owned file allows.
 - Keep `options` out of `.oxlintrc.json`. An editor that runs Oxlint from the
   project's root reads the file as a nested configuration, in which Oxlint
-  refuses them. The project's own lint step, in `src/verify.ts` unless the
-  project moved it, passes `--type-aware` and
-  `--report-unused-disable-directives-severity=error` instead. A run in
-  `tools/` without those flags skips the type-aware rules and unused disable
-  comments. No sync adds the flags, because the project owns that step.
+  refuses them. The `lint` step of the `tooling` entry in `checks.json` passes
+  their settings as flags, such as `--type-aware` and
+  `--report-unused-disable-directives-severity=error`. A run in `tools/`
+  without those two skips the type-aware rules and unused disable comments.
+- A sync does not change a project's `verify`, in `src/verify.ts` unless the
+  project moved it. When it has its own lint step for `tools/`, remove that
+  step, which the one in `checks.json` makes redundant. When it does not run
+  the steps of `checks.json`, make it run them: otherwise `tools/` is not
+  linted with the type-aware rules and the report of unused disable comments.
 - Pin dependencies exactly. `bunfig.toml` adds exact versions and admits only
   versions at least three days old. Commit `bun.lock`.
 - Link a `@mrzli-jslib/*` library as
@@ -188,9 +196,9 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   workspace's packages, take their folders from `workspacePackageFolders` there.
 - The tools test with Bun's runner, through the package's `test` script. Tests
   import `describe`, `it` and `expect` from `bun:test`, and `expectTypeOf` for
-  type tests from there too, in the ordinary test file. They are in `test/`, and the tools have one kind
-  of test, so there is no `test/unit/`. A test file sits at the path of the
-  source file it tests, such as `src/parse-float.ts` in
+  type tests from there too, in the ordinary test file. They are in `test/`,
+  and the tools have one kind of test, so there is no `test/unit/`. A test file
+  sits at the path of the source file it tests, such as `src/parse-float.ts` in
   `test/parse-float.test.ts`.
 - A test that needs a Git repository makes it in a temporary folder with
   `initRepository` from `test/temporary-repository.ts`, not with `git init` of
@@ -201,7 +209,7 @@ leaves `checks.json` out, since the sync writes it in its own layout.
 - `bun test` needs `--conditions=@mrzli-jslib/source`, as the `test` script
   passes it. The script also gives each test 60 seconds, since a test that
   starts programs can pass Bun's default of 5 seconds while other checks run.
-  The project's `src/verify.ts` passes the same `--timeout` in its tests step.
+  The project's own tests step passes the same `--timeout`.
 
 ## Testing a change
 
