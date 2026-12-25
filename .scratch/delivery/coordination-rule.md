@@ -13,5 +13,8 @@
 - **Model:** a fork on the session's model, because the change is small.
 - **Footprint:** `AGENTS.md`, `.scratch/backlog.md`.
 - **Depends on:** nothing.
-- **Status:** in progress.
-- **Times:** started 2026-12-25 19:00.
+- **Status:** integrated.
+- **Commits:** `21a13dd`.
+- **Times:** started 2026-12-25 19:00, integrated 2026-12-25 19:01, 1 min since 2026-12-25 19:00.
+- **Measurements:** implementer Opus 5.6 (fork), no restarts; review on Opus:
+  1 nit, in the commit message, applied as suggested; first checks passed.
