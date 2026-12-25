@@ -159,11 +159,14 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   or a lock reason with a newline parses and a lock reason is not quoted.
 - Import modules without `.ts` extensions. Oxlint checks this.
 - When the project runs Oxlint or oxfmt from its root, leave `tools/` out of
-  those runs. The owned `.oxlintrc.json` is type-aware, and an Oxlint run from
-  the root fails on a type-aware configuration nested in `tools/`. A root
-  oxfmt run leaves `tools/` out so that only the owned `.oxfmtrc.json` formats
-  it.
-  `bin/dev verify` lints and formats `tools/` with the owned configurations.
+  those runs. `bin/dev verify` lints and formats `tools/` with the owned
+  configurations, and a root run that does not read them, such as Oxlint with
+  `--disable-nested-config`, reports what they allow.
+- Keep `options` out of `.oxlintrc.json`. An editor that runs Oxlint from the
+  project's root reads the file as a nested configuration, in which Oxlint
+  refuses them. The lint step in `src/verify.ts` passes them as flags, so
+  `oxlint` run by hand in `tools/` without those flags skips the type-aware
+  rules.
 - Pin dependencies exactly. `bunfig.toml` adds exact versions and admits only
   versions at least three days old. Commit `bun.lock`.
 - Link a `@mrzli-jslib/*` library as
