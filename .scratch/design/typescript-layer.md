@@ -142,10 +142,12 @@ sorting).
 | type check | a script, see below |
 | unit tests | `vitest run --project unit --passWithNoTests`, since a project that adds the layer may have no unit test |
 
-- **`--disable-nested-config` is required.** Without it, Oxlint reads
-  `tools/.oxlintrc.json` although `tools/` is ignored, and refuses its
-  type-aware setting (ran). So exceptions for one package go in the root file,
-  as an override with its path.
+- **`--disable-nested-config` stays.** With it, only the root file sets the
+  rules, so exceptions for one package go there, as an override with its path.
+  It also keeps a nested file with `options`, which Oxlint refuses outside the
+  root file, from failing the run, even in an ignored folder (ran). The owned
+  `tools/.oxlintrc.json` has none, so an editor, which does not pass the flag,
+  can read it.
 - **Order.** `packages` has the optional field `"prepares": true`: it runs first
   and alone. All other steps are independent, so a project may run them side by
   side. The template's own `verify` runs them in order. `readChecks` gives the

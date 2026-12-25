@@ -514,9 +514,9 @@ rule in `layers/base/AGENTS.md` that says to read the conventions.
 
 Why `tools/` stays out of root runs:
 
-- The owned `tools/.oxlintrc.json` is type-aware. An Oxlint run from the root
-  fails on a type-aware configuration nested in `tools/`, also when `tools/` is
-  ignored, unless it runs with `--disable-nested-config`.
+- `bin/dev verify` lints and formats `tools/` with the owned configurations.
+- An Oxlint run from the root with `--disable-nested-config`, as the
+  `workspaces/typescript` layer runs it, does not read the owned
+  `tools/.oxlintrc.json`, so it would report what that file allows.
 - A root oxfmt run leaves `tools/` out so that only the owned `.oxfmtrc.json`
   formats it.
-- `bin/dev verify` lints and formats `tools/` with the owned configurations.
