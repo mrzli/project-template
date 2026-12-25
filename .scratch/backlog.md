@@ -71,8 +71,8 @@ Found by the trading app's update to `base`, and not decided yet:
   line. The app's rules check only new and changed code.
 - **Checks that never run.** A project whose own `verify` does not run
   `tools/checks.json` misses the layers' checks, among them the `tooling`
-  layer's lint of `tools/`. `add` and `sync` could warn about it. The app is
-  such a project.
+  layer's lint of `tools/`. `add` and `sync` could warn about it. No project is
+  in that state now. The app was the last, until 2026-12-25.
 - **The marker's place.** It is at the root now, so a `verify` that chooses its
   checks by path, as in the app and the lab, may run every test after a sync
   that changed only the tools.
@@ -187,3 +187,36 @@ are to files that every project with the layer gets at its next sync.
 
 `src/dev.ts` and `src/bootstrap/` may import no package and none of the project's
 code, as `tools/AGENTS.md` says.
+
+## 17. Show the strict lint of `tools/` in the editor
+
+Proposed by `mrzli-jslib/.meta` on 2026-12-25. The user decided to leave it out for
+now.
+
+In a project without a root `.oxlintrc.json` that sets `options`, the Oxc extension
+for VS Code shows neither the type-aware problems in `tools/` nor its unused disable
+comments. These are `trading-app`, `trading-data`, `.meta` and this repository.
+`bin/dev verify` reports both.
+
+- The settings `oxc.typeAware` and `oxc.unusedDisableDirectives` in
+  `.vscode/settings.json` turn them on. A layer could own the settings in a merged
+  file.
+- They are not enough. `oxlint-tsgolint` is installed only in `tools/`, where the
+  extension (1.64.2) does not look for it, as read in its code. `oxlint --lsp`, run
+  from the project's root as the extension runs it, then reported "Failed to find
+  type-aware linter executable", which the extension shows as an error.
+- `oxc.path.tsgolint` set to `tools/node_modules/.bin/tsgolint` should fix that. The
+  same path in `OXLINT_TSGOLINT_PATH`, which the extension sets from it, worked with
+  `oxlint --lsp`. Nobody tried it in VS Code. The extension documents no relative
+  paths and does not support `${workspaceFolder}`, so an update could bring the
+  error back.
+
+Take it up again when Oxc documents a way to name a program in a subfolder.
+
+## 18. The comment on who reads `tools/checks.json`
+
+Found by `mrzli-jslib/.meta` on 2026-12-25. The comment at the top of
+`layers/tooling/tools/src/checks.ts` ends with "Pure: verify reads the file". A
+project's `lint` command may read it too, as in `.meta` and `trading-app`. Name no
+command, such as "Pure: the caller reads the file". Every project gets that file, so
+make the change with the next one to the `tooling` layer.
