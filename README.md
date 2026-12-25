@@ -112,8 +112,8 @@ TypeScript code. A project's own files build on them and hold only what differs.
   monorepo and in a package with one `src/` at its root. It leaves
   `jsdoc/require-param`, `require-property`, `require-returns` and
   `require-yields` off, since only a package that other repositories use needs
-  them. The extending file also sets `options`, `categories` and
-  `ignorePatterns`, which the base file does not have.
+  them. The extending file also sets `categories` and `ignorePatterns`, and a
+  root one `options`, which the base file does not have.
 - `vitest.unit.config.ts`: a Vitest project named `unit`, which runs the tests
   in every `test/unit/` folder in Node and reads linked `@mrzli-jslib`
   libraries from their source. It needs `vitest` where the file is, and does
