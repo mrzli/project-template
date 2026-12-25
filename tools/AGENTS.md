@@ -164,9 +164,11 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   `--disable-nested-config`, reports what they allow.
 - Keep `options` out of `.oxlintrc.json`. An editor that runs Oxlint from the
   project's root reads the file as a nested configuration, in which Oxlint
-  refuses them. The lint step in `src/verify.ts` passes them as flags, so
-  `oxlint` run by hand in `tools/` without those flags skips the type-aware
-  rules.
+  refuses them. The project's own lint step, in `src/verify.ts` unless the
+  project moved it, passes `--type-aware` and
+  `--report-unused-disable-directives-severity=error` instead. A run in
+  `tools/` without those flags skips the type-aware rules and unused disable
+  comments. No sync adds the flags, because the project owns that step.
 - Pin dependencies exactly. `bunfig.toml` adds exact versions and admits only
   versions at least three days old. Commit `bun.lock`.
 - Link a `@mrzli-jslib/*` library as
