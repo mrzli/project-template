@@ -15,9 +15,8 @@ and `../bin/dev`: those that the `sync.json` of its tooling layer,
 `src/bootstrap/`, `src/logged-runs/` and `docs/conventions/shared/`, and the
 template's layers' entries in `checks.json`. Another layer may own more, such
 as `workspaces/typescript`, which owns `src/typescript/`, the program behind its
-checks. A sync from
-`project-template` overwrites them. Do not edit them here. Change them in
-`project-template` and sync.
+checks. A sync from `project-template` overwrites them. Do not edit them here.
+Change them in `project-template` and sync.
 
 Everything else is the project's own, such as `package.json`'s `name` and
 `dependencies`, `bun.lock`, the program in `src/`, its tests, and
@@ -128,10 +127,10 @@ owned `.oxlintrc.json`, so a sync must bring both together.
 - Only an entry point reads process state. A layer's program for its checks, such
   as `src/typescript/main.ts`, reads the little it needs. `src/dev.ts` reads the
   rest: the arguments, the environment, which it passes down without Git's
-  repository variables (above), the
-  working folder, the system's temporary folder, the processor count, the
-  script's location, the clock, the channel to a parent `bin/dev`, the stop
-  signals and the exit event, and ending the process. It passes them down in
+  repository variables (above), the working folder, the system's temporary
+  folder, the processor count, the script's location, the clock, the channel to
+  a parent `bin/dev`, the stop signals and the exit event, and ending the
+  process. It passes them down in
   `runDev`'s input: the main checkout, found through Git, as `mainCheckout`,
   and the owner folder derived from it as `ownerFolder`, the temporary
   folder as `temporaryFolder`, the processor count as `processors`, the
@@ -197,9 +196,9 @@ owned `.oxlintrc.json`, so a sync must bring both together.
   workspace's packages, take their folders from `workspacePackageFolders` there.
 - The tools test with Bun's runner, through the package's `test` script. Tests
   import `describe`, `it` and `expect` from `bun:test`, and `expectTypeOf` for
-  type tests from there too, in the ordinary test file. They are in `test/`, and the tools have one kind
-  of test, so there is no `test/unit/`. A test file sits at the path of the
-  source file it tests, such as `src/parse-float.ts` in
+  type tests from there too, in the ordinary test file. They are in `test/`,
+  and the tools have one kind of test, so there is no `test/unit/`. A test file
+  sits at the path of the source file it tests, such as `src/parse-float.ts` in
   `test/parse-float.test.ts`.
 - A test that needs a Git repository makes it in a temporary folder with
   `initRepository` from `test/temporary-repository.ts`, not with `git init` of
@@ -210,7 +209,7 @@ owned `.oxlintrc.json`, so a sync must bring both together.
 - `bun test` needs `--conditions=@mrzli-jslib/source`, as the `test` script
   passes it. The script also gives each test 60 seconds, since a test that
   starts programs can pass Bun's default of 5 seconds while other checks run.
-  The project's `src/verify.ts` passes the same `--timeout` in its tests step.
+  The project's own tests step passes the same `--timeout`.
 
 ## Testing a change
 

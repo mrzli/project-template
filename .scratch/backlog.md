@@ -187,15 +187,3 @@ are to files that every project with the layer gets at its next sync.
 
 `src/dev.ts` and `src/bootstrap/` may import no package and none of the project's
 code, as `tools/AGENTS.md` says.
-
-## 16. Two wording points in the tools' `AGENTS.md`
-
-Found by the reviews of the syncs of `trading-data` and `trading-app` on 2026-12-23,
-in `layers/tooling/tools/AGENTS.md`. Every project gets that file, so make both with
-the next change to the `tooling` layer.
-
-- The rule on `--timeout` says that the project's `src/verify.ts` passes it. In
-  `trading-app` that is `src/test.ts`. Name no file, such as "The project's own tests
-  step passes the same `--timeout`".
-- Some paragraphs are not rewrapped, such as the rule "The tools test with Bun's
-  runner", which has a line much longer than its neighbors.
