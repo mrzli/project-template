@@ -16,6 +16,16 @@ const sourceCondition = '@mrzli-jslib/source';
 // checks run beside them. The test script in package.json has the same limit.
 const testTimeLimit = 60_000;
 
+// The lint settings that Oxlint accepts only on the command line or in the
+// `options` of a root configuration. They are flags because the tools'
+// .oxlintrc.json is a nested configuration, in which Oxlint refuses `options`,
+// for an editor that runs Oxlint from the project's root.
+const lintFlags = [
+  '--deny-warnings',
+  '--type-aware',
+  '--report-unused-disable-directives-severity=error',
+];
+
 // What running steps uses of the outside world.
 export interface StepEffects {
   readonly out: (line: string) => void;
@@ -86,7 +96,7 @@ export function verifySteps(
       argv: ['git', 'diff', '--cached', '--check'],
     },
     { name: 'format check', cwd: tools, argv: [packageProgram(tools, 'oxfmt'), '--check'] },
-    { name: 'lint', cwd: tools, argv: [packageProgram(tools, 'oxlint'), '--deny-warnings'] },
+    { name: 'lint', cwd: tools, argv: [packageProgram(tools, 'oxlint'), ...lintFlags] },
     { name: 'type check', cwd: tools, argv: [packageProgram(tools, 'tsc'), '--noEmit'] },
     {
       name: 'tests',

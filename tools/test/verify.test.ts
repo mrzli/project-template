@@ -43,7 +43,11 @@ describe('verify', () => {
         ['git diff --check', project, 'git diff --check'],
         ['git diff --cached --check', project, 'git diff --cached --check'],
         ['format check', `${project}/tools`, `${project}/tools/node_modules/.bin/oxfmt --check`],
-        ['lint', `${project}/tools`, `${project}/tools/node_modules/.bin/oxlint --deny-warnings`],
+        [
+          'lint',
+          `${project}/tools`,
+          `${project}/tools/node_modules/.bin/oxlint --deny-warnings --type-aware --report-unused-disable-directives-severity=error`,
+        ],
         ['type check', `${project}/tools`, `${project}/tools/node_modules/.bin/tsc --noEmit`],
         [
           'tests',
