@@ -28,7 +28,7 @@ What each layer gives a project:
   `tools/docs/conventions/shared/typescript/`, and two base files, which
   `tools/tsconfig.json` and `tools/.oxlintrc.json` extend. It also makes
   `tools/checks.json`, the layers' checks, which `bin/dev verify` runs (see
-  "Checks").
+  "Checks"), and merges into it its lint of `tools/`.
 - `languages/typescript`: owns the TypeScript rules in
   `docs/conventions/shared/typescript/`, and three files that a project's
   own configuration builds on (see "The TypeScript base files").
@@ -144,12 +144,20 @@ side by side.
 }
 ```
 
-A project's `bin/dev verify` runs the tooling's own checks, then the steps
-that prepare, then each entry's other steps in the order of the layers'
-requirements, then the project's own checks, one at a time. `sync` keeps the
-entries current. A check that must be computed stays in the project's own
-`tools/src/verify.ts`. A project moved onto the template by hand adds the run of
-`tools/checks.json` to its `verify`.
+A project's `bin/dev verify` runs the tooling's checks that its
+`tools/src/verify.ts` holds, then the steps that prepare, then each entry's
+other steps in the order of the layers' requirements, then the project's own
+checks, one at a time. `sync` keeps the entries current. A check that must be
+computed stays in the project's own `tools/src/verify.ts`. A project moved onto
+the template by hand adds the run of `tools/checks.json` to its `verify`.
+
+The `tooling` layer's entry holds one of its checks, the lint of `tools/`:
+`oxlint --deny-warnings --type-aware
+--report-unused-disable-directives-severity=error`. The other tooling checks
+are in `tools/src/verify.ts`, a starting file, which a sync never updates.
+These settings are flags, since Oxlint refuses `options` in
+`tools/.oxlintrc.json` when an editor reads it as a nested configuration. The
+flags belong with that owned file, so a sync must bring both together.
 
 ## Fill marks
 
@@ -407,6 +415,15 @@ What it changes in each project, for every layer its marker lists:
 - It writes the layers' parts of the merged files, and keeps the project's
   own.
 - It never touches the starting files.
+
+So an existing project's `verify`, a starting file, stays as it is. Change it
+by hand when:
+
+- it has its own lint step for `tools/`: remove that step, which the `tooling`
+  layer's lint in `tools/checks.json` makes redundant;
+- it does not run the steps of `tools/checks.json`: make it run them, or
+  `tools/` is not linted with the type-aware rules and the report of unused
+  disable comments.
 
 How it commits:
 

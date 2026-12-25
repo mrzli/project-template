@@ -101,13 +101,18 @@ that the others need, such as one that installs packages, also has
 `"prepares": true`: it runs before all the others and alone. The others do not
 depend on each other, so a project's `verify` may run them side by side. The
 template's sync keeps the entries current, in the order of the layers'
-requirements. `bin/dev verify` runs the tooling's own checks, then every
-entry's steps, those that prepare first and otherwise in the file's order,
-named `<entry>: <name>`, then the project's own checks, which `src/verify.ts`
-adds after them. `src/checks.ts` reads the file, and refuses a step with another
-field, an empty name or command, or a folder outside the project. A check that
-must be computed goes in `src/verify.ts`, not in `checks.json`. The format check
-leaves `checks.json` out, since the sync writes it in its own layout.
+requirements. `bin/dev verify` runs the checks that `src/verify.ts` holds for
+the tooling, then every entry's steps, those that prepare first and otherwise
+in the file's order, named `<entry>: <name>`, then the project's own checks,
+which `src/verify.ts` adds after them. `src/checks.ts` reads the file, and
+refuses a step with another field, an empty name or command, or a folder
+outside the project. A check that must be computed goes in `src/verify.ts`, not
+in `checks.json`. The format check leaves `checks.json` out, since the sync
+writes it in its own layout.
+
+The `tooling` layer's entry holds its lint of `tools/`. It is here rather than
+in `src/verify.ts`, which the project owns, because its flags belong with the
+owned `.oxlintrc.json`, so a sync must bring both together.
 
 ## Rules
 
@@ -167,11 +172,15 @@ leaves `checks.json` out, since the sync writes it in its own layout.
   the owned file allows.
 - Keep `options` out of `.oxlintrc.json`. An editor that runs Oxlint from the
   project's root reads the file as a nested configuration, in which Oxlint
-  refuses them. The project's own lint step, in `src/verify.ts` unless the
-  project moved it, passes `--type-aware` and
-  `--report-unused-disable-directives-severity=error` instead. A run in
-  `tools/` without those flags skips the type-aware rules and unused disable
-  comments. No sync adds the flags, because the project owns that step.
+  refuses them. The `lint` step of the `tooling` entry in `checks.json` passes
+  their settings as flags, such as `--type-aware` and
+  `--report-unused-disable-directives-severity=error`. A run in `tools/`
+  without those two skips the type-aware rules and unused disable comments.
+- A sync does not change a project's `verify`, in `src/verify.ts` unless the
+  project moved it. When it has its own lint step for `tools/`, remove that
+  step, which the one in `checks.json` makes redundant. When it does not run
+  the steps of `checks.json`, make it run them: otherwise `tools/` is not
+  linted with the type-aware rules and the report of unused disable comments.
 - Pin dependencies exactly. `bunfig.toml` adds exact versions and admits only
   versions at least three days old. Commit `bun.lock`.
 - Link a `@mrzli-jslib/*` library as

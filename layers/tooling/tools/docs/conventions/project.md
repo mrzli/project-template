@@ -7,9 +7,11 @@ reason stated.
 ## Commands
 
 - `bin/dev verify` runs `git diff --check` on the worktree and the index, the
-  format check, lint, the type check and the tests, then the checks of the
-  project's layers in `tools/checks.json`. It stops at the first that fails
-  and exits with its status.
+  format check, the type check and the tests, then the checks of the
+  project's layers in `tools/checks.json`. The lint of `tools/` is one of
+  them, the `tooling` layer's, since its flags belong with the owned
+  `.oxlintrc.json`, and a sync must bring both together. It stops at the first
+  that fails and exits with its status.
 
 ## Modules
 

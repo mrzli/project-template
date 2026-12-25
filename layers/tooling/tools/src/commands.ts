@@ -17,7 +17,7 @@ const verify = {
   name: 'verify',
   summary: 'Run all the required checks',
   description:
-    'Run, in order, git diff --check on the worktree and the index, the format check, lint, the type check and the tests. Stops at the first that fails, and exits with its status.',
+    'Run, in order, git diff --check on the worktree and the index, the format check, the type check and the tests, then the checks of the layers in tools/checks.json, lint among them. Stops at the first that fails, and exits with its status.',
   options: {},
   arguments: { kind: 'positionals', positionals: [] },
 } as const satisfies Command;

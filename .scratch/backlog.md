@@ -70,8 +70,9 @@ Found by the trading app's update to `base`, and not decided yet:
 - **Existing code.** The shared rules bring a touched unit's existing code in
   line. The app's rules check only new and changed code.
 - **Checks that never run.** A project whose own `verify` does not run
-  `tools/checks.json` misses the checks of the first layer that brings some.
-  `add` and `sync` could warn about it. The app and the lab are such projects.
+  `tools/checks.json` misses the layers' checks, among them the `tooling`
+  layer's lint of `tools/`. `add` and `sync` could warn about it. The app and
+  the lab are such projects.
 - **The marker's place.** It is at the root now, so a `verify` that chooses its
   checks by path, as in the app and the lab, may run every test after a sync
   that changed only the tools.

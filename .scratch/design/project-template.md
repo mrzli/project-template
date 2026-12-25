@@ -93,6 +93,9 @@ files, the marker listing layers and the template commit, the `create`,
   `cargo test`. Each check is a step: a name, a folder and a command. The
   tooling layer's `verify` runs its own checks, then each layer's entry in
   `requires` order, then the project's. `sync` keeps the entries current.
+  The tooling layer has an entry too, with its lint of `tools/`: the lint
+  flags belong with the owned `tools/.oxlintrc.json`, so a sync must bring
+  both together.
   A check that must be computed stays in the project's own `verify`.
   Existing projects add the run of `tools/checks.json` to their `verify`
   when they adopt the template.

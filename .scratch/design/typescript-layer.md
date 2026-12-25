@@ -149,7 +149,8 @@ sorting).
   The flag also keeps a nested file with `options`, which Oxlint refuses outside
   the root file, from failing the run, even in an ignored folder (ran). The
   owned `tools/.oxlintrc.json` has none, so an editor, which does not pass the
-  flag, can read it.
+  flag, can read it. Its settings are flags of the `tooling` layer's lint step
+  in `tools/checks.json`, so that a sync brings both together.
 - **Order.** `packages` has the optional field `"prepares": true`: it runs first
   and alone. All other steps are independent, so a project may run them side by
   side. The template's own `verify` runs them in order. `readChecks` gives the
