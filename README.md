@@ -445,8 +445,8 @@ by hand when:
 
 The check of imports may also need changes by hand:
 
-- remove the project's own `no-restricted-imports` settings, such as overrides
-  that only copy the old patterns of `.oxlintrc.base.json`;
+- remove the project's own `no-restricted-imports` overrides that copy the old
+  patterns of `.oxlintrc.base.json`;
 - give a folder that code outside imports from an `index.ts` that exports what
   others use, or move what is shared out of it.
 
