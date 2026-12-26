@@ -115,9 +115,10 @@ function parseObject(text: string, name: string): JsonObject | string {
   return isRecord(json) ? json : `${name} is not a JSON object.`;
 }
 
-// The keys of an owned object: sorted when the project's and the template's
-// both are, since a formatter such as oxfmt rejects a package.json whose
-// dependencies are not, and otherwise as mergedKeys places them.
+// The keys of an owned object: sorted by code units, as oxfmt sorts a
+// package.json's dependencies, when the project's and the template's both are,
+// since oxfmt rejects a package.json whose dependencies are not, and otherwise
+// as mergedKeys places them.
 function mergedEntryKeys(own: readonly string[], template: readonly string[]): string[] {
   return isSorted(own) && isSorted(template)
     ? [...new Set([...own, ...template])].toSorted()
