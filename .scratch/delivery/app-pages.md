@@ -46,10 +46,14 @@ effort (skill `coordinate`); the session of `nereus` takes the result with a syn
   `.scratch/design/browser-layer.md`.
 - Depends on: 2.
 - Model: cheapest tier, a contained rename and docs.
-- Status: in progress, started 2026-12-26 15:02.
+- Status: integrated. Commit ad20616, and the one that fixes the README's text after the review.
+- Times: started 2026-12-26 15:02, integrated 2026-12-26 15:05; the implementer ran 1.9 min.
+- Measurements: Haiku 5.5; no restarts; first run of the checks passed; 81k tokens. Review by Sonnet:
+  0 blocking, 0 major, 1 minor, 1 nit. Second review by Opus 5.6: 0 blocking, 0 major, 2 minor, 2 nits,
+  one fix round. Sonnet missed both minor ones: a README sentence that was too broad, and a paragraph
+  that separated "So" from its reason.
 
-Still to do before the main branch: an independent review of 5f89a4b and 1a6f87e, which were added
-after the review (2026-12-26 14:54).
+The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
 
 ## Not agreed yet
 
@@ -58,3 +62,7 @@ after the review (2026-12-26 14:54).
   result for 20 sample imports. Oxlint documents `group` as gitignore-style, without naming `!`.
 - How the check that no page imports another knows the pages.
 - The rule for apps with several pages in `browser-app.md`, which waits for the two above.
+- Proposed to the user on 2026-12-26: `workspace.md` says that a package's name is its whole path
+  below `libs/`, joined with hyphens; the Rust rules say the same; and a check in the TypeScript
+  workspace's `verify` compares each name with its folder. `nereus` would then rename one package,
+  and `trading-lab` its 17 in `libs/fe/`.
