@@ -12,11 +12,12 @@ and `../bin/dev`: those that the `sync.json` of its tooling layer,
 `layers/tooling/sync.json`, lists as owned files and folders, and the
 `package.json` fields and entries it merges. They include this file,
 `../bin/dev`, the configuration files, `src/dev.ts`, `src/checks.ts`,
-`src/bootstrap/`, `src/logged-runs/` and `docs/conventions/shared/`, and the
-template's layers' entries in `checks.json`. Another layer may own more, such
-as `workspaces/typescript`, which owns `src/typescript/`, the program behind its
-checks. A sync from `project-template` overwrites them. Do not edit them here.
-Change them in `project-template` and sync.
+`src/bootstrap/`, `src/imports/`, `src/logged-runs/` and
+`docs/conventions/shared/`, and the template's layers' entries in
+`checks.json`. Another layer may own more, such as `workspaces/typescript`,
+which owns `src/typescript/`, the program behind its checks. A sync from
+`project-template` overwrites them. Do not edit them here. Change them in
+`project-template` and sync.
 
 Everything else is the project's own, such as `package.json`'s `name` and
 `dependencies`, `bun.lock`, the program in `src/`, its tests, and
@@ -109,9 +110,15 @@ outside the project. A check that must be computed goes in `src/verify.ts`, not
 in `checks.json`. The format check leaves `checks.json` out, since the sync
 writes it in its own layout.
 
-The `tooling` layer's entry holds its lint of `tools/`. It is here rather than
-in `src/verify.ts`, which the project owns, because its flags belong with the
-owned `.oxlintrc.json`, so a sync must bring both together.
+The `tooling` layer's entry holds its lint of `tools/` and its check of
+imports. They are here rather than in `src/verify.ts`, which the project owns,
+so a sync brings them to every project: the lint's flags belong with the owned
+`.oxlintrc.json`.
+
+The check of imports, `src/imports/`, checks the paths of the relative imports
+of the whole project, `tools/` included, as "Folders and imports" in
+`docs/conventions/shared/typescript/code-style.md` states them. Its `index.ts`
+exports `checkImports`, for a project's own command that checks another folder.
 
 ## Rules
 

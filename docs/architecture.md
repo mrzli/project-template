@@ -52,6 +52,10 @@ them. The layers are data; the program reads them, and `create`, `add` and
   layer owns, `libs/testing/page-test/`. Its name,
   `@project-template/testing-page-test`, holds no project's name, since an owned
   file has no placeholders.
+- The tooling layer's `tools/src/imports/` checks the import paths of a whole
+  project. It uses `oxc-parser`, which the layer pins in `tools/package.json`,
+  and the tooling layer's `tools/src/bootstrap/`, and `bin/dev` does not import
+  it.
 - The programs in `tools/src` depend on the layers only as data read from
   `layers/`, through the checks in `src/layers.ts`. They know three layers
   by name: `tooling`; `languages/rust`, for Cargo's rules on a project's name,

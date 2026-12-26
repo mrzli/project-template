@@ -21,8 +21,10 @@
     "folders": [
       "tools/docs/conventions/shared",
       "tools/src/bootstrap",
+      "tools/src/imports",
       "tools/src/logged-runs",
       "tools/test/bootstrap",
+      "tools/test/imports",
       "tools/test/logged-runs"
     ]
   },

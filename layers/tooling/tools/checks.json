@@ -9,6 +9,11 @@
         "--type-aware",
         "--report-unused-disable-directives-severity=error"
       ]
+    },
+    {
+      "name": "imports",
+      "folder": "tools",
+      "command": ["bun", "--no-env-file", "src/imports/main.ts"]
     }
   ]
 }

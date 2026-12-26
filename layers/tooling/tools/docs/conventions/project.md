@@ -9,9 +9,9 @@ reason stated.
 - `bin/dev verify` runs `git diff --check` on the worktree and the index, the
   format check, the type check and the tests, then the checks of the
   project's layers in `tools/checks.json`. It stops at the first that fails
-  and exits with its status. The lint of `tools/` is one of the layers' checks,
-  the `tooling` layer's, since its flags belong with the owned
-  `.oxlintrc.json`, and a sync must bring both together.
+  and exits with its status. The lint of `tools/` and the check of import paths
+  are among the layers' checks, the `tooling` layer's, so that a sync brings
+  them to every project.
 
 ## Modules
 

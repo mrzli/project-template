@@ -20,8 +20,8 @@ layer's.
   2. `git diff --check` on the worktree and the index, the format check, the
      type check and the tests, then the steps of `tools/checks.json`, as the
      template's verify runs them. This repository's has the `tooling` layer's
-     lint of `tools/`, which is there because its flags belong with the owned
-     `.oxlintrc.json`, and a sync must bring both together;
+     lint of `tools/` and check of imports, so that a sync brings them to every
+     project;
   3. the template's own verify, in a new project copied from the `base` and
      `tooling` layers into `.scratch/temp/template-check/owner/project/`,
      beside a link `.scratch/temp/template-check/mrzli-jslib` to the owner
@@ -373,6 +373,9 @@ through the copy check, so run `bin/dev verify` after changing it.
   layers give it.
 - `src/template-copy.ts`: the verify of a new project copied from layers, for
   `verify` and `verify-layers`.
+- `src/imports/`: the check of import paths between units and groups, the
+  program behind the `imports` step of `tools/checks.json`, owned by the
+  `tooling` layer.
 - `src/effects.ts`: the real effects that `runDev` passes to the commands.
 
 `test/oxlint-overrides.test.ts` tests no module. It runs Oxlint on files that
