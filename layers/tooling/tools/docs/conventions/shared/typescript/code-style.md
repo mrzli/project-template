@@ -146,7 +146,9 @@ oxfmt formats the code and orders the imports.
 - Imports form no cycle. A cycle through an `index.ts` can break loading,
   when a module reads a constant of a module that has not run yet.
 - A test, a story and a configuration file may import any file directly.
-- Use relative imports without file extensions, in `src/` and in `test/`.
+- Use relative imports without file extensions, in `src/` and in `test/`,
+  except in code that Node runs as it is, for which the package turns
+  `import/extensions` off.
 
 Oxlint enforces the extensions with `import/extensions` and cycles with
 `import/no-cycle`. The import paths between units and groups are enforced by
@@ -159,9 +161,9 @@ with `oxc/no-barrel-file`, whose message speaks of loading speed, while the
 reason here is to keep internal exports internal. These parts are review
 checks:
 
-- The import paths, in a package that has neither check, and the absence of
-  `export *`, in `test/` always, and elsewhere unless the package's Oxlint
-  configuration enforces it.
+- The import paths, in a package that has neither check.
+- The absence of `export *`, in `test/` always, and elsewhere unless the
+  package's Oxlint configuration enforces it.
 - That a folder's `index.ts` exports only what code outside the folder uses.
 - That an `index.ts` exports types with `export type { … } from`, not with an
   inline `type`.
