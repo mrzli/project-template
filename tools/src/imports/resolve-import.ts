@@ -32,9 +32,12 @@ export interface ImportTarget {
 // Undefined when there is none.
 export function resolveImport(path: string, files: ReadonlySet<string>): ImportTarget | undefined {
   const file = fileCandidates(path).find((candidate) => files.has(candidate));
-  if (file !== undefined) {
-    return { file, isFolder: false };
-  }
+  return file === undefined ? resolveFolder(path, files) : { file, isFolder: false };
+}
+
+// The index of the folder at path, for a path that can only mean a folder.
+// Undefined when it has none.
+export function resolveFolder(path: string, files: ReadonlySet<string>): ImportTarget | undefined {
   const index = INDEX_FILES.map((name) => join(path, name)).find((candidate) =>
     files.has(candidate),
   );

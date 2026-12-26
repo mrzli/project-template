@@ -1,7 +1,7 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
 import { describe, expect, it } from 'bun:test';
 
-import { type ImportTarget, resolveImport } from '../../src/imports/resolve-import';
+import { type ImportTarget, resolveFolder, resolveImport } from '../../src/imports/resolve-import';
 
 describe('resolve-import', () => {
   describe('resolveImport()', () => {
@@ -72,5 +72,19 @@ describe('resolve-import', () => {
         expect(actual).toEqual(expected);
       });
     }
+  });
+
+  describe('resolveFolder()', () => {
+    it('gives the index of a folder beside a file of its name', () => {
+      const actual = resolveFolder('a/b', new Set(['a/b.ts', 'a/b/index.tsx']));
+
+      expect(actual).toEqual({ file: 'a/b/index.tsx', isFolder: true });
+    });
+
+    it('gives nothing for a folder with no index', () => {
+      const actual = resolveFolder('a/b', new Set(['a/b.ts', 'a/b/c.ts']));
+
+      expect(actual).toBeUndefined();
+    });
   });
 });
