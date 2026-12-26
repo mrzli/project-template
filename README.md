@@ -418,9 +418,6 @@ What it changes in each project, for every layer its marker lists:
   own.
 - It never touches the starting files.
 
-Sync does not delete a folder or file that a layer no longer owns, such as one
-that moved in the template. Whoever syncs the project deletes it by hand.
-
 So an existing project's `verify`, a starting file, stays as it is. Change it
 by hand when:
 
@@ -430,16 +427,20 @@ by hand when:
   `tools/` is not linted with the type-aware rules and the report of unused
   disable comments.
 
+In a folder that a layer owns, sync deletes the files that the layer lacks. It
+does not delete a whole owned folder, or a file listed by itself, that the
+layer's `sync.json` stops listing, such as a folder that moved in the template.
+Whoever syncs the project deletes it by hand.
+
 A project with `apps/browser` also changes these by hand:
 
 - the `workspaces` list in its root `package.json`, a starting file, must match
   `libs/testing/page-test`, such as with `libs/*/*`;
 - its own docs that name `libs/page-test` name `libs/testing/page-test`;
-- the old `libs/page-test/` folder, from before the package moved to
-  `libs/testing/`, is deleted;
+- the `libs/page-test/` folder, which the layer does not own, is deleted;
 - its own files that name `@project-template/page-test` name
-  `@project-template/testing-page-test`, such as `apps/web/`'s `package.json`
-  and its page test's import.
+  `@project-template/testing-page-test`, such as `apps/web/`'s `package.json`,
+  its `playwright.config.ts` and its page test's import.
 
 A project with `workspaces/typescript` that groups its packages in `libs/` adds
 `libs/*/*` to its `workspaces` list, unless the list finds them already.
