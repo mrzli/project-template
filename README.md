@@ -45,8 +45,8 @@ What each layer gives a project:
     isolated linker, in an `[install]` table. TOML allows a table once, so a
     project adds other tables, such as `[install.cache]`, outside the block;
   - in `.gitignore`, `node_modules/` and `.links/`;
-  - in `tools/checks.json`, its checks: the install of the packages, the format
-    check, the check of the package names, lint, the type check and the unit
+  - in `tools/checks.json`, its checks: the install of the packages, the check of
+    the package names, the format check, lint, the type check and the unit
     tests.
 
   It owns the rules in `docs/conventions/shared/typescript-workspace/`, which
@@ -56,8 +56,8 @@ What each layer gives a project:
   below `libs/` joined with hyphens, such as `game-rules` in `libs/game/rules/`.
   The type check runs the compiler for every `tsconfig.json` that Git lists
   outside `tools/`, and fails for a TypeScript file that its nearest one does
-  not read, so there is no list of packages to maintain. The project owns the list of workspace folders and
-  `bun.lock`.
+  not read, so there is no list of packages to maintain. The project owns the
+  list of workspace folders and `bun.lock`.
 - `apps/browser`: apps whose pages run in a browser, built and served with Vite. It
   has no framework. It starts one app, `apps/web/`, a page with a heading and a
   page test, and owns:
@@ -452,7 +452,8 @@ A project with `workspaces/typescript` that groups its packages in `libs/` adds
 
 A project with `workspaces/typescript` whose package names in `libs/` differ
 from their paths below `libs/`, joined with hyphens, renames them, and each use
-of them, or its `verify` fails.
+of them, or its `verify` fails. A project with `languages/rust` renames its
+crates in `libs/` the same way. No check reports them.
 
 How it commits:
 

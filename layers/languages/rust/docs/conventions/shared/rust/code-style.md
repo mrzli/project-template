@@ -72,7 +72,8 @@ These are review checks:
   `workspace = true`, which Cargo takes as a choice.
 - A crate that is in neither `members` nor a member's dependencies. The
   checks skip it, and nothing reports it.
-- A crate in `libs/` whose name is not its path there.
+- A crate in `libs/` whose name is not its path below `libs/`, joined with
+  hyphens.
 
 ## Errors
 
