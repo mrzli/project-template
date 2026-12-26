@@ -123,11 +123,17 @@ The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
   Otherwise the order stays as it is today, as it does for the file's top-level fields.
 - Footprint: `tools/src/merge.ts`, `tools/test/merge.test.ts`. No layer changes.
 - Model: a fork of the session, a small change in one unit. Branch `sorted-merge`.
-- Status: in progress, started 2026-12-26 18:24.
+- Status: integrated. Commit b0e0302, and the one that names the order in the comment.
+- Times: started 2026-12-26 18:24, integrated 2026-12-26 18:25; the fork ran 0.6 min.
+- Measurements: Opus 5.6, a fork; review by Opus 5.6: 0 blocking, 0 major, 0 minor, 1 nit, fixed; first
+  run of the checks passed.
 
 ## Afterward
 
 - `app-pages` is in `master` and pushed (user, 2026-12-26). `trading-lab` (8adcee39) and
-  `mrzli-jslib/.meta` (19e1250), with its six libraries, have the sync, pushed. `nereus` works on it.
+  `mrzli-jslib/.meta` (19e1250), with its six libraries, have the sync, pushed. `nereus` has it on its
+  `quick-changes` (3123e05e), and asks the user about its `master` and pushing.
+- Left as it is, from `nereus`: a package whose files `tools/` reads before the install needs exports
+  of its parts instead of one `src/index.ts`. The rules do not say so.
 - `trading-app` and `trading-data` have no session in this effort, and take it with their next sync.
 - Left as it is: the check of imports does not read the lab's `e2e/`, which are tests.
