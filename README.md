@@ -392,7 +392,10 @@ layers to add. It:
      block has one and TOML allows a table once. Tables such as
      `[install.cache]` stay;
    - each package in `libs/` that the `workspaces` list finds has its path
-     below `libs/`, joined with hyphens, as its name without the scope.
+     below `libs/`, joined with hyphens, as its name without the scope;
+   - code outside a folder imports it as "Folders and imports" in the TypeScript
+     code style says: a folder that others import from has an `index.ts`, and they
+     import the folder.
 
    In a project that takes `apps/browser`, the `workspaces` list in the root
    `package.json` must match `apps/web` and `libs/testing/page-test`. Without
@@ -445,8 +448,11 @@ by hand when:
 
 The check of imports may also need changes by hand:
 
-- remove the project's own `no-restricted-imports` overrides that copy the old
-  patterns of `.oxlintrc.base.json`;
+- in the project's own `no-restricted-imports` overrides, remove the patterns
+  copied from the old `.oxlintrc.base.json` and those that the check of imports
+  covers, such as between pages. Keep patterns for other rules of the project.
+  Remove an override that is then empty, or that only turns the rule off when
+  nothing sets it any more;
 - give a folder that code outside imports from an `index.ts` that exports what
   others use, or move what is shared out of it.
 
@@ -455,22 +461,30 @@ does not delete a whole owned folder, or a file listed by itself, that the
 layer's `sync.json` stops listing, such as a folder that moved in the template.
 Whoever syncs the project deletes it by hand.
 
-A project with `apps/browser` also changes these by hand:
+A project with `apps/browser` also changes these by hand. Before the sync, since
+its `verify` fails without it:
 
 - the `workspaces` list in its root `package.json`, a starting file, must match
-  `libs/testing/page-test`, such as with `libs/*/*`;
+  `libs/testing/page-test`, such as with `libs/*/*`.
+
+After the sync, on its branch or in the worktree that it keeps:
+
 - its own docs that name `libs/page-test` name `libs/testing/page-test`;
 - the `libs/page-test/` folder, which the layer does not own, is deleted;
 - its own files that name `@project-template/page-test` name
   `@project-template/testing-page-test`, such as `apps/web/`'s `package.json`,
   its `playwright.config.ts` and its page test's import.
 
+Then run `bun tools/src/typescript/main.ts install`, and commit `bun.lock` with
+these changes.
+
 A project with `workspaces/typescript` that groups its packages in `libs/` adds
 `libs/*/*` to its `workspaces` list, unless the list finds them already.
 
 A project with `workspaces/typescript` whose package names in `libs/` differ
 from their paths below `libs/`, joined with hyphens, renames them, and each use
-of them, or its `verify` fails. A project with `languages/rust` renames its
+of them, or its `verify` fails. It then runs the same install and commits
+`bun.lock` with the renames. A project with `languages/rust` renames its
 crates in `libs/` the same way. No check reports them.
 
 How it commits:
