@@ -4,8 +4,8 @@ import { describe, expect, it } from 'bun:test';
 import { importProblem } from '../../src/imports/import-problem';
 
 // A project with units scan/ and view/, the latter with a unit and a group
-// inside it, a group tools/ of folders and files that are no code, and a
-// folder parts/ with code of its own and no index.
+// inside it, a group tools/ of folders and files that are no code, a folder
+// parts/ with code of its own and no index, and an app with two pages.
 const files: ReadonlySet<string> = new Set([
   'src/main.ts',
   'src/values.ts',
@@ -25,6 +25,10 @@ const files: ReadonlySet<string> = new Set([
   'src/parts/loose.ts',
   'src/parts/style.css',
   'src/parts/round/index.ts',
+  'src/pages/game/main.ts',
+  'src/pages/game/tuning/index.ts',
+  'src/pages/editor/main.ts',
+  'src/shared/keys/index.ts',
 ]);
 
 describe('import-problem', () => {
@@ -95,6 +99,11 @@ describe('import-problem', () => {
           specifier: './scan/none',
         },
         { description: 'a missing folder', importer: 'src/main.ts', specifier: './none' },
+        {
+          description: 'a unit of shared/ from a page',
+          importer: 'src/pages/editor/main.ts',
+          specifier: '../../shared/keys',
+        },
       ];
       for (const { description, importer, specifier } of EXAMPLES) {
         it(description, () => {
@@ -210,6 +219,18 @@ describe('import-problem', () => {
           importer: 'src/view/view.tsx',
           specifier: './icons/add',
           expected: code('./icons/add', 'src/view/icons'),
+        },
+        {
+          description: 'a unit below the folder of another page',
+          importer: 'src/pages/editor/main.ts',
+          specifier: '../game/tuning',
+          expected: code('../game/tuning', 'src/pages/game'),
+        },
+        {
+          description: 'a unit below the folder of a page, from shared/',
+          importer: 'src/shared/keys/index.ts',
+          specifier: '../../pages/game/tuning',
+          expected: code('../../pages/game/tuning', 'src/pages/game'),
         },
       ];
       for (const { description, importer, specifier, expected } of EXAMPLES) {
