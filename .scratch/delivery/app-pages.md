@@ -76,12 +76,36 @@ The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
   `support-saves-local-storage` to `support-saves-providers-local-storage`, each before its sync.
   `nereus` has it on its branch `package-name-follows-path`, which starts from `quick-changes`. It asks
   the user whether `quick-changes` goes into its `master` before the sync, which starts from there.
-  `trading-lab` works on its branch `rename-fe-packages`. Its Python packages stay as they are (user).
+  `trading-lab` has it in `master`, pushed. The user approved bringing the sync into both, and pushing
+  in `trading-lab`. Its Python packages stay as they are (user).
+
+## 5. A check of imports that knows libraries and groups
+
+- Decision (user, 2026-12-26): a folder with an `index.ts` (or `index.tsx`) is a library. Code outside
+  it imports the folder, never something inside it. A folder without one is a group, at any depth,
+  and no names are special. A group holds only libraries and groups for others: code outside may not
+  import a code file that lies loose in it. Files that are no code, such as JSON or pictures, may be
+  imported from a group, not from inside a library. Code inside a folder imports its siblings and the
+  files of the folders above directly, never the `index.ts` of its own folder or one above it.
+- A check of our own, not an Oxlint plugin, since those are alpha and need undocumented behavior. It
+  replaces `no-restricted-imports` in the base lint file, whose pattern sees only the import's text.
+- Built as: a folder `tools/src/imports/` in the `tooling` layer, which every project has, with an
+  `index.ts`, tests in `tools/test/imports/`, and a program that a step "imports" of the layer's
+  `tools/checks.json` runs. It checks the TypeScript files that Git lists below any `src/`, except
+  those in `test/` and `stories/`, in the whole project, `tools/` too. `oxc-parser` 0.164.0 finds the
+  imports, also those of types, `export ... from` and `import('...')`.
+- Tried over the projects with a prototype: `nereus` has 2 imports that reach inside a library and
+  29 of loose files, in 5 folders. The others have none.
+- Footprint: `layers/tooling/`, `layers/languages/typescript/`, their copies in this repository,
+  `README.md`, `docs/architecture.md`, `.scratch/`.
+- Depends on: 4.
+- Model: middle tier: the design is settled, and it spans two layers.
+- Status: in progress, started 2026-12-26 15:19.
+- In other projects: `nereus` gives the 5 folders an `index.ts`, fixes the 2 imports and drops its
+  own patterns. `trading-lab` drops its exception for stories. `mrzli-jslib` keeps or replaces the
+  old rule for its libraries, which have no `tools/`.
 
 ## Not agreed yet
 
-- Whether the base lint rule lets `shared/<folder>` through. It can be readable:
-  `"group": ["./**/[!.]*/*", "../**/[!.]*/*", "!../**/shared/*", "../**/shared/*/**"]` gave the right
-  result for 20 sample imports. Oxlint documents `group` as gitignore-style, without naming `!`.
 - How the check that no page imports another knows the pages.
-- The rule for apps with several pages in `browser-app.md`, which waits for the two above.
+- The rule for apps with several pages in `browser-app.md`, which waits for the one above.
