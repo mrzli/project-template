@@ -6,6 +6,12 @@ Python's conventions, configuration, checks for `tools/checks.json`, and
 skeleton, built when the trading lab joins the template. The design is in
 `.scratch/design/project-template.md`.
 
+To decide with it: how a Python package in `libs/` is named. The TypeScript and Rust
+rules take the whole path below `libs/`. The lab's 18 Python packages in `libs/be/` leave
+`be` out of both the distribution's name and the module's, such as
+`trading-lab-data-rates` and `trading_lab.data.rates`, while its frontend packages have
+`fe`. The user left them as they are on 2026-12-26, until this layer.
+
 ## 3. A `languages/cpp` layer
 
 C++'s conventions, configuration, checks for `tools/checks.json`, and

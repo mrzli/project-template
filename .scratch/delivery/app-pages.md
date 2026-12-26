@@ -68,9 +68,15 @@ The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
   `.scratch/design/typescript-layer.md`.
 - Depends on: 3.
 - Model: middle tier: a small feature with tests, and its docs.
-- Status: in progress, started 2026-12-26 15:08.
+- Status: integrated. Commits 6d9fbcb, f562bcc, c167d39, e28c2df.
+- Times: started 2026-12-26 15:08, integrated 2026-12-26 15:12; the implementer ran 3.7 min.
+- Measurements: Sonnet 5.6; no restarts; review by Opus: 0 blocking, 0 major, 1 minor, 4 nits, one fix
+  round, one nit left; first run of the checks passed; 123k tokens.
 - In other projects: `trading-lab` renames its 17 packages in `libs/fe/`, and `nereus` renames
   `support-saves-local-storage` to `support-saves-providers-local-storage`, each before its sync.
+  `nereus` has it on its branch `package-name-follows-path`, which starts from `quick-changes`. It asks
+  the user whether `quick-changes` goes into its `master` before the sync, which starts from there.
+  `trading-lab` works on its branch `rename-fe-packages`. Its Python packages stay as they are (user).
 
 ## Not agreed yet
 
