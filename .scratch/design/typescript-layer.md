@@ -245,8 +245,9 @@ the TypeScript rules, `tsconfig.base.json` and `.oxlintrc.base.json`
 (`LAYER_COPIES`), and its own two files extend the copies and add only what
 differs, such as Bun's types. So the lint rules exist once. Built in slice 1:
 
-- **The import path rule is on in `tools/` too** (`no-restricted-imports`). It
-  was off until the trading app's `src/declarations/` had an `index.ts`.
+- **The import path rule holds in `tools/` too.** It is the check of imports of
+  the `tooling` layer, not `no-restricted-imports`, whose pattern sees only the
+  import's text, so it cannot tell a unit from a group.
 - **The `vitest` rules stay on in `tools/`.** They check only tests that import
   from `vitest`, so they report nothing for Bun's runner (ran).
 

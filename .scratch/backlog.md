@@ -96,10 +96,6 @@ Found by the lab's move to the TypeScript layers, and not decided yet:
   effect does not read, while the lab's effects often list one only as the
   trigger to run again, such as a retry counter. The lab has 11 inline
   exceptions, each with its reason. A question for the React layer's design.
-- **Imports in stories.** The base lint file turns `no-restricted-imports` off
-  for `**/test/**` only. The lab also turns it off for `**/stories/**` and each
-  app's `playwright.config.ts`, since a story may show a part that its package
-  does not export. A question for the React layer's design too.
 - **Import cycles in an app.** Most came from the entry point and the React
   contexts sharing a folder: the entry point imports the router, which imports
   the pages, which read the contexts. The lab keeps the contexts in `src/app/`,
@@ -159,10 +155,10 @@ the browser's parts, built, and React's on top when that layer is due.
 ## 13. One unit for listing a project's files through Git
 
 `tools/src/typescript/type-check.ts` in `workspaces/typescript`,
-`tools/src/browser/config-folders.ts` in `apps/browser` and
-`src/bootstrap/workspace.ts` in `tooling` each list files with `git ls-files`,
-without the deleted ones and duplicates. Found by the review of the browser layer.
-One function in `src/bootstrap/` could serve all three. It changes files that every
+`tools/src/browser/config-folders.ts` in `apps/browser`, and
+`src/bootstrap/workspace.ts` and `src/imports/check-imports.ts` in `tooling`
+each list files with `git ls-files`, without the deleted ones and duplicates. Found by the review of the browser layer.
+One function in `src/bootstrap/` could serve all four. It changes files that every
 project gets at its next sync, so it was left out of that layer's work.
 
 ## 14. Let a project's own commands run stoppable programs
@@ -173,7 +169,7 @@ are to files that every project with the layer gets at its next sync.
 - **Make `runStoppable` usable outside its folder.** It runs a program until it is
   stopped, and passes SIGINT, SIGTERM and SIGHUP on to it, also a signal that comes
   while the program starts. It is in `tools/src/browser/run-stoppable.ts` of
-  `apps/browser`. That folder has no `index.ts`, and the lint rules reject a deep
+  `apps/browser`. That folder has no `index.ts`, and the imports check rejects a deep
   import, so a project's own command that runs a server cannot use it. `nereus`
   wrote its own copy for `bin/dev play`. `passingOnStops` in `logged-runs` does not
   fit, since it ignores SIGINT on purpose.
