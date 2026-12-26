@@ -108,13 +108,15 @@ The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
 - Times: started 2026-12-26 15:19, integrated 2026-12-26 15:32; the implementer ran 11.8 min.
 - Measurements: Sonnet 5.6; no restarts; review by Opus 5.6: 0 blocking, 0 major, 3 minor, 3 nits, one
   fix round, one nit left; first run of the checks passed; 297k tokens.
-- In other projects: `nereus` gives the 5 folders an `index.ts`, fixes the 2 imports and drops its
-  own patterns. `trading-lab` drops its exception for stories. `mrzli-jslib` keeps or replaces the
+- In other projects: `nereus` gives the 5 folders an `index.ts`, fixes the 2 imports and drops the
+  patterns copied from the base file and those between pages, but keeps its rule for the painters.
+  `trading-lab` drops its exception for stories. `mrzli-jslib` keeps or replaces the
   old rule for its libraries, which have no `tools/`.
 
 ## Afterward
 
-- An independent review of the fixes that followed the review of 5.
+- Done: an independent review by Opus 5.6 of the fixes that followed the review of 5, and of the branch
+  as a whole: 0 blocking, 1 major, 3 minor, 1 nit, all in texts. The session itself fixed them.
 - The branch goes into `master` once the user says so, by fast-forward.
 - Then `nereus` (from its `master`, once `quick-changes` is in it), `trading-lab` and
   `mrzli-jslib/.meta` sync, each in its own session. `trading-app` and `trading-data` have no session
