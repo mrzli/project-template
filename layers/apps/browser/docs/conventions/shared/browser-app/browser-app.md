@@ -39,7 +39,7 @@ apps/web/
 
 A page test opens the built app in a headless browser. The tests of an app are in
 its `test/page/`, named after the source file whose page or part they open, and
-import `expect` and `test` from `@project-template/page-test`, not from
+import `expect` and `test` from `@project-template/testing-page-test`, not from
 `@playwright/test`.
 
 - A test fails when a page reports a problem:
@@ -66,9 +66,10 @@ import `expect` and `test` from `@project-template/page-test`, not from
 - The problems of a browser context that the test makes itself, with
   `browser.newContext()`, are not seen.
 - Two parts rely on what Playwright does not document, and a test covers each:
-  Playwright loads the TypeScript source of `@project-template/page-test`, which every
-  page test covers, and a request that the page canceled has the error
-  `net::ERR_ABORTED`, which a test in `libs/testing/page-test/` covers.
+  Playwright loads the TypeScript source of
+  `@project-template/testing-page-test`, which every page test covers, and a
+  request that the page canceled has the error `net::ERR_ABORTED`, which a test
+  in `libs/testing/page-test/` covers.
 - There are no retries. Fix a test that fails only sometimes.
 - Do not compare screenshots, since pixels differ between machines.
 - A page that draws on a canvas has no elements for a test to find. Give the app

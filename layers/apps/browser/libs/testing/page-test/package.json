@@ -1,5 +1,5 @@
 {
-  "name": "@project-template/page-test",
+  "name": "@project-template/testing-page-test",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

@@ -58,10 +58,10 @@ What each layer gives a project:
 - `apps/browser`: apps whose pages run in a browser, built and served with Vite. It
   has no framework. It starts one app, `apps/web/`, a page with a heading and a
   page test, and owns:
-  - `libs/testing/page-test/`, the package `@project-template/page-test`, with
-    Playwright's configuration for an app's page tests, and a `test` that fails
-    when a page reports an error, such as an uncaught error, a `console.error`
-    or a missing file;
+  - `libs/testing/page-test/`, the package `@project-template/testing-page-test`,
+    with Playwright's configuration for an app's page tests, and a `test` that
+    fails when a page reports an error, such as an uncaught error, a
+    `console.error` or a missing file;
   - `tools/src/browser/`, the program that downloads the browser, runs the page
     tests of every folder with a `playwright.config.ts`, and serves an app
     while it is changed, each on a free port, or an app on the port given with
@@ -418,6 +418,9 @@ What it changes in each project, for every layer its marker lists:
   own.
 - It never touches the starting files.
 
+Sync does not delete a folder or file that a layer no longer owns, such as one
+that moved in the template. Whoever syncs the project deletes it by hand.
+
 So an existing project's `verify`, a starting file, stays as it is. Change it
 by hand when:
 
@@ -431,7 +434,12 @@ A project with `apps/browser` also changes these by hand:
 
 - the `workspaces` list in its root `package.json`, a starting file, must match
   `libs/testing/page-test`, such as with `libs/*/*`;
-- its own docs that name `libs/page-test` name `libs/testing/page-test`.
+- its own docs that name `libs/page-test` name `libs/testing/page-test`;
+- the old `libs/page-test/` folder, from before the package moved to
+  `libs/testing/`, is deleted;
+- its own files that name `@project-template/page-test` name
+  `@project-template/testing-page-test`, such as `apps/web/`'s `package.json`
+  and its page test's import.
 
 A project with `workspaces/typescript` that groups its packages in `libs/` adds
 `libs/*/*` to its `workspaces` list, unless the list finds them already.

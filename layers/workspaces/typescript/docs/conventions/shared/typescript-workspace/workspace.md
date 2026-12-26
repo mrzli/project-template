@@ -39,10 +39,8 @@ The folders in `libs/` may be groups, one for each role of the packages, such as
 its name, such as `@name/game-rules` in `libs/game/rules/`. The `libs/*/*` entry
 of the `workspaces` list finds it.
 
-- A project with few packages needs no groups, and its packages sit directly in
-  `libs/`, such as `libs/greeting/`.
-- `@project-template/page-test`, in `libs/testing/`, is the template's, and keeps
-  its name without the group.
+A project with few packages needs no groups, and its packages sit directly in
+`libs/`, such as `libs/greeting/`.
 
 ## Dependencies
 
