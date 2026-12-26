@@ -14,7 +14,9 @@ effort (skill `coordinate`); the session of `nereus` takes the result with a syn
   marks, and `docs/architecture.md` name it too.
 - Footprint: `layers/base/`, `README.md`, `docs/architecture.md`, tests that list the base files.
 - Model: middle tier, in a chain with 2.
-- Status: in progress, started 2026-12-26 14:50.
+- Status: integrated. Commits 896c788, c930df8, 5f89a4b (the documentation rule), c5bc41a.
+- Times: started 2026-12-26 14:50, integrated 2026-12-26 14:54; the implementer ran 3.6 min for 1 and 2.
+- Measurements: Sonnet 5.6; no restarts; review by Opus 5.6 for 1 and 2: 0 blocking, 0 major, 3 minor, 2 nits, one fix round; first run of the checks passed; 155k tokens.
 
 ## 2. `libs/page-test/` moves to `libs/testing/page-test/`
 
@@ -29,7 +31,11 @@ effort (skill `coordinate`); the session of `nereus` takes the result with a syn
   `docs/architecture.md`, `.scratch/design/browser-layer.md`.
 - Depends on: 1 (same files). Same agent.
 - Model: middle tier.
-- Status: in progress.
+- Status: integrated. Commits 290b2a3, 053b448, 1a6f87e.
+- Times and measurements: with 1.
+
+Still to do before the main branch: an independent review of 5f89a4b and 1a6f87e, which were added
+after the review (2026-12-26 14:54).
 
 ## Not agreed yet
 
