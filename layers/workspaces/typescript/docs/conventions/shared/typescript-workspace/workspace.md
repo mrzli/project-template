@@ -32,12 +32,17 @@ libs/greeting/
   `node_modules` is isolated, so it finds no other, except those that the root
   lists, such as `vitest`. No check finds a missing entry for one of those.
 
-## Groups in `libs/`
+## Names and groups in `libs/`
+
+The name of a package in `libs/`, without its scope, is its whole path below
+`libs/`, joined with hyphens, without exceptions: `libs/greeting/` is
+`@name/greeting`, `libs/game/rules/` is `@name/game-rules`, and
+`libs/support/saves/core/` is `@name/support-saves-core`.
 
 The folders in `libs/` may be groups, one for each role of the packages, such as
-`libs/game/` for the packages of a game. A package in a group has the group in
-its name, such as `@name/game-rules` in `libs/game/rules/`. The `libs/*/*` entry
-of the `workspaces` list finds it.
+`libs/game/` for the packages of a game, and groups may nest. The `libs/*/*`
+entry of the `workspaces` list finds the packages one group deep. A deeper
+package needs an entry of its own, such as `libs/*/*/*`.
 
 A project with few packages needs no groups, and its packages sit directly in
 `libs/`, such as `libs/greeting/`.
