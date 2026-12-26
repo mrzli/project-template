@@ -1,7 +1,8 @@
 # Queue: pages of an app, a glossary, and the place of page-test
 
 From a handoff by `nereus` of 2026-12-26. Branch `app-pages`. This session is the hub of the
-effort (skill `coordinate`); the session of `nereus` takes the result with a sync afterward.
+effort (skill `coordinate`); the session of `nereus` takes the result with a sync afterward: the main session there,
+"Handoff game from personal browser game project". It gets one message, once all items are done.
 
 ## 1. A glossary in every project
 
@@ -34,14 +35,24 @@ effort (skill `coordinate`); the session of `nereus` takes the result with a syn
 - Status: integrated. Commits 290b2a3, 053b448, 1a6f87e.
 - Times and measurements: with 1.
 
+## 3. The package takes its group into its name, and leftovers are deleted by hand
+
+- Decision (user, 2026-12-26): no exception to the naming rule. `@project-template/page-test` becomes
+  `@project-template/testing-page-test`, everywhere in the template. `workspace.md` loses the
+  exception. A sync does not delete a folder that a layer no longer owns: it is deleted by hand in
+  each project, by its agent or a person. The README says so, and that for `apps/browser` the old
+  `libs/page-test/` is deleted and the old package name replaced. No change to the sync's code.
+- Footprint: `layers/apps/browser/`, `workspace.md`, `README.md`, `docs/architecture.md`,
+  `.scratch/design/browser-layer.md`.
+- Depends on: 2.
+- Model: cheapest tier, a contained rename and docs.
+- Status: in progress, started 2026-12-26 15:02.
+
 Still to do before the main branch: an independent review of 5f89a4b and 1a6f87e, which were added
 after the review (2026-12-26 14:54).
 
 ## Not agreed yet
 
-- What a sync does with a folder that a layer no longer owns. Today it leaves the old
-  `libs/page-test/`, and `bun install` then fails: "Workspace name … already exists" (tried with Bun
-  1.5.0). No project syncs before this is settled.
 - Whether the base lint rule lets `shared/<folder>` through. It can be readable:
   `"group": ["./**/[!.]*/*", "../**/[!.]*/*", "!../**/shared/*", "../**/shared/*/**"]` gave the right
   result for 20 sample imports. Oxlint documents `group` as gitignore-style, without naming `!`.
