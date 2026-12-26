@@ -56,7 +56,7 @@ In an app with more than one page:
 The check of imports of `bin/dev verify` enforces the imports between pages for a
 page whose folder has code of its own and no `index.ts`, since nothing outside
 can import from such a folder. So a page's script has another name, such as
-`main.ts`. It needs no setup and no list of pages.
+`main.ts`. The check needs no setup and no list of pages.
 
 ## Page tests
 
