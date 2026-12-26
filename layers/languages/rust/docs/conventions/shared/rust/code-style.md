@@ -44,6 +44,9 @@ check.
   library that the project's crates share is a crate of its own in a folder
   below `libs/`. The folder sits there directly, such as `libs/settings/`, or
   in a group, such as `libs/data/core/`.
+- The name of a crate in `libs/` is its whole path below `libs/`, joined with
+  hyphens, without exceptions, such as `settings` in `libs/settings/` and
+  `data-core` in `libs/data/core/`.
 - `members` in the root `Cargo.toml` lists each crate's folder. It uses no
   glob, such as `libs/*`, which fails on a folder without a `Cargo.toml`.
 - Each crate's `Cargo.toml` inherits the workspace's lints:
@@ -69,6 +72,7 @@ These are review checks:
   `workspace = true`, which Cargo takes as a choice.
 - A crate that is in neither `members` nor a member's dependencies. The
   checks skip it, and nothing reports it.
+- A crate in `libs/` whose name is not its path there.
 
 ## Errors
 
