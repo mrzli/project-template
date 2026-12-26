@@ -175,8 +175,9 @@ files, the marker listing layers and the template commit, the `create`,
 - `base`: owns `docs/conventions/shared/base/` and a `.gitignore` block
   (`/.scratch/temp/`, `/.claude/worktrees/`, and the root's `.env` files but
   not their templates); starts `AGENTS.md`,
-  `README.md` (`{{name}}`, `{{description}}`), `docs/architecture.md` and
-  `.scratch/backlog.md`, with fill marks for the skill.
+  `README.md` (`{{name}}`, `{{description}}`), `docs/architecture.md`,
+  `docs/glossary.md` (`{{description}}`) and `.scratch/backlog.md`, with fill
+  marks for the skill.
 - `tooling`, requiring `base`: today's `template/`, `tools/checks.json`, a
   `.gitignore` block, and the copy of the TypeScript rules in `tools/`.
 - `languages/typescript`, requiring `base`: owns

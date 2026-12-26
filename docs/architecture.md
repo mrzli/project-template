@@ -9,14 +9,14 @@ them. The layers are data; the program reads them, and `create`, `add` and
 - `layers/`: the layers. Each folder with a `sync.json` is a layer, and its
   files sit at the paths they have in a project. The layers are `base` (README,
   AGENTS.md, architecture notes, glossary, backlog, general conventions),
-  `tooling` (`bin/dev` and `tools/`), `languages/typescript` and `languages/rust` (their
-  conventions, for TypeScript the base compiler options, lint rules and unit
-  test configuration, and for Rust the Cargo workspace's configuration, starting
-  program and checks), and `workspaces/typescript` (a TypeScript monorepo: its
-  root package, versions, starting package and checks), and `apps/browser` (apps
-  whose pages run in a browser: Vite, a starting page and the page tests). A
-  layer's `sync.json` says which of its files are owned, starting or merged,
-  and which layers it requires.
+  `tooling` (`bin/dev` and `tools/`), `languages/typescript` and
+  `languages/rust` (their conventions, for TypeScript the base compiler options,
+  lint rules and unit test configuration, and for Rust the Cargo workspace's
+  configuration, starting program and checks), and `workspaces/typescript` (a
+  TypeScript monorepo: its root package, versions, starting package and checks),
+  and `apps/browser` (apps whose pages run in a browser: Vite, a starting page
+  and the page tests). A layer's `sync.json` says which of its files are owned,
+  starting or merged, and which layers it requires.
 - `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
   reads the layers (`src/template.ts`, `src/layers.ts`), plans the files a
   project gets (`src/project-files.ts`, `src/owned-copies.ts`,
