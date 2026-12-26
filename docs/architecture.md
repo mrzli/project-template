@@ -8,8 +8,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
 
 - `layers/`: the layers. Each folder with a `sync.json` is a layer, and its
   files sit at the paths they have in a project. The layers are `base` (README,
-  AGENTS.md, architecture notes, backlog, general conventions), `tooling`
-  (`bin/dev` and `tools/`), `languages/typescript` and `languages/rust` (their
+  AGENTS.md, architecture notes, glossary, backlog, general conventions),
+  `tooling` (`bin/dev` and `tools/`), `languages/typescript` and `languages/rust` (their
   conventions, for TypeScript the base compiler options, lint rules and unit
   test configuration, and for Rust the Cargo workspace's configuration, starting
   program and checks), and `workspaces/typescript` (a TypeScript monorepo: its

@@ -1,11 +1,17 @@
 {
-  "description": "What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions, and ignored temporary folders and `.env` files.",
+  "description": "What every project has: its README, AGENTS.md, architecture notes, glossary, backlog, general conventions, and ignored temporary folders and `.env` files.",
   "requires": [],
   "owned": {
     "files": [],
     "folders": ["docs/conventions/shared/base"]
   },
-  "starting": ["AGENTS.md", "README.md", "docs/architecture.md", ".scratch/backlog.md"],
+  "starting": [
+    "AGENTS.md",
+    "README.md",
+    "docs/architecture.md",
+    "docs/glossary.md",
+    ".scratch/backlog.md"
+  ],
   "merged": {
     "json": [],
     "text": [{ "path": ".gitignore", "source": "gitignore.lines", "comment": "#" }]

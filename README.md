@@ -6,7 +6,7 @@ its `sync.json`:
 
 | Layer | Requires | Purpose |
 | --- | --- | --- |
-| `base` | none | What every project has: its README, AGENTS.md, architecture notes, backlog, general conventions, and ignored temporary folders and `.env` files. |
+| `base` | none | What every project has: its README, AGENTS.md, architecture notes, glossary, backlog, general conventions, and ignored temporary folders and `.env` files. |
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
 | `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options, lint rules and unit test configuration. |
 | `workspaces/typescript` | `base`, `tooling`, `languages/typescript` | A TypeScript monorepo: a Bun workspace with a starting package, one version of each dependency, and its format, lint, type and test checks. |
@@ -15,12 +15,12 @@ its `sync.json`:
 
 What each layer gives a project:
 
-- `base`: starts `README.md`, `AGENTS.md`, `docs/architecture.md` and
-  `.scratch/backlog.md`, owns `docs/conventions/shared/base/`, and merges into
-  `.gitignore` the temporary folders and the `.env` files at the root, such as
-  `.env` and `.env.local`. Only their templates, named `.env*.template`, such
-  as `.env.template`, stay committable; other names, such as `.env.example`,
-  are ignored too.
+- `base`: starts `README.md`, `AGENTS.md`, `docs/architecture.md`,
+  `docs/glossary.md` and `.scratch/backlog.md`, owns
+  `docs/conventions/shared/base/`, and merges into `.gitignore` the temporary
+  folders and the `.env` files at the root, such as `.env` and `.env.local`.
+  Only their templates, named `.env*.template`, such as `.env.template`, stay
+  committable; other names, such as `.env.example`, are ignored too.
 - `tooling`: `bin/dev` and `tools/`. The commands are declared once with
   `@mrzli-jslib/cli`, which reads them, writes their help, and completes them
   in the shell through Archon. Since `tools/` is TypeScript, it owns copies
@@ -170,8 +170,10 @@ that hold them:
 - `base`: `README.md` (what the project does and for whom, what it needs to
   build and run, how to build, run and use it), `AGENTS.md` (what the project
   is, its top folders, its own rules, its checks), `docs/architecture.md`
-  (its parts and how they depend on each other), and `.scratch/backlog.md`
-  (its first items, or the mark is removed when it has none yet).
+  (its parts and how they depend on each other), `docs/glossary.md` (its first
+  terms, or the mark is removed when there are none yet), and
+  `.scratch/backlog.md` (its first items, or the mark is removed when it has
+  none yet).
 
 `add` gives `{{description}}` a mark of its own, `<!-- fill: the project's
 description -->`, since it is given no description. In a TOML file, such as

@@ -9,6 +9,9 @@
 `docs/architecture.md` describes the project's parts and how they depend on
 each other.
 
+`docs/glossary.md` has the project's terms. Use them as it defines them, and
+update it with each new or renamed one.
+
 ## Rules
 
 - Before changing code, tests or documentation, read the conventions that
