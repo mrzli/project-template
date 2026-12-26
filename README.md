@@ -433,6 +433,9 @@ A project with `apps/browser` also changes these by hand:
   `libs/testing/page-test`, such as with `libs/*/*`;
 - its own docs that name `libs/page-test` name `libs/testing/page-test`.
 
+A project with `workspaces/typescript` that groups its packages in `libs/` adds
+`libs/*/*` to its `workspaces` list, unless the list finds them already.
+
 How it commits:
 
 - Each changed project is synced in a new Git worktree in a temporary folder.
