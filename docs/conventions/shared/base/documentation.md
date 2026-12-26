@@ -26,6 +26,7 @@ The template in mrzli/project-template owns this file. Edit it there, in `layers
   build and check it. It points to the conventions.
 - `docs/architecture.md` describes the project's parts and how they depend on
   each other.
+- `docs/glossary.md`, in a project that has one, defines the project's terms.
 - `docs/conventions/shared/` holds the rules that several projects share, in
   one folder per set of rules, such as `base/` for these rules and
   `typescript/` for a language's. The first line of each file says who owns
