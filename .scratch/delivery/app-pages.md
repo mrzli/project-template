@@ -113,12 +113,21 @@ The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
   `trading-lab` drops its exception for stories. `mrzli-jslib` keeps or replaces the
   old rule for its libraries, which have no `tools/`.
 
+## 6. A sync keeps a sorted list of entries sorted
+
+- Decision (user, 2026-12-26): repair. Cause: `mergedKeys` in `tools/src/merge.ts` puts a new entry of
+  a merged JSON object after its neighbor in the layer's file, so a project's own entry beside it
+  leaves the list out of order, and `oxfmt` rejects the `package.json`. Seen in the sync of
+  `trading-lab`: `oxc-parser` came between `@types/bun` and the lab's `@typescript/typescript6`.
+- Expected: when the project's entries and the layer's are both sorted, the merged ones are too.
+  Otherwise the order stays as it is today, as it does for the file's top-level fields.
+- Footprint: `tools/src/merge.ts`, `tools/test/merge.test.ts`. No layer changes.
+- Model: a fork of the session, a small change in one unit. Branch `sorted-merge`.
+- Status: in progress, started 2026-12-26 18:24.
+
 ## Afterward
 
-- Done: an independent review by Opus 5.6 of the fixes that followed the review of 5, and of the branch
-  as a whole: 0 blocking, 1 major, 3 minor, 1 nit, all in texts. The session itself fixed them.
-- The branch goes into `master` once the user says so, by fast-forward.
-- Then `nereus` (from its `master`, once `quick-changes` is in it), `trading-lab` and
-  `mrzli-jslib/.meta` sync, each in its own session. `trading-app` and `trading-data` have no session
-  in this effort, and take it with their next sync.
-- The `mrzli-jslib` libraries keep the old lint rule, which comes from `.meta`'s own template.
+- `app-pages` is in `master` and pushed (user, 2026-12-26). `trading-lab` (8adcee39) and
+  `mrzli-jslib/.meta` (19e1250), with its six libraries, have the sync, pushed. `nereus` works on it.
+- `trading-app` and `trading-data` have no session in this effort, and take it with their next sync.
+- Left as it is: the check of imports does not read the lab's `e2e/`, which are tests.
