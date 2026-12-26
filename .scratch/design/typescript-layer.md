@@ -120,7 +120,7 @@ The project owns the list of workspace folders, which starts as `apps/*`,
 | `tsconfig.json` | started | covers the root's own `*.config.ts` files |
 | `bunfig.toml` | merged block | exact versions, three days' minimum age, the isolated linker. The project adds tables such as `[install.cache]` outside the block. |
 | `.gitignore` | merged block | `node_modules/` and `.links/` |
-| `tools/src/typescript/`, `tools/test/typescript/` | owned | the program of the checks below, `main.ts`, with the commands `install [--frozen-lockfile]` and `type-check` |
+| `tools/src/typescript/`, `tools/test/typescript/` | owned | the program of the checks below, `main.ts`, with the commands `install [--frozen-lockfile]`, `type-check` and `package-names` |
 | `docs/conventions/shared/typescript-workspace/` | owned | the rules of the workspace: a package's folder, dependencies, Vitest as the runner, lint exceptions |
 | `tools/checks.json` | merged | the checks |
 
@@ -137,6 +137,7 @@ sorting).
 | Step | Runs |
 | --- | --- |
 | packages | links the `@mrzli-jslib` libraries of the root and each package, then `bun install --frozen-lockfile` |
+| package names | a script, which fails for a package in `libs/` whose name, without its scope, is not its path below `libs/` joined with hyphens |
 | format check | `oxfmt --check` |
 | lint | `oxlint --deny-warnings --disable-nested-config` |
 | type check | a script, see below |

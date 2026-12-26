@@ -7,18 +7,25 @@ export interface InstallWorld {
   // Whether the library that a package links exists, which it does when left
   // out.
   readonly libraryExists?: boolean;
+  // The name of the workspace's package, the one of its folder when left out.
+  readonly packageName?: string;
 }
 
-const manifests: Readonly<Record<string, string>> = {
-  '/p/me/app/package.json': '{ "workspaces": ["libs/*"] }',
-  '/p/me/app/libs/a/package.json':
-    '{ "dependencies": { "@mrzli-jslib/text": "link:.links/mrzli-jslib/text" } }',
-};
+function manifestsOf(packageName: string): Readonly<Record<string, string>> {
+  return {
+    '/p/me/app/package.json': '{ "workspaces": ["libs/*"] }',
+    '/p/me/app/libs/a/package.json': JSON.stringify({
+      name: packageName,
+      dependencies: { '@mrzli-jslib/text': 'link:.links/mrzli-jslib/text' },
+    }),
+  };
+}
 
 // Fake effects for a workspace in /p/me/app with one package, which links a
 // library. They record the links made and the programs run.
 export function worldOf(world: InstallWorld) {
   const done: string[] = [];
+  const manifests = manifestsOf(world.packageName ?? '@app/a');
   const effects: WorkspaceInstallEffects = {
     link: {
       pathExists: (path) =>

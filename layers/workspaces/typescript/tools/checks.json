@@ -13,6 +13,11 @@
       "prepares": true
     },
     {
+      "name": "package names",
+      "folder": "tools",
+      "command": ["bun", "--no-env-file", "src/typescript/main.ts", "package-names"]
+    },
+    {
       "name": "format check",
       "folder": ".",
       "command": ["node_modules/.bin/oxfmt", "--check"]

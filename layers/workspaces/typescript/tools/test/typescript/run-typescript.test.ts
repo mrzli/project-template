@@ -43,12 +43,26 @@ describe('run-typescript', () => {
       expect(world.shown).toEqual(['out: Checked 0 files with 0 configurations.']);
     });
 
+    it('checks the package names and says how many it checked', async () => {
+      const world = effectsOf({});
+      expect(await runTypeScript(['package-names'], PLACES, world.effects)).toBe(0);
+      expect(world.shown).toEqual(['out: Checked the names of the packages in libs/: 1.']);
+    });
+
+    it('exits 1 for a wrong package name', async () => {
+      const world = effectsOf({ packageName: '@app/b' });
+      expect(await runTypeScript(['package-names'], PLACES, world.effects)).toBe(1);
+      expect(world.shown).toEqual([
+        'err: libs/a/package.json names the package "@app/b". Its name without the scope must be "a".',
+      ]);
+    });
+
     it('exits 2 for words that are no command', async () => {
       for (const words of [[], ['check'], ['type-check', 'more']]) {
         const world = effectsOf({});
         expect(await runTypeScript(words, PLACES, world.effects)).toBe(2);
         expect(world.shown).toEqual([
-          'err: Usage: bun tools/src/typescript/main.ts install [--frozen-lockfile] | type-check',
+          'err: Usage: bun tools/src/typescript/main.ts install [--frozen-lockfile] | type-check | package-names',
         ]);
       }
     });

@@ -37,7 +37,8 @@ libs/greeting/
 The name of a package in `libs/`, without its scope, is its whole path below
 `libs/`, joined with hyphens, without exceptions: `libs/greeting/` is
 `@name/greeting`, `libs/game/rules/` is `@name/game-rules`, and
-`libs/support/saves/core/` is `@name/support-saves-core`.
+`libs/support/saves/core/` is `@name/support-saves-core`. `bin/dev verify`
+checks the names.
 
 The folders in `libs/` may be groups, one for each role of the packages, such as
 `libs/game/` for the packages of a game, and groups may nest. The `libs/*/*`

@@ -46,14 +46,17 @@ What each layer gives a project:
     project adds other tables, such as `[install.cache]`, outside the block;
   - in `.gitignore`, `node_modules/` and `.links/`;
   - in `tools/checks.json`, its checks: the install of the packages, the format
-    check, lint, the type check and the unit tests.
+    check, the check of the package names, lint, the type check and the unit
+    tests.
 
   It owns the rules in `docs/conventions/shared/typescript-workspace/`, which
-  say how a package is laid out and added, and the program behind two of the
-  checks, in `tools/src/typescript/`. The type check runs the compiler for
-  every `tsconfig.json` that Git lists outside `tools/`, and fails for a
-  TypeScript file that its nearest one does not read, so there is no list of
-  packages to maintain. The project owns the list of workspace folders and
+  say how a package is laid out, named and added, and the program behind three
+  of the checks, in `tools/src/typescript/`. The check of the package names
+  fails for a package in `libs/` whose name, without its scope, is not its path
+  below `libs/` joined with hyphens, such as `game-rules` in `libs/game/rules/`.
+  The type check runs the compiler for every `tsconfig.json` that Git lists
+  outside `tools/`, and fails for a TypeScript file that its nearest one does
+  not read, so there is no list of packages to maintain. The project owns the list of workspace folders and
   `bun.lock`.
 - `apps/browser`: apps whose pages run in a browser, built and served with Vite. It
   has no framework. It starts one app, `apps/web/`, a page with a heading and a
@@ -376,7 +379,9 @@ layers to add. It:
      `layers/workspaces/typescript/.oxfmtrc.json` ignores;
    - an `[install]` table of its own in `bunfig.toml` goes, since the template's
      block has one and TOML allows a table once. Tables such as
-     `[install.cache]` stay.
+     `[install.cache]` stay;
+   - each package in `libs/` that the `workspaces` list finds has its path
+     below `libs/`, joined with hyphens, as its name without the scope.
 
    In a project that takes `apps/browser`, the `workspaces` list in the root
    `package.json` must match `apps/web` and `libs/testing/page-test`. Without
@@ -444,6 +449,10 @@ A project with `apps/browser` also changes these by hand:
 
 A project with `workspaces/typescript` that groups its packages in `libs/` adds
 `libs/*/*` to its `workspaces` list, unless the list finds them already.
+
+A project with `workspaces/typescript` whose package names in `libs/` differ
+from their paths below `libs/`, joined with hyphens, renames them, and each use
+of them, or its `verify` fails.
 
 How it commits:
 
