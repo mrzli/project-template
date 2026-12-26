@@ -28,7 +28,8 @@ What each layer gives a project:
   `tools/docs/conventions/shared/typescript/`, and two base files, which
   `tools/tsconfig.json` and `tools/.oxlintrc.json` extend. It also makes
   `tools/checks.json`, the layers' checks, which `bin/dev verify` runs (see
-  "Checks"), and merges into it its lint of `tools/`.
+  "Checks"), and merges into it its lint of `tools/` and its check of
+  imports, the program in `tools/src/imports/`.
 - `languages/typescript`: owns the TypeScript rules in
   `docs/conventions/shared/typescript/`, and three files that a project's
   own configuration builds on (see "The TypeScript base files").
@@ -116,7 +117,9 @@ TypeScript code. A project's own files build on them and hold only what differs.
   `jsdoc/require-param`, `require-property`, `require-returns` and
   `require-yields` off, since only a package that other repositories use needs
   them. The extending file also sets `categories` and `ignorePatterns`, and a
-  root one `options`, which the base file does not have.
+  root one `options`, which the base file does not have. It has no rule on
+  import paths, which the `tooling` layer's check of imports enforces (see
+  "Checks").
 - `vitest.unit.config.ts`: a Vitest project named `unit`, which runs the tests
   in every `test/unit/` folder in Node and reads linked `@mrzli-jslib`
   libraries from their source. It needs `vitest` where the file is, and does
@@ -154,13 +157,21 @@ checks, one at a time. `sync` keeps the entries current. A check that must be
 computed stays in the project's own `tools/src/verify.ts`. A project moved onto
 the template by hand adds the run of `tools/checks.json` to its `verify`.
 
-The `tooling` layer's entry holds one of its checks, the lint of `tools/`:
-`oxlint --deny-warnings --type-aware
---report-unused-disable-directives-severity=error`. The other tooling checks
+The `tooling` layer's entry holds two of its checks. The other tooling checks
 are in `tools/src/verify.ts`, a starting file, which a sync never updates.
-These settings are flags, since Oxlint refuses `options` in
-`tools/.oxlintrc.json` when an editor reads it as a nested configuration. The
-flags belong with that owned file, so a sync must bring both together.
+
+- The lint of `tools/`: `oxlint --deny-warnings --type-aware
+  --report-unused-disable-directives-severity=error`. These settings are flags,
+  since Oxlint refuses `options` in `tools/.oxlintrc.json` when an editor reads
+  it as a nested configuration. The flags belong with that owned file, so a
+  sync must bring both together.
+- `imports`, `bun --no-env-file src/imports/main.ts`, which checks the paths of
+  the relative imports of the TypeScript files below any `src/` of the whole
+  project, `tools/` included, except those below `test/` or `stories/`. A folder
+  with an `index.ts` or `index.tsx` is a unit, which code outside imports as a
+  folder. A group, a folder with no code files of its own, lets imports through.
+  Code outside a folder that has code files and no index imports nothing from
+  it. The rule is in "Folders and imports" of the TypeScript code style.
 
 ## Fill marks
 
@@ -431,6 +442,13 @@ by hand when:
 - it does not run the steps of `tools/checks.json`: make it run them, or
   `tools/` is not linted with the type-aware rules and the report of unused
   disable comments.
+
+The check of imports may also need changes by hand:
+
+- remove the project's own `no-restricted-imports` settings, such as overrides
+  that only copy the old patterns of `.oxlintrc.base.json`;
+- give a folder that code outside imports from an `index.ts` that exports what
+  others use, or move what is shared out of it.
 
 In a folder that a layer owns, sync deletes the files that the layer lacks. It
 does not delete a whole owned folder, or a file listed by itself, that the
