@@ -5,7 +5,8 @@ import { importProblem } from '../../src/imports/import-problem';
 
 // A project with units scan/ and view/, the latter with a unit and a group
 // inside it, a group tools/ of folders and files that are no code, a folder
-// parts/ with code of its own and no index, and an app with two pages.
+// parts/ with code of its own and no index, an app with two pages, and a unit
+// twin/ beside a file of its name.
 const files: ReadonlySet<string> = new Set([
   'src/main.ts',
   'src/values.ts',
@@ -29,6 +30,9 @@ const files: ReadonlySet<string> = new Set([
   'src/pages/game/tuning/index.ts',
   'src/pages/editor/main.ts',
   'src/shared/keys/index.ts',
+  'src/twin.ts',
+  'src/twin/index.ts',
+  'src/twin/a.ts',
 ]);
 
 describe('import-problem', () => {
@@ -43,6 +47,11 @@ describe('import-problem', () => {
         { description: 'a package', importer: 'src/main.ts', specifier: 'scan/scan' },
         { description: 'a sibling', importer: 'src/main.ts', specifier: './values' },
         { description: 'a unit', importer: 'src/main.ts', specifier: './scan' },
+        {
+          description: 'a file beside a unit of its name',
+          importer: 'src/main.ts',
+          specifier: './twin',
+        },
         {
           description: 'a unit through a group',
           importer: 'src/main.ts',
@@ -159,6 +168,18 @@ describe('import-problem', () => {
           importer: 'src/scan/scan.ts',
           specifier: '../scan',
           expected: own('../scan'),
+        },
+        {
+          description: 'the own index as . beside a file of the folder name',
+          importer: 'src/twin/a.ts',
+          specifier: '.',
+          expected: own('.'),
+        },
+        {
+          description: 'the own index as ./ beside a file of the folder name',
+          importer: 'src/twin/a.ts',
+          specifier: './',
+          expected: own('./'),
         },
         {
           description: 'a file inside a unit',

@@ -2,12 +2,16 @@
 import { basename, dirname, join, relative } from 'node:path/posix';
 
 import { CODE_FILE, folderKind, INDEX_FILES } from './folder-kind';
-import { resolveImport } from './resolve-import';
+import { resolveFolder, resolveImport } from './resolve-import';
 
 // The rule on the paths of relative imports, between units and groups, as
 // docs/conventions/shared/typescript/code-style.md states it. Pure.
 
 const relativeSpecifier = /^\.\.?(\/|$)/;
+
+// A specifier that ends in /, . or .. names a folder, even beside a file of the
+// folder's name.
+const folderSpecifier = /(^|\/)(\.\.?)?$/;
 
 const indexFiles: readonly string[] = INDEX_FILES;
 
@@ -25,8 +29,10 @@ export function importProblem(
   }
   const from = dirname(importer);
   // A query, such as ?raw, is the bundler's and no part of the path.
-  const path = join(from, specifier.replace(/\?.*$/, '')).replace(/\/$/, '');
-  const target = resolveImport(path, files);
+  const written = specifier.replace(/\?.*$/, '');
+  const path = join(from, written).replace(/\/$/, '');
+  const resolve = folderSpecifier.test(written) ? resolveFolder : resolveImport;
+  const target = resolve(path, files);
   if (target === undefined) {
     return undefined;
   }
