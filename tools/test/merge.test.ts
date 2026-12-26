@@ -73,6 +73,49 @@ describe('merge', () => {
       ]);
     });
 
+    describe('the place of a new entry of an owned object', () => {
+      interface Example {
+        readonly description: string;
+        readonly own: readonly string[];
+        readonly layer: readonly string[];
+        readonly expected: readonly string[];
+      }
+      const EXAMPLES: readonly Example[] = [
+        {
+          description: 'keeps sorted entries sorted beside an entry of the project',
+          own: ['@types/bun', '@typescript/typescript6', 'oxfmt'],
+          layer: ['@types/bun', 'oxc-parser', 'oxfmt'],
+          expected: ['@types/bun', '@typescript/typescript6', 'oxc-parser', 'oxfmt'],
+        },
+        {
+          description: 'follows the layer when the entries of the project are not sorted',
+          own: ['zod', 'a', 'b', 'd'],
+          layer: ['a', 'c', 'd'],
+          expected: ['zod', 'a', 'c', 'b', 'd'],
+        },
+        {
+          description: 'follows the layer when its own entries are not sorted',
+          own: ['b', 'c'],
+          layer: ['b', 'a'],
+          expected: ['b', 'a', 'c'],
+        },
+      ];
+      function entriesOf(names: readonly string[]): string {
+        return JSON.stringify({
+          devDependencies: Object.fromEntries(names.map((name) => [name, '1.0.0'])),
+        });
+      }
+      for (const { description, own, layer, expected } of EXAMPLES) {
+        it(description, () => {
+          const objects = { fields: [], objects: ['devDependencies'] };
+          const merged = mergeJson(entriesOf(layer), entriesOf(own), objects, [], 'package.json');
+          expect(merged.kind === 'merged' ? merged.text : merged.message).toBe(
+            `${JSON.stringify(JSON.parse(entriesOf(expected)), undefined, 2)}\n`,
+          );
+        });
+      }
+    });
+
     it('adds an owned object that the project lacks', () => {
       const merged = mergeJson(template, '{"name":"mine"}', owned, [], 'package.json');
       expect(merged.kind === 'merged' ? merged.changed : []).toContain('scripts.test');

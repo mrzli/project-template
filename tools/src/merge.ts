@@ -38,9 +38,10 @@ type JsonObject = Readonly<Record<string, unknown>>;
 // Gives a project's JSON file at path the layer's value for each owned field
 // and each entry of each owned object, and leaves the rest. Both texts are
 // JSON objects. The result is written with two spaces and a final newline,
-// and keeps the project's key order. earlier lists the fields and objects
-// that the layers before this one, in requires order, own in the file: a
-// field that the project lacks and the layer's file has no earlier key for
+// and keeps the project's key order. The entries of an owned object stay
+// sorted when the project's and the layer's are. earlier lists the fields and
+// objects that the layers before this one, in requires order, own in the file:
+// a field that the project lacks and the layer's file has no earlier key for
 // goes after the last of them in the project, so that the layers' parts keep
 // requires order, as tools/checks.json's entries need.
 export function mergeJson(
@@ -78,7 +79,7 @@ export function mergeJson(
     if (!isRecord(projectEntries)) {
       return problem(`${field} in ${path} is not an object.`);
     }
-    const keys = mergedKeys(Object.keys(projectEntries), Object.keys(templateEntries), []);
+    const keys = mergedEntryKeys(Object.keys(projectEntries), Object.keys(templateEntries));
     merged[field] = Object.fromEntries(
       keys.map((key) => [key, key in templateEntries ? templateEntries[key] : projectEntries[key]]),
     );
@@ -112,6 +113,19 @@ function parseObject(text: string, name: string): JsonObject | string {
     return `${name} is not valid JSON.`;
   }
   return isRecord(json) ? json : `${name} is not a JSON object.`;
+}
+
+// The keys of an owned object: sorted when the project's and the template's
+// both are, since a formatter such as oxfmt rejects a package.json whose
+// dependencies are not, and otherwise as mergedKeys places them.
+function mergedEntryKeys(own: readonly string[], template: readonly string[]): string[] {
+  return isSorted(own) && isSorted(template)
+    ? [...new Set([...own, ...template])].toSorted()
+    : mergedKeys(own, template, []);
+}
+
+function isSorted(keys: readonly string[]): boolean {
+  return keys.toSorted().every((key, index) => key === keys[index]);
 }
 
 // The keys of the project, with the template's other keys inserted after the
