@@ -121,12 +121,21 @@ oxfmt formats the code and orders the imports.
 
 ## Folders and imports
 
-- Each folder under `src/` is a unit, and its `index.ts` is the unit's
-  interface. The `index.ts` exports only what code outside the folder uses,
-  so that the rest stays internal to the folder.
-- Code outside a folder imports the folder, which resolves to its
-  `index.ts`, such as `'../scan'`. It never imports a file inside the folder,
-  such as `'../scan/scan'`.
+- A folder under `src/` with an `index.ts` or `index.tsx` is a unit, and that
+  file is the unit's interface. It exports only what code outside the folder
+  uses, so that the rest stays internal to the folder.
+- A group is a folder with no code files of its own, only folders and files
+  that are no code, such as JSON, CSS, Markdown or pictures. Imports pass
+  through groups, at any depth, and no folder name is special.
+- Code outside a unit imports the folder, which resolves to its index, such as
+  `'../scan'`. It never imports anything inside it, such as `'../scan/scan'` or
+  `'../scan/data.json'`. Code that Node runs as it is, which cannot import a
+  folder, names the index with its extension, as in `'../scan/index.ts'`.
+- Code outside a folder that has code files of its own and no index imports
+  nothing from it, not even from a unit further below. Give it an `index.ts`
+  that exports what others use, or move what is shared out of it.
+- A file that is no code may be imported from a group, also with a query such
+  as `?raw`.
 - Code inside a folder, also in its subfolders, imports its siblings and the
   files of the folders above it directly, such as `'./values'` or
   `'../check'`. It never imports the `index.ts` of its own folder or of a
@@ -136,22 +145,29 @@ oxfmt formats the code and orders the imports.
   that only the folder's own files use stays internal.
 - Imports form no cycle. A cycle through an `index.ts` can break loading,
   when a module reads a constant of a module that has not run yet.
-- A test may import the file it tests directly.
+- A test, a story and a configuration file may import any file directly.
 - Use relative imports without file extensions, in `src/` and in `test/`.
 
 Oxlint enforces the extensions with `import/extensions` and cycles with
-`import/no-cycle`. A package may also enforce the import paths with
-`no-restricted-imports` and `export *` with `oxc/no-barrel-file`, whose
-message speaks of loading speed, while the reason here is to keep internal
-exports internal. These parts are review checks:
+`import/no-cycle`. The import paths between units and groups are enforced by
+the check of imports of the `tooling` layer, which `bin/dev verify` runs on the
+TypeScript files below `src/`, except those below `test/` and `stories/`. A
+package without that layer may enforce the paths with Oxlint's
+`no-restricted-imports`, whose pattern sees only the import's text, so it also
+rejects a unit inside a group. A package may enforce the absence of `export *`
+with `oxc/no-barrel-file`, whose message speaks of loading speed, while the
+reason here is to keep internal exports internal. These parts are review
+checks:
 
-- The import paths and the absence of `export *`, in `test/` always, and
-  elsewhere unless the package's Oxlint configuration enforces them.
+- The import paths, in a package that has neither check, and the absence of
+  `export *`, in `test/` always, and elsewhere unless the package's Oxlint
+  configuration enforces it.
 - That a folder's `index.ts` exports only what code outside the folder uses.
 - That an `index.ts` exports types with `export type { … } from`, not with an
   inline `type`.
-- A path that leaves a folder and comes back into it, such as `'../scan'`
-  inside `scan/`. Oxlint reports it only when the path forms a cycle.
+- A path that leaves a folder and comes back into it, such as
+  `'../scan/values'` inside `scan/`. The check of imports reports it only when
+  it ends at the index of the folder.
 - A cycle through imports of types only, which Oxlint's cycle check skips
   because the compiler removes such imports.
 
