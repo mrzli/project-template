@@ -2,7 +2,7 @@
 
 From a handoff by `nereus` of 2026-12-26. Branch `app-pages`. This session is the hub of the
 effort (skill `coordinate`); the session of `nereus` takes the result with a sync afterward: the main session there,
-"Handoff game from personal browser game project". It gets one message, once all items are done.
+"Handoff game from personal browser game project". `trading-lab-93` renames its packages.
 
 ## 1. A glossary in every project
 
@@ -55,6 +55,23 @@ effort (skill `coordinate`); the session of `nereus` takes the result with a syn
 
 The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
 
+## 4. A package's name is its path below `libs/`, with a check
+
+- Decision (user, 2026-12-26): the name of a package in `libs/`, without its scope, is its whole path
+  below `libs/` joined with hyphens, without exceptions: `libs/support/saves/core/` is
+  `@name/support-saves-core`. `workspace.md` says so. The Rust rules say the same for a crate, which
+  has no scope. The program in `tools/src/typescript/` gets the command `package-names`, a step of its
+  own in `tools/checks.json`, which reports every package of the workspace below `libs/` whose name
+  differs, with the expected name. It does not check the scope, nor packages outside `libs/`.
+  Rust gets only the written rule.
+- Footprint: `layers/workspaces/typescript/`, `layers/languages/rust/docs/`, `README.md`,
+  `.scratch/design/typescript-layer.md`.
+- Depends on: 3.
+- Model: middle tier: a small feature with tests, and its docs.
+- Status: in progress, started 2026-12-26 15:08.
+- In other projects: `trading-lab` renames its 17 packages in `libs/fe/`, and `nereus` renames
+  `support-saves-local-storage` to `support-saves-providers-local-storage`, each before its sync.
+
 ## Not agreed yet
 
 - Whether the base lint rule lets `shared/<folder>` through. It can be readable:
@@ -62,7 +79,3 @@ The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
   result for 20 sample imports. Oxlint documents `group` as gitignore-style, without naming `!`.
 - How the check that no page imports another knows the pages.
 - The rule for apps with several pages in `browser-app.md`, which waits for the two above.
-- Proposed to the user on 2026-12-26: `workspace.md` says that a package's name is its whole path
-  below `libs/`, joined with hyphens; the Rust rules say the same; and a check in the TypeScript
-  workspace's `verify` compares each name with its folder. `nereus` would then rename one package,
-  and `trading-lab` its 17 in `libs/fe/`.
