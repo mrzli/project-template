@@ -100,12 +100,23 @@ The Opus review of 3 also covered 5f89a4b and 1a6f87e, without findings in them.
   `README.md`, `docs/architecture.md`, `.scratch/`.
 - Depends on: 4.
 - Model: middle tier: the design is settled, and it spans two layers.
-- Status: in progress, started 2026-12-26 15:19.
+- Settled while it was built (user): "unit" is the word for such a folder, and "library" means a
+  package. A group contains nothing but folders, so nothing outside imports from a folder that has
+  code of its own and no index. That also keeps pages apart, without a list of pages. The rule for
+  apps with several pages is a section of `browser-app.md`, only for an app with several HTML files.
+- Status: integrated. Commits 435d1cd to d3335cf.
+- Times: started 2026-12-26 15:19, integrated 2026-12-26 15:32; the implementer ran 11.8 min.
+- Measurements: Sonnet 5.6; no restarts; review by Opus 5.6: 0 blocking, 0 major, 3 minor, 3 nits, one
+  fix round, one nit left; first run of the checks passed; 297k tokens.
 - In other projects: `nereus` gives the 5 folders an `index.ts`, fixes the 2 imports and drops its
   own patterns. `trading-lab` drops its exception for stories. `mrzli-jslib` keeps or replaces the
   old rule for its libraries, which have no `tools/`.
 
-## Not agreed yet
+## Afterward
 
-- How the check that no page imports another knows the pages.
-- The rule for apps with several pages in `browser-app.md`, which waits for the one above.
+- An independent review of the fixes that followed the review of 5.
+- The branch goes into `master` once the user says so, by fast-forward.
+- Then `nereus` (from its `master`, once `quick-changes` is in it), `trading-lab` and
+  `mrzli-jslib/.meta` sync, each in its own session. `trading-app` and `trading-data` have no session
+  in this effort, and take it with their next sync.
+- The `mrzli-jslib` libraries keep the old lint rule, which comes from `.meta`'s own template.

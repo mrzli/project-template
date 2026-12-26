@@ -157,9 +157,10 @@ the browser's parts, built, and React's on top when that layer is due.
 `tools/src/typescript/type-check.ts` in `workspaces/typescript`,
 `tools/src/browser/config-folders.ts` in `apps/browser`, and
 `src/bootstrap/workspace.ts` and `src/imports/check-imports.ts` in `tooling`
-each list files with `git ls-files`, without the deleted ones and duplicates. Found by the review of the browser layer.
-One function in `src/bootstrap/` could serve all four. It changes files that every
-project gets at its next sync, so it was left out of that layer's work.
+each list files with `git ls-files`, without the deleted ones and duplicates.
+Found by the review of the browser layer. One function in `src/bootstrap/` could
+serve all four. It changes files that every project gets at its next sync, so it
+was left out of that layer's work.
 
 ## 14. Let a project's own commands run stoppable programs
 
