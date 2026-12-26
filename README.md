@@ -452,7 +452,8 @@ The check of imports may also need changes by hand:
   copied from the old `.oxlintrc.base.json` and those that the check of imports
   covers, such as between pages. Keep patterns for other rules of the project.
   Remove an override that is then empty, or that only turns the rule off when
-  nothing sets it any more;
+  nothing sets it any more, and each disable comment for the rule that lint then
+  reports as unused, also in `tools/`;
 - give a folder that code outside imports from an `index.ts` that exports what
   others use, or move what is shared out of it.
 
