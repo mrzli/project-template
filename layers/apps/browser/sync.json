@@ -5,7 +5,7 @@
     "files": [".playwright/cli.config.json", "tsconfig.browser.base.json"],
     "folders": [
       "docs/conventions/shared/browser-app",
-      "libs/page-test",
+      "libs/testing/page-test",
       "tools/src/browser",
       "tools/test/browser"
     ]

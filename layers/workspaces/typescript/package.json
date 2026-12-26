@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "libs/*"
+    "libs/*",
+    "libs/*/*"
   ],
   "type": "module",
   "devDependencies": {

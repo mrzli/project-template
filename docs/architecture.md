@@ -49,8 +49,9 @@ them. The layers are data; the program reads them, and `create`, `add` and
   programs, and `bin/dev` does not import it. This repository has no copy, so
   only `verify-layers` runs its tests. `apps/browser` has one in the same way, in
   `tools/src/browser/`. Its page tests also use a package of the workspace that the
-  layer owns, `libs/page-test/`. Its name, `@project-template/page-test`, holds no
-  project's name, since an owned file has no placeholders.
+  layer owns, `libs/testing/page-test/`. Its name,
+  `@project-template/page-test`, holds no project's name, since an owned file
+  has no placeholders.
 - The programs in `tools/src` depend on the layers only as data read from
   `layers/`, through the checks in `src/layers.ts`. They know three layers
   by name: `tooling`; `languages/rust`, for Cargo's rules on a project's name,

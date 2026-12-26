@@ -32,6 +32,18 @@ libs/greeting/
   `node_modules` is isolated, so it finds no other, except those that the root
   lists, such as `vitest`. No check finds a missing entry for one of those.
 
+## Groups in `libs/`
+
+The folders in `libs/` may be groups, one for each role of the packages, such as
+`libs/game/` for the packages of a game. A package in a group has the group in
+its name, such as `@name/game-rules` in `libs/game/rules/`. The `libs/*/*` entry
+of the `workspaces` list finds it.
+
+- A project with few packages needs no groups, and its packages sit directly in
+  `libs/`, such as `libs/greeting/`.
+- `@project-template/page-test`, in `libs/testing/`, is the template's, and keeps
+  its name without the group.
+
 ## Dependencies
 
 - A package that several packages use has its version in the `catalog` of the

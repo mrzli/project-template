@@ -32,8 +32,8 @@ apps/web/
   run in Node.
 - A folder with a `playwright.config.ts` has page tests, which `bin/dev verify`
   finds and runs. Every app has one.
-- `libs/page-test/` must be a package of the workspace, so the `workspaces` list
-  in the root `package.json` matches it.
+- `libs/testing/page-test/` must be a package of the workspace, so the
+  `workspaces` list in the root `package.json` matches it.
 
 ## Page tests
 
@@ -68,7 +68,7 @@ import `expect` and `test` from `@project-template/page-test`, not from
 - Two parts rely on what Playwright does not document, and a test covers each:
   Playwright loads the TypeScript source of `@project-template/page-test`, which every
   page test covers, and a request that the page canceled has the error
-  `net::ERR_ABORTED`, which a test in `libs/page-test/` covers.
+  `net::ERR_ABORTED`, which a test in `libs/testing/page-test/` covers.
 - There are no retries. Fix a test that fails only sometimes.
 - Do not compare screenshots, since pixels differ between machines.
 - A page that draws on a canvas has no elements for a test to find. Give the app

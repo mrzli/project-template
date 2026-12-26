@@ -50,7 +50,7 @@ const playwright = 'node_modules/.bin/playwright';
 const pageTestsFile = 'playwright.config.ts';
 const serveFile = 'vite.config.ts';
 
-// The variable that libs/page-test/ reads the port from.
+// The variable that libs/testing/page-test/ reads the port from.
 const portVariable = 'PAGE_TEST_PORT';
 
 // Runs the command that the words name, for the project in projectFolder.

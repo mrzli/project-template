@@ -57,8 +57,8 @@ it differs from the proposal, and the sections below describe what is built.
    - Chromium's name for a request that the page cancels, `net::ERR_ABORTED`.
      The documented way, the `canceled` field of the DevTools protocol, needs a
      session per page and more code for popups and workers.
-   - Playwright loads the TypeScript source of `libs/page-test/`. The documented
-     way is to write that package in JavaScript.
+   - Playwright loads the TypeScript source of `libs/testing/page-test/`. The
+     documented way is to write that package in JavaScript.
 
 ## What the layer holds
 
@@ -68,7 +68,7 @@ Requires `workspaces/typescript`.
 | --- | --- | --- |
 | `tsconfig.browser.base.json` | owned | extends `tsconfig.base.json`, adds the DOM to `lib` |
 | `tools/src/browser/`, its tests | owned | the program behind the check and `serve` |
-| `libs/page-test/` | owned | the package `@project-template/page-test`: Playwright's configuration, the `test` that fails on page errors, and the tests of both |
+| `libs/testing/page-test/` | owned | the package `@project-template/page-test`: Playwright's configuration, the `test` that fails on page errors, and the tests of both |
 | `.playwright/cli.config.json` | owned | makes `playwright cli` use the headless Chromium |
 | `docs/conventions/shared/browser-app/` | owned | the short rules for agents |
 | `apps/web/` | started | `index.html`, `src/main.ts`, `vite.config.ts`, `playwright.config.ts`, one page test, and a `tsconfig.json` per code folder |
@@ -78,7 +78,7 @@ Requires `workspaces/typescript`.
 
 - `src/tsconfig.json` names `vite/client` in `types` (documented). Vite checks no
   types (documented), and the workspace's type check covers the app.
-- `libs/page-test/` is owned, so that a sync improves the check in every
+- `libs/testing/page-test/` is owned, so that a sync improves the check in every
   project. Its package name cannot hold the project's name, since owned files
   have no placeholders. The scope `@project-template` says who owns it, and no
   project's own scope can equal it, except this repository's.
@@ -91,9 +91,9 @@ Requires `workspaces/typescript`.
 
 The program finds the apps by their `playwright.config.ts` through Git. For each,
 it asks the system for a free port and runs Playwright in Node. Playwright's
-`webServer` starts `libs/page-test/src/serve-build.ts`, which builds the app and
-serves the build on that port with Vite's documented functions `build()` and
-`preview()`, and then prints a line of its own.
+`webServer` starts `libs/testing/page-test/src/serve-build.ts`, which builds the
+app and serves the build on that port with Vite's documented functions `build()`
+and `preview()`, and then prints a line of its own.
 
 - **An app's part** is one line, `export default pageTestConfig()`, and its tests.
   It adds a setting by spreading that object, which needs no merging that
@@ -134,9 +134,9 @@ serves the build on that port with Vite's documented functions `build()` and
   `--enable-unsafe-swiftshader`, which lets the processor draw WebGL, through
   Playwright's documented `launchOptions.args`. Without any flag, WebGL 2 does not
   work in the headless browser, and with ours alone it does (ran). A page test in
-  `libs/page-test/` covers it. Chromium calls the flag unsafe for untrusted pages,
-  and these tests open the project's own. Pixels may differ from those of a
-  graphics card, so the layer compares no screenshots.
+  `libs/testing/page-test/` covers it. Chromium calls the flag unsafe for
+  untrusted pages, and these tests open the project's own. Pixels may differ
+  from those of a graphics card, so the layer compares no screenshots.
 - **The limit of it:** a canvas has no elements for a test to find. The check
   shows that a game starts without errors, not that it plays right. The game
   needs a way of its own to read its state.
@@ -179,16 +179,16 @@ seconds, the median of three runs (ran):
 | the same with `apps/browser` | 6.5 |
 
 Of the difference, the check for the browser takes 0.3, the page test of
-`apps/web/` 0.9, and the tests of `libs/page-test/` 2.9, of which 2 are the wait for
-a problem that does not come. The first download took 9 seconds.
+`apps/web/` 0.9, and the tests of `libs/testing/page-test/` 2.9, of which 2 are
+the wait for a problem that does not come. The first download took 9 seconds.
 
 ## What slice 1 changed
 
 - **Playwright starts the build and the server, not `tools/src/browser/`.** An app
-  can then replace how it is served, and `libs/page-test/` can test itself without
-  a build.
-- **`libs/page-test/` has page tests of its own.** They run in every project, since
-  only there Playwright and its browser are installed.
+  can then replace how it is served, and `libs/testing/page-test/` can test
+  itself without a build.
+- **`libs/testing/page-test/` has page tests of its own.** They run in every
+  project, since only there Playwright and its browser are installed.
 - **No session name per checkout,** since the tool separates checkouts itself.
 - **`.playwright/cli.config.json` and `@types/node`** were not in the proposal.
 - **The check also fails for an HTML page in place of a file,** and ignores a

@@ -58,7 +58,7 @@ What each layer gives a project:
 - `apps/browser`: apps whose pages run in a browser, built and served with Vite. It
   has no framework. It starts one app, `apps/web/`, a page with a heading and a
   page test, and owns:
-  - `libs/page-test/`, the package `@project-template/page-test`, with
+  - `libs/testing/page-test/`, the package `@project-template/page-test`, with
     Playwright's configuration for an app's page tests, and a `test` that fails
     when a page reports an error, such as an uncaught error, a `console.error`
     or a missing file;
@@ -379,9 +379,9 @@ layers to add. It:
      `[install.cache]` stay.
 
    In a project that takes `apps/browser`, the `workspaces` list in the root
-   `package.json` must match `apps/web` and `libs/page-test`. Without that, the
-   install or the type check fails. A project that has its own pages removes the
-   `apps/web/` that `add` starts.
+   `package.json` must match `apps/web` and `libs/testing/page-test`. Without
+   that, the install or the type check fails. A project that has its own pages
+   removes the `apps/web/` that `add` starts.
 
 It commits nothing.
 
@@ -426,6 +426,12 @@ by hand when:
 - it does not run the steps of `tools/checks.json`: make it run them, or
   `tools/` is not linted with the type-aware rules and the report of unused
   disable comments.
+
+A project with `apps/browser` also changes these by hand:
+
+- the `workspaces` list in its root `package.json`, a starting file, must match
+  `libs/testing/page-test`, such as with `libs/*/*`;
+- its own docs that name `libs/page-test` name `libs/testing/page-test`.
 
 How it commits:
 
