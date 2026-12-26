@@ -106,8 +106,8 @@ program in `apps/cli`, because every Rust program runs the same way. A
 TypeScript app runs in a browser, in Node or in Bun, and this layer cannot know
 which. The React layer starts a page. The project adds any other app.
 
-The project owns the list of workspace folders, which starts as `apps/*` and
-`libs/*`. The lab keeps `apps/*/fe` and `libs/fe/**`.
+The project owns the list of workspace folders, which starts as `apps/*`,
+`libs/*` and `libs/*/*`. The lab keeps `apps/*/fe` and `libs/fe/**`.
 
 ### The files
 
