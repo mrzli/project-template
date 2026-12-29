@@ -91,8 +91,12 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Footprint:** `browser-app.md` of `apps/browser`.
 - **Depends on:** item 3.
 - **Model:** a fork of the session, since it is a small change in one file.
-- **Status:** in progress.
-- **Times:** started 2026-12-29 22:33.
+- **Status:** integrated. The review added that the views of a router are one page.
+- **Commits:** `377f2e5`, `21961fb`.
+- **Times:** started 2026-12-29 22:33, integrated 2026-12-29 22:34, 1 min since 2026-12-29 22:33. The implementer ran 34 seconds.
+- **Measurements:** a fork on Opus 5.6, 211,889 tokens, no restarts, first run of the
+  checks passed. Review on Opus: 1 minor, one fix round that applied the suggested text
+  exactly.
 
 ## Dropped
 
