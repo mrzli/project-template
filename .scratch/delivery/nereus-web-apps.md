@@ -77,6 +77,23 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
   checks passed. Review on Opus: 1 nit, 23 seconds, one fix round that applied the
   suggested text exactly.
 
+## 4. One page per app
+
+- **Decision:** the section "An app with several pages" of `browser-app.md` goes, whole.
+  In its place, "An app" gets a point that says:
+  "An app has one HTML page, apart from one that the app itself shows, such as in a
+  frame. What needs a page of its own, with another purpose or other dependencies,
+  becomes an app of its own in `apps/`, and what both use goes into `libs/`."
+  Text elsewhere that relies on the section, if any, follows. The check of imports and
+  its tests stay as they are, since they work for any folders.
+- **Why:** the section was written for `nereus` on 2026-12-26, when its four apps were
+  pages of one. It has split them since, and no project on the template uses the layout.
+- **Footprint:** `browser-app.md` of `apps/browser`.
+- **Depends on:** item 3.
+- **Model:** a fork of the session, since it is a small change in one file.
+- **Status:** in progress.
+- **Times:** started 2026-12-29 22:33.
+
 ## Dropped
 
 - A plugin that answers the paths of a router and keeps a 404 for a missing script. The
