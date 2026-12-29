@@ -20,10 +20,11 @@ libs/greeting/
 ```
 
 - Each folder of code, such as `src/` and `test/unit/`, has its own
-  `tsconfig.json`, which extends the root's `tsconfig.base.json`. So the source
-  does not see the tests' types. A folder whose code runs in Node or Bun names
-  those types in its own file, such as `"types": ["bun"]`, and its package lists
-  the package that has them.
+  `tsconfig.json`, which extends the root's `tsconfig.base.json`, or a root file
+  that extends it. So the source does not see the tests' types. A folder whose
+  code uses the types of Node or Bun names them in its own file, such as
+  `"types": ["bun"]`, unless the root file it extends already does, and its
+  package lists the package that has them.
 - The type check finds every `tsconfig.json` by itself, and fails for a
   TypeScript file that its nearest one does not read, the one in its own folder
   or in the closest folder above it. A source file that only the tests'

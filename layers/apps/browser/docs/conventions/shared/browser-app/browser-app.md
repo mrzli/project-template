@@ -30,9 +30,11 @@ apps/web/
   browser's types extends the same file.
 - The `tsconfig.json` in the app's folder covers its `*.config.ts` files, which
   run in Node. It extends `tsconfig.node.base.json`, which adds Node's types and
-  allows `.ts` at the end of an import, which Node needs to load a file as it is.
-  Any other folder whose code runs only in Node extends the same file, and its
-  package lists `@types/node`.
+  allows `.ts` at the end of an import, for code that Node runs as it is. Other
+  code leaves the extension out, as the TypeScript rules say.
+  Any other folder whose code uses Node's types, and not the browser's, extends
+  the same file instead of naming `node` in its own `types`, and its package
+  lists `@types/node`.
 - The `tsconfig.json` of page tests extends `tsconfig.browser.base.json` and names
   `node` in `types`, since the tests run in Node and also hold code that runs in
   the page.
