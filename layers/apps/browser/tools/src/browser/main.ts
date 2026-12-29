@@ -8,10 +8,10 @@ import { runBrowser } from './run-browser';
 import { runStoppable } from './run-stoppable';
 
 // The program behind the checks of the apps/browser layer in tools/checks.json,
-// and the server that agents look at a page with: bun
-// tools/src/browser/main.ts <command>. This is the only module here that reads
-// process state, which it reads once and passes down. It is a program of its
-// own, not a command of bin/dev, whose commands are the project's.
+// and the server that agents look at a page with, unless the project names its
+// own: bun tools/src/browser/main.ts <command>. This is the only module here that
+// reads process state, which it reads once and passes down. It is a program of
+// its own, not a command of bin/dev, whose commands are the project's.
 
 // oxlint-disable-next-line no-restricted-properties -- The program's entry point.
 const environment = process.env;
