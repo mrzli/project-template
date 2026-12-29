@@ -4,7 +4,7 @@ Under discussion since 2026-12-29. Only what "Agreed" lists is decided.
 
 ## Agreed
 
-- Build `apps/react` now, on top of `apps/browser`. `nereus` is the second React
+- Build the React layer now, on top of `apps/browser`. `nereus` is the second React
   project on the template, next to the trading lab. Agreed on 2026-12-29.
 - It holds the rules and settings that both projects share: React Router's
   `createBrowserRouter`; only the top component of a page reads the context and the
@@ -19,6 +19,10 @@ Under discussion since 2026-12-29. Only what "Agreed" lists is decided.
   tests, `serve` and the rules, and starts no page. One sibling starts a page without
   React. The other starts a page with React and holds React's rules and settings. Agreed
   on 2026-12-29.
+  - Their names are `apps/browser-plain` and `apps/browser-react`, so that another kind of
+    app, such as `apps/desktop`, can have siblings of its own without a clash. Rejected:
+    `apps/browser/plain` and `apps/browser/react`, since the parent would need a filler
+    name such as `apps/browser/shared`.
   - Both start `apps/web/`. Two layers may start the same file, and a project may take
     only one of them: `create` and `add` refuse both together.
   - `verify-layers` checks two projects, one for each sibling.
@@ -34,7 +38,6 @@ waiting longer.
 
 ## Open
 
-- The names of the two siblings.
 - Whether Tailwind, the controls library and `resolve.dedupe` belong to it.
 - `react/exhaustive-effect-dependencies`, and where the contexts sit, both in backlog
   item 4.
