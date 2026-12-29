@@ -238,12 +238,13 @@ A layer's files come in three kinds:
 - Owned files and folders: sync overwrites them, and removes a file of an
   owned folder that the layer lacks.
 - Starting files: copied once, then the project's own; sync never touches
-  them. Layers that start the same file are alternatives: a project takes
-  only one of them, and `create` and `add` refuse both. Their placeholders `{{name}}`, `{{owner}}` and `{{description}}` are
+  them. Their placeholders `{{name}}`, `{{owner}}` and `{{description}}` are
   filled in when they are copied, in a `.toml` file escaped for the basic
-  string (`"…"`) that each must stand in. Marks, HTML comments whose
-  text starts with `fill:`, such as `fill: the project's purpose`, are left
-  for the `create-project` skill to fill.
+  string (`"…"`) that each must stand in. Marks, HTML comments whose text
+  starts with `fill:`, such as `fill: the project's purpose`, are left for the
+  `create-project` skill to fill. Layers that start the same file are
+  alternatives: a project takes only one of them, and `create` and `add`
+  refuse both.
 - Merged files: the layer owns parts of them, and sync keeps those current:
   - in a JSON file, such as `tools/package.json`, the fields and object
     entries the layer names, keeping the project's own;
@@ -308,12 +309,12 @@ Makes a new project from the layers, such as
 It works in three stages:
 
 1. The checks, which write nothing: the path does not exist, its owner folder
-   does, the name fits, the layers exist and their requirements are met, no two
-   of them start the same file, the
-   starting files plan without an unknown placeholder, this repository has no
-   uncommitted or ignored files under `layers/`, and with `--repo`, `gh` is
-   logged in and the owner has no GitHub repository of that name. When a
-   check fails, it reports every problem it found and changes nothing.
+   does, the name fits, the layers exist and their requirements are met, no
+   two of them start the same file, the starting files plan without an unknown
+   placeholder, this repository has no uncommitted or ignored files under
+   `layers/`, and with `--repo`, `gh` is logged in and the owner has no GitHub
+   repository of that name. When a check fails, it reports every problem it
+   found and changes nothing.
 2. The local project: the layers' owned, starting and merged files, with
    `{{name}}`, `{{owner}}` and `{{description}}` filled in and the fill marks
    left alone, `.project-template.json`, `git init` on the branch `master`,

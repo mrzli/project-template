@@ -6,16 +6,16 @@ import {
 } from './template-copy';
 
 // bin/dev verify-layers: runs the verify of new projects that together take
-// every layer, so that the checks of the language, workspace and app layers run too. It is no
-// part of bin/dev verify, because those checks need toolchains, network and build
-// time. It reads the layers as they are in the checkout, committed or
-// not.
+// every layer, so that the checks of the language, workspace and app layers
+// run too. It is no part of bin/dev verify, because those checks need
+// toolchains, network and build time. It reads the layers as they are in the
+// checkout, committed or not.
 
 // What verify-layers uses of the outside world.
 export interface VerifyLayersEffects extends TemplateEffects, TemplateCopyEffects {}
 
 // Checks every layer of the template in this repository. Returns the exit code:
-// 0 when the project's verify passed.
+// 0 when every project passed.
 export async function runVerifyLayers(
   places: TemplateCopyPlaces,
   effects: VerifyLayersEffects,

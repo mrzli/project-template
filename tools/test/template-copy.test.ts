@@ -230,6 +230,9 @@ describe('template-copy', () => {
       expect(world.done.filter((line) => line.startsWith('run'))).toEqual([
         `run ${everyProject}: git init --quiet`,
       ]);
+      expect(world.shown.at(-1)).toBe(
+        'out: No bin/dev verify to run: the project lacks the layer tooling.',
+      );
     });
 
     it("removes the project and returns the status when the project's verify fails", async () => {

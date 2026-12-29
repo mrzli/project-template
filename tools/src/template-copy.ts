@@ -161,6 +161,7 @@ async function verifyCopy(
     }
   }
   if (!hasToolingLayer(names)) {
+    effects.out('No bin/dev verify to run: the project lacks the layer tooling.');
     return 0;
   }
   return runShown(
