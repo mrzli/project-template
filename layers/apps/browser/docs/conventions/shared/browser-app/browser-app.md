@@ -21,6 +21,9 @@ apps/web/
   test/page/main.test.ts
 ```
 
+- An app has one HTML page, apart from one that the app itself shows, such as in a
+  frame. What needs a page of its own, with another purpose or other dependencies,
+  becomes an app of its own in `apps/`, and what both use goes into `libs/`.
 - Vite builds the app into `dist/`. It checks no types. The workspace's type
   check does.
 - An app takes `vite` from the `catalog`, since the page tests build it with that
@@ -42,29 +45,6 @@ apps/web/
   finds and runs. Every app has one.
 - `libs/testing/page-test/` must be a package of the workspace, so the
   `workspaces` list in the root `package.json` matches it.
-
-## An app with several pages
-
-A page here is an HTML file of its own, with its own script. An app with one HTML
-file whose views change in the browser, such as with a router, has one page, and
-this section does not apply to it. An app with one page keeps the layout above.
-
-In an app with more than one page:
-
-- `src/` has two folders: `pages/`, with a folder for each page, and `shared/`,
-  for what more than one page uses.
-- The first level below `pages/` says only which page something belongs to. What
-  the code is about comes one level below, such as `pages/game/tuning/`.
-- Each HTML file is beside the code of its page.
-- A page never imports from the folder of another page, and `shared/` imports
-  from no page. What a second page needs moves into `shared/`.
-- `shared/` has no `index.ts`. Each of its folders has one, so a page loads only
-  what it uses.
-
-The check of imports of `bin/dev verify` enforces the imports between pages for a
-page whose folder has code of its own and no `index.ts`, since nothing outside
-can import from such a folder. So a page's script has another name, such as
-`main.ts`. The check needs no setup and no list of pages.
 
 ## Page tests
 
