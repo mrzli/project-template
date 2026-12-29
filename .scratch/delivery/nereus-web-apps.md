@@ -21,5 +21,9 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Footprint:** `layers/apps/browser/`, `.scratch/design/browser-layer.md`.
 - **Depends on:** nothing.
 - **Model:** a fork of the session, since it is a few lines in one layer.
-- **Status:** in progress.
-- **Times:** started 2026-12-29 21:56.
+- **Status:** integrated.
+- **Commits:** `7dfa4a7`, `99ebc9a`.
+- **Times:** started 2026-12-29 21:56, integrated 2026-12-29 21:58, 2 min since 2026-12-29 21:56. The implementer ran 52 seconds.
+- **Measurements:** a fork on Opus 5.6, 170,037 tokens, no restarts, first run of the
+  checks passed. Review on Opus: 1 minor, 1 nit, 37 seconds, one fix round that applied
+  the suggested text exactly.
