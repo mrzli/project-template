@@ -5,8 +5,8 @@ import {
   type TemplateCopyPlaces,
 } from './template-copy';
 
-// bin/dev verify-layers: runs the verify of a new project of every layer, so
-// that the checks of the language, workspace and app layers run too. It is no
+// bin/dev verify-layers: runs the verify of new projects that together take
+// every layer, so that the checks of the language, workspace and app layers run too. It is no
 // part of bin/dev verify, because those checks need toolchains, network and build
 // time. It reads the layers as they are in the checkout, committed or
 // not.
@@ -25,6 +25,5 @@ export async function runVerifyLayers(
     template.problems.forEach(effects.err);
     return 1;
   }
-  effects.out(`== the layers ${[...template.layers.keys()].join(', ')}`);
   return checkEveryLayer(places, template.layers, effects);
 }

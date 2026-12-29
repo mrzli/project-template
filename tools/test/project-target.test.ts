@@ -124,6 +124,14 @@ describe('project-target', () => {
       ]);
     });
 
+    it('names once each two layers that start the same files, the project has among them', () => {
+      const starts = { starting: ['a', 'b'] };
+      const alternatives = layersOf(layerOf('plain', starts, {}), layerOf('react', starts, {}));
+      expect(layerListProblems(alternatives, ['react'], ['plain', 'react'], 'the list')).toEqual([
+        'plain and react start the same files, so a project takes only one of them (the list)',
+      ]);
+    });
+
     it('counts the layers that the project has, and checks only the layers given', () => {
       expect(layerListProblems(layers, ['tooling'], ['tooling'], 'x')).toHaveLength(1);
       expect(layerListProblems(layers, ['tooling'], ['base', 'tooling'], 'x')).toEqual([]);

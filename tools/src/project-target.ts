@@ -1,6 +1,6 @@
 import { basename, dirname } from 'node:path';
 
-import { type Layers, missingRequirements, unknownLayers } from './layers';
+import { type Layers, missingRequirements, sameStartPairs, unknownLayers } from './layers';
 import type { Placeholders } from './project-files';
 
 // What the commands that make or change a project take from the words they are
@@ -130,9 +130,10 @@ export function parseLayerList(text: string): LayerList {
 }
 
 // The problems with the layers given, as lines to show: a name that is no
-// layer of the template, and a layer given whose requirements the layers in
-// all lack. all holds the given layers and the layers that the project has
-// already. what names where the layers came from, such as "--layers".
+// layer of the template, a layer given whose requirements the layers in all
+// lack, and two layers in all of which a project takes only one, since both
+// start the same file. all holds the given layers and the layers that the
+// project has already. what names where the layers came from, such as "--layers".
 export function layerListProblems(
   layers: Layers,
   given: readonly string[],
@@ -143,9 +144,15 @@ export function layerListProblems(
   if (unknown.length > 0) {
     return unknown.map((name) => `${name} is no layer of the template (${what})`);
   }
-  return missingRequirements(layers, all)
-    .filter(({ layer }) => given.includes(layer))
-    .flatMap(({ layer, missing }) =>
-      missing.map((required) => `${layer} requires the layer ${required}, which ${what} lacks`),
-    );
+  return [
+    ...missingRequirements(layers, all)
+      .filter(({ layer }) => given.includes(layer))
+      .flatMap(({ layer, missing }) =>
+        missing.map((required) => `${layer} requires the layer ${required}, which ${what} lacks`),
+      ),
+    ...sameStartPairs(layers, all).map(
+      ([left, right]) =>
+        `${left} and ${right} start the same files, so a project takes only one of them (${what})`,
+    ),
+  ];
 }

@@ -34,7 +34,13 @@ layer's.
   `verify` makes its copy, in `.scratch/temp/layers-check/`, runs that
   project's `bin/dev verify`, which runs the other layers' checks too,
   removes the project, also when a step fails or throws, and exits with
-  `verify`'s status. It reads the layers from the checkout, committed or
+  `verify`'s status. A project takes only one of the layers that start the
+  same file, so it may take several projects, which `everyLayerProjects` in
+  `src/template-copy.ts` chooses: the first takes each layer in turn that
+  fits with those taken, and each layer left out gets a further project, with
+  only that layer and those it requires. They run one after the other, and
+  the first failure ends the check. A project without `tooling` has no
+  `bin/dev verify` to run. It reads the layers from the checkout, committed or
   not. An unsound layer fails it before it writes anything. It is no part of
   `verify`, because those layers' checks need `rustup`, network, which also
   gives the headless browser of the page tests, and build time.
@@ -51,7 +57,8 @@ layer's.
      name is one that Cargo accepts (no dot, no digit at the start, no
      strict or reserved Rust keyword that Cargo refuses, and none of `build`, `deps`, `examples`, `incremental` and
      `test`, which `cargo new` refuses), every layer exists and every layer
-     required by one in the list is in the list, a starting file is UTF-8
+     required by one in the list is in the list, no two layers in the list
+     start the same file, a starting file is UTF-8
      text with no placeholder other than `{{name}}`, `{{owner}}` and
      `{{description}}`, a merged file can be merged, this repository has no
      uncommitted or ignored files under `layers/`, and with `--repo`, `gh` is
@@ -92,7 +99,8 @@ layer's.
   (replaced, and the old file removed), and none without a marker; an invalid
   marker is refused. It refuses, writing nothing: a project layer or a given
   layer the template lacks, a layer the project has, a given layer whose
-  requirements the project's and given layers lack, a path that is not an
+  requirements the project's and given layers lack, two of the project's and
+  given layers that start the same file, a path that is not an
   existing Git repository folder or without an owner folder, a name that does
   not fit `create`'s name rules (the rule that serves the package name
   `<name>-tooling`, which refuses a leading dot and more than 206 characters,
@@ -288,7 +296,9 @@ The template is sound when:
   an owned folder); no file is named `.gitignore`, which Git would read in
   place;
 - no two layers own or start the same path, and no layer has a path inside
-  another layer's owned folder;
+  another layer's owned folder. The exception is a path that two layers both
+  start, when no layer needs both, directly or through what it requires: a
+  project takes only one of them;
 - each `package.json` of a layer is a JSON object whose `dependencies`,
   `devDependencies`, `optionalDependencies` and `catalog` hold texts, no
   catalog is anywhere but at the top level, and the layers pin one version of

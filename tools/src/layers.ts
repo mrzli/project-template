@@ -277,8 +277,9 @@ function rolesFit(left: Role, right: Role, sameLayer: boolean): boolean {
 
 // The problems with the template's layers, as lines to show: none when every
 // layer is sound. It checks each layer's description, its requirements, that
-// its sync.json lists exactly its files, and that no two layers own or start
-// the same path, and that their merged parts do not overlap.
+// its sync.json lists exactly its files, that no two layers own or start the
+// same path, save two that both start it and that no project can need
+// together, and that their merged parts do not overlap.
 export function layerProblems(layers: Layers): string[] {
   return [
     ...[...layers.values()].flatMap((layer) => [
@@ -339,7 +340,10 @@ function coverageProblems(layer: Layer): string[] {
   const ownedFolderClaims = listed.filter(([path]) =>
     manifest.owned.folders.some((folder) => path.startsWith(`${folder}/`)),
   );
-  const doubled = roleClashes(listed.map(([path, role]) => [path, role, layer.path] as const));
+  const doubled = roleClashes(
+    listed.map(([path, role]) => [path, role, layer.path] as const),
+    () => false,
+  );
   const projectPaths = new Set(listed.map(([path]) => path));
   const sourceClaims = sources.filter(
     (source) =>
@@ -372,12 +376,18 @@ interface Clash {
   readonly layers: readonly string[];
 }
 
-// The paths that the claims give roles that do not go together.
-function roleClashes(all: readonly (readonly [string, Role, string])[]): Clash[] {
+// The paths that the claims give roles that do not go together. Two layers may
+// both start a path when exclusive says that a project takes only one of them.
+function roleClashes(
+  all: readonly (readonly [string, Role, string])[],
+  exclusive: (left: string, right: string) => boolean,
+): Clash[] {
   const clashes: Clash[] = [];
   for (const [index, [path, role, layer]] of all.entries()) {
     for (const [otherPath, otherRole, otherLayer] of all.slice(index + 1)) {
-      if (path === otherPath && !rolesFit(role, otherRole, layer === otherLayer)) {
+      const alternatives =
+        role === 'starting' && otherRole === 'starting' && exclusive(layer, otherLayer);
+      if (path === otherPath && !alternatives && !rolesFit(role, otherRole, layer === otherLayer)) {
         clashes.push({ path, layers: [...new Set([layer, otherLayer])] });
       }
     }
@@ -394,7 +404,13 @@ function overlapProblems(layers: Layers): string[] {
     ...claims(layer.manifest).map(([path, role]) => [path, role, layer.path] as const),
     ...folderFiles(layer).map((path) => [path, 'owned', layer.path] as const),
   ]);
-  const across = roleClashes(all).filter((clash) => clash.layers.length > 1);
+  // What each layer needs: itself and all that it requires. No layer needs two
+  // layers of which a project takes only one.
+  const needs = [...layers.keys()].map((name) => requiredLayers(layers, [name]));
+  function exclusive(left: string, right: string): boolean {
+    return !needs.some((needed) => needed.has(left) && needed.has(right));
+  }
+  const across = roleClashes(all, exclusive).filter((clash) => clash.layers.length > 1);
   const inFolders = [...layers.values()].flatMap((layer) =>
     layer.manifest.owned.folders.flatMap((folder) =>
       all
@@ -544,23 +560,42 @@ function jsonParts(layer: Layer, merge: JsonMerge): string[] | string {
 
 // The problems with layers whose requirements form a cycle.
 function cycleProblems(layers: Layers): string[] {
-  const cyclic = [...layers.keys()].filter((start) => {
-    const seen = new Set<string>();
-    const pending = [...(layers.get(start)?.manifest.requires ?? [])];
-    while (pending.length > 0) {
-      const next = pending.pop();
-      if (next === undefined || seen.has(next)) {
-        continue;
-      }
-      if (next === start) {
-        return true;
-      }
-      seen.add(next);
+  const cyclic = [...layers.keys()].filter((start) =>
+    requiredLayers(layers, layers.get(start)?.manifest.requires ?? []).has(start),
+  );
+  return cyclic.map((path) => `The layer ${path} requires itself through other layers`);
+}
+
+// The layers named and all that they require, directly or through another.
+export function requiredLayers(layers: Layers, names: readonly string[]): ReadonlySet<string> {
+  const found = new Set<string>();
+  const pending = [...names];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    if (!found.has(next)) {
+      found.add(next);
       pending.push(...(layers.get(next)?.manifest.requires ?? []));
     }
-    return false;
+  }
+  return found;
+}
+
+// The pairs of the layers named that start the same file, so that a project
+// takes only one layer of each pair. Each pair once, in the order of names.
+export function sameStartPairs(
+  layers: Layers,
+  names: readonly string[],
+): (readonly [string, string])[] {
+  function startingOf(name: string): readonly string[] {
+    return layers.get(name)?.manifest.starting ?? [];
+  }
+  const unique = [...new Set(names)];
+  return unique.flatMap((left, index) => {
+    const paths = new Set(startingOf(left));
+    return unique
+      .slice(index + 1)
+      .filter((right) => startingOf(right).some((path) => paths.has(path)))
+      .map((right) => [left, right] as const);
   });
-  return cyclic.map((path) => `The layer ${path} requires itself through other layers`);
 }
 
 // The names among names that are no layer.

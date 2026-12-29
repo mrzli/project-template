@@ -7,7 +7,9 @@ import {
   layerSetPaths,
   missingRequirements,
   readLayerManifest,
+  requiredLayers,
   requiresOrder,
+  sameStartPairs,
   textLines,
   unknownLayers,
 } from '../src/layers';
@@ -225,6 +227,55 @@ describe('layers', () => {
       ]);
     });
 
+    it('lets two layers that no layer needs together start the same file', () => {
+      const plain = layerOf('plain', { requires: ['base'], starting: ['a.ts'] }, { 'a.ts': 'a' });
+      const react = layerOf('react', { requires: ['base'], starting: ['a.ts'] }, { 'a.ts': 'b' });
+      expect(layerProblems(layersOf(base, tooling, plain, react))).toEqual([]);
+    });
+
+    const clash = 'The layers plain and react both own or start a.ts, or merge into it differently';
+    const startsA = { starting: ['a.ts'] };
+    const sameStartCases = [
+      {
+        description: 'reports the same starting file in a layer and one that requires it',
+        others: [
+          layerOf('plain', startsA, { 'a.ts': 'a' }),
+          layerOf('react', { ...startsA, requires: ['plain'] }, { 'a.ts': 'b' }),
+        ],
+      },
+      {
+        description: 'reports the same starting file in two layers that a third requires',
+        others: [
+          layerOf('plain', startsA, { 'a.ts': 'a' }),
+          layerOf('react', startsA, { 'a.ts': 'b' }),
+          layerOf('both', { requires: ['plain', 'react'] }, {}),
+        ],
+      },
+      {
+        description: 'reports the same starting file in two layers needed through others',
+        others: [
+          layerOf('plain', startsA, { 'a.ts': 'a' }),
+          layerOf('react', startsA, { 'a.ts': 'b' }),
+          layerOf('middle', { requires: ['react'] }, {}),
+          layerOf('both', { requires: ['plain', 'middle'] }, {}),
+        ],
+      },
+    ];
+    for (const { description, others } of sameStartCases) {
+      it(description, () => {
+        expect(layerProblems(layersOf(...others))).toEqual([clash]);
+      });
+    }
+
+    it('reports a file that one layer owns and two alternatives start', () => {
+      const plain = layerOf('plain', startsA, { 'a.ts': 'a' });
+      const react = layerOf('react', startsA, { 'a.ts': 'b' });
+      const owner = layerOf('owner', { owned: { files: ['a.ts'], folders: [] } }, { 'a.ts': 'c' });
+      expect(layerProblems(layersOf(plain, react, owner))).toEqual([
+        'The layers plain and owner both own or start a.ts, or merge into it differently',
+      ]);
+    });
+
     it('lets layers merge into one file, and a JSON merge be a starting file', () => {
       const other = layerOf(
         'other',
@@ -403,6 +454,38 @@ describe('layers', () => {
         'tooling',
       ]);
       expect(requiresOrder(layers, ['tooling'])).toEqual(['tooling']);
+    });
+  });
+
+  describe('requiredLayers()', () => {
+    it('gives the layers named and all that they require, through others too', () => {
+      const top = layerOf('top', { requires: ['tooling'] }, {});
+      const other = layerOf('other', {}, {});
+      expect(requiredLayers(layersOf(base, tooling, top, other), ['top'])).toEqual(
+        new Set(['top', 'tooling', 'base']),
+      );
+    });
+  });
+
+  describe('sameStartPairs()', () => {
+    const startsA = { starting: ['a', 'b'] };
+    const same = layersOf(
+      layerOf('one', startsA, {}),
+      layerOf('two', { starting: ['b'] }, {}),
+      layerOf('three', startsA, {}),
+      layerOf('other', { starting: ['c'] }, {}),
+    );
+
+    it('gives each pair of the names that start the same file once', () => {
+      expect(sameStartPairs(same, ['one', 'other', 'two', 'three', 'one'])).toEqual([
+        ['one', 'two'],
+        ['one', 'three'],
+        ['two', 'three'],
+      ]);
+    });
+
+    it('gives none for layers that start other files', () => {
+      expect(sameStartPairs(same, ['one', 'other'])).toEqual([]);
     });
   });
 

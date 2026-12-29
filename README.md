@@ -236,7 +236,8 @@ A layer's files come in three kinds:
 - Owned files and folders: sync overwrites them, and removes a file of an
   owned folder that the layer lacks.
 - Starting files: copied once, then the project's own; sync never touches
-  them. Their placeholders `{{name}}`, `{{owner}}` and `{{description}}` are
+  them. Layers that start the same file are alternatives: a project takes
+  only one of them, and `create` and `add` refuse both. Their placeholders `{{name}}`, `{{owner}}` and `{{description}}` are
   filled in when they are copied, in a `.toml` file escaped for the basic
   string (`"…"`) that each must stand in. Marks, HTML comments whose
   text starts with `fill:`, such as `fill: the project's purpose`, are left
@@ -305,7 +306,8 @@ Makes a new project from the layers, such as
 It works in three stages:
 
 1. The checks, which write nothing: the path does not exist, its owner folder
-   does, the name fits, the layers exist and their requirements are met, the
+   does, the name fits, the layers exist and their requirements are met, no two
+   of them start the same file, the
    starting files plan without an unknown placeholder, this repository has no
    uncommitted or ignored files under `layers/`, and with `--repo`, `gh` is
    logged in and the owner has no GitHub repository of that name. When a
@@ -354,7 +356,8 @@ layers to add. It:
    marker; a layer the project has already (the marker lists the project's
    layers; a repository with no marker has none, and one with the old marker
    has `tooling`); a layer, the project's or given, that the template lacks; a
-   layer whose requirements the project's layers and the list lack; a starting
+   layer whose requirements the project's layers and the list lack; two
+   layers, the project's or given, that start the same file; a starting
    file that cannot be filled; this repository having uncommitted or ignored
    files under `layers/`; a root `package.json` without `workspaces`, or with a
    catalog inside `workspaces`, when a layer adds a top-level `catalog` to it; and uncommitted changes in the paths it writes.
@@ -569,6 +572,11 @@ makes a throwaway project of every layer under `layers/` in
 `.scratch/temp/layers-check/`, runs that project's `bin/dev verify`, removes the
 project, whether it passed or failed, and exits with `verify`'s status. It reads
 the layers as they are in the checkout, committed or not.
+
+A project takes only one of the layers that start the same file, so the check
+may take several projects: the first takes every layer that fits, and each
+layer left out gets a further one, with only that layer and those it requires.
+They run one after the other, and the first failure ends the check.
 
 It needs what the languages' checks need: `rustup`, which installs the pinned
 Rust version when it is missing, network, which also gives the headless browser of

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'bun:test';
 
 import type { ProgramEnd, Step } from '../src/bootstrap';
 import type { Layers } from '../src/layers';
-import { checkEveryLayer, checkTemplateCopy, type TemplateCopyEffects } from '../src/template-copy';
+import {
+  checkEveryLayer,
+  checkTemplateCopy,
+  everyLayerProjects,
+  type TemplateCopyEffects,
+} from '../src/template-copy';
 import { fileOf, layerOf, layersOf, textOf } from './layer-fixture';
 
 const places = { repositoryFolder: '/repo', ownerFolder: '/owner', bun: '/runtime/bun' } as const;
@@ -22,6 +27,14 @@ function layersWith(readme: string): Layers {
     layerOf('other', { owned: { files: ['other'], folders: [] } }, { other: 'other' }),
   );
 }
+
+// Two layers that start the same file, beside the layers they require.
+const alternativeLayers = layersOf(
+  layerOf('base', {}, {}),
+  layerOf('tooling', { requires: ['base'] }, {}),
+  layerOf('plain', { requires: ['tooling'], starting: ['page'] }, { page: 'plain' }),
+  layerOf('react', { requires: ['tooling'], starting: ['page'] }, { page: 'react' }),
+);
 
 // Fake effects that record what they did.
 function effectsOf(ends: Readonly<Record<string, ProgramEnd>> = {}) {
@@ -103,6 +116,47 @@ describe('template-copy', () => {
     });
   });
 
+  describe('everyLayerProjects()', () => {
+    const cases = [
+      {
+        description: 'takes every layer into one project when none starts the file of another',
+        layers: layersWith('x'),
+        expected: [['base', 'tooling', 'other']],
+      },
+      {
+        description: 'gives a layer that does not fit a project with what it requires',
+        layers: alternativeLayers,
+        expected: [
+          ['base', 'tooling', 'plain'],
+          ['base', 'tooling', 'react'],
+        ],
+      },
+      {
+        description: 'takes a layer with what it requires, though it comes before it',
+        layers: layersOf(
+          layerOf('app', { requires: ['react'] }, {}),
+          layerOf('plain', { starting: ['page'] }, {}),
+          layerOf('react', { starting: ['page'] }, {}),
+        ),
+        expected: [['app', 'react'], ['plain']],
+      },
+      {
+        description: 'leaves out a layer that requires one left out, and gives each a project',
+        layers: layersOf(
+          layerOf('plain', { starting: ['page'] }, {}),
+          layerOf('react', { starting: ['page'] }, {}),
+          layerOf('app', { requires: ['react'] }, {}),
+        ),
+        expected: [['plain'], ['react'], ['react', 'app']],
+      },
+    ];
+    for (const { description, layers, expected } of cases) {
+      it(description, () => {
+        expect(everyLayerProjects(layers)).toEqual(expected);
+      });
+    }
+  });
+
   describe('checkEveryLayer()', () => {
     const everyBase = '/repo/.scratch/temp/layers-check';
     const everyProject = `${everyBase}/owner/project`;
@@ -138,6 +192,43 @@ describe('template-copy', () => {
         `run ${everyProject}: /runtime/bun install`,
         `run ${everyProject}: ${everyProject}/bin/dev verify`,
         `remove ${everyBase}`,
+      ]);
+    });
+
+    it('makes a further project for a layer that starts a file of another, one after the other', async () => {
+      const world = effectsOf();
+      expect(await checkEveryLayer(places, alternativeLayers, world.effects)).toBe(0);
+      expect(world.done).toEqual([
+        `remove ${everyBase}`,
+        `link ${everyBase}/mrzli-jslib /owner`,
+        `write ${everyProject}/page 644: plain`,
+        `run ${everyProject}: git init --quiet`,
+        `run ${everyProject}: ${everyProject}/bin/dev verify`,
+        `remove ${everyBase}`,
+        `link ${everyBase}/mrzli-jslib /owner`,
+        `write ${everyProject}/page 644: react`,
+        `run ${everyProject}: git init --quiet`,
+        `run ${everyProject}: ${everyProject}/bin/dev verify`,
+        `remove ${everyBase}`,
+      ]);
+      expect(world.shown.filter((line) => line.startsWith('out: =='))).toEqual([
+        'out: == the layers base, tooling, plain',
+        'out: == the layers base, tooling, react',
+      ]);
+    });
+
+    it('ends at the first project that fails', async () => {
+      const world = effectsOf({ "the template's verify": { status: 4, problem: 'exit status 4' } });
+      expect(await checkEveryLayer(places, alternativeLayers, world.effects)).toBe(4);
+      expect(world.done.filter((line) => line.endsWith('bin/dev verify'))).toHaveLength(1);
+    });
+
+    it('runs no verify in a project without the tooling layer', async () => {
+      const world = effectsOf();
+      const layers = layersOf(layerOf('base', {}, {}));
+      expect(await checkEveryLayer(places, layers, world.effects)).toBe(0);
+      expect(world.done.filter((line) => line.startsWith('run'))).toEqual([
+        `run ${everyProject}: git init --quiet`,
       ]);
     });
 

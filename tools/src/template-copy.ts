@@ -1,14 +1,21 @@
 import { join } from 'node:path';
 
 import type { ProgramEnd, Step, WorkspaceInstallEffects } from './bootstrap';
-import { combineLayers, type Layers } from './layers';
+import {
+  combineLayers,
+  hasToolingLayer,
+  type Layers,
+  requiredLayers,
+  sameStartPairs,
+} from './layers';
 import { type Placeholders, planProjectFiles, writeProjectFiles } from './project-files';
 import { changesRootPackages, installNewRootPackages } from './root-packages';
 
 // The checks that the template works as a project: each copies layers into a
 // new project under .scratch/temp/ and runs that project's own bin/dev verify.
 // bin/dev verify copies the layers of a project with tooling, and bin/dev
-// verify-layers copies every layer. The copy sits in the folder layout of a
+// verify-layers copies every layer, into as many projects as that takes, one
+// after the other. A copy sits in the folder layout of a
 // real project, ~/projects/personal/<owner>/<repository> beside mrzli-jslib,
 // with mrzli-jslib a link to the real owner folder, and is a Git repository of
 // its own.
@@ -67,9 +74,10 @@ export function checkTemplateCopy(
   return verifyCopy(base, places, layers, toolingCopyLayers, effects);
 }
 
-// Runs the verify of a project of every layer, then removes the project, whose
-// languages' build output is large. Returns the exit code: the status of the
-// step that failed, or 0.
+// Runs the verify of the projects of everyLayerProjects, one after the other,
+// and removes the last one, whose languages' build output is large. The first
+// failure ends the check. Returns the exit code: the status of the step that
+// failed, or 0.
 export async function checkEveryLayer(
   places: TemplateCopyPlaces,
   layers: Layers,
@@ -77,14 +85,44 @@ export async function checkEveryLayer(
 ): Promise<number> {
   const base = join(places.repositoryFolder, everyLayerCopyFolder);
   try {
-    return await verifyCopy(base, places, layers, [...layers.keys()], effects);
+    for (const names of everyLayerProjects(layers)) {
+      effects.out(`== the layers ${names.join(', ')}`);
+      const status = await verifyCopy(base, places, layers, names, effects);
+      if (status !== 0) {
+        return status;
+      }
+    }
+    return 0;
   } finally {
     await effects.removeFolder(base);
   }
 }
 
+// The layers of each project that the check of every layer makes, so that each
+// layer is in one, without two layers of which a project takes only one. The
+// first project takes each layer in turn, with what it requires, that fits with
+// those taken. Each layer left out gets a further project, of only it and what
+// it requires. Each project lists its layers in the order of layers.
+export function everyLayerProjects(layers: Layers): string[][] {
+  const names = [...layers.keys()];
+  function inOrder(taken: ReadonlySet<string>): string[] {
+    return names.filter((name) => taken.has(name));
+  }
+  const first = names.reduce<ReadonlySet<string>>((taken, name) => {
+    const wider = new Set([...taken, ...requiredLayers(layers, [name])]);
+    return sameStartPairs(layers, [...wider]).length === 0 ? wider : taken;
+  }, new Set());
+  return [
+    inOrder(first),
+    ...names
+      .filter((name) => !first.has(name))
+      .map((name) => inOrder(requiredLayers(layers, [name]))),
+  ];
+}
+
 // Makes a project of the layers in names below the folder base, in place of an
-// earlier one, and runs its verify. Returns the exit code.
+// earlier one, and runs its verify when it has the tooling layer. Returns the
+// exit code.
 async function verifyCopy(
   base: string,
   places: TemplateCopyPlaces,
@@ -121,6 +159,9 @@ async function verifyCopy(
       effects.err(problem);
       return 1;
     }
+  }
+  if (!hasToolingLayer(names)) {
+    return 0;
   }
   return runShown(
     { name: "the template's verify", cwd: project, argv: [join(project, 'bin/dev'), 'verify'] },

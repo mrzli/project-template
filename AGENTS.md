@@ -36,6 +36,8 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
     file is named `.gitignore`, and the check refuses one. Several layers
     may merge into one file, in `requires` order.
 - Two layers may not own or start the same path, and the check refuses it.
+  Only two layers that no layer needs together may both start a path. A
+  project takes only one of them, and `create` and `add` refuse both.
 - This repository is itself a project of the template, with the `base` and
   `tooling` layers. Its owned files, such as `bin/dev`, most of `tools/` and
   `docs/conventions/shared/base/`, are copies of those layers', and
