@@ -11,8 +11,10 @@ From a handoff by `nereus` of 2026-12-29, whose changes the user agreed to. Bran
   load and those of `nereus` start servers. The README's entry on the file names the limit.
 - Footprint: that file, `README.md`.
 - Model: a fork, since the change is a few lines in one unit.
-- Status: in progress.
-- Times: started 2026-12-29 16:34.
+- Status: integrated. Commit fd532ab.
+- Times: started 2026-12-29 16:34, integrated 2026-12-29 16:36, 2 min since 2026-12-29 16:34; the implementer ran 0.5 min.
+- Measurements: a fork on Opus 5.6; no restarts; review by Opus 5.6 in 0.6 min: no findings; first run of
+  the checks passed; 83k tokens.
 
 ## 2. Backlog: checks that wait for each other
 
