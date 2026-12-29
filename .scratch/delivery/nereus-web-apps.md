@@ -126,8 +126,13 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Depends on:** items 1 to 4.
 - **Model:** Sonnet, for work across several units whose design is settled here. One agent
   does 5 and 6 in order.
-- **Status:** in progress.
-- **Times:** started 2026-12-29 22:43.
+- **Status:** integrated.
+- **Commits:** `05f4ad0`, `8b2b1e1`.
+- **Times:** started 2026-12-29 22:43, integrated 2026-12-29 22:48, 5 min since 2026-12-29 22:43, with item 6. The implementer ran
+  285 seconds for both.
+- **Measurements, for both:** Sonnet, 192,944 tokens, no restarts. The first run of the
+  checks failed on the format and then lint. Review on Opus: 1 minor, 3 nits, 51 seconds,
+  one fix round as suggested.
 
 ## 6. The starting page moves into `apps/browser-plain`
 
@@ -150,7 +155,8 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
   `.scratch/design/browser-layer.md`.
 - **Depends on:** item 5.
 - **Model:** with item 5.
-- **Status:** in progress.
+- **Status:** integrated.
+- **Commits:** `29b635b`.
 - **Times:** started with item 5.
 
 ## Dropped

@@ -51,11 +51,10 @@ Agreed on 2026-12-21:
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
 monorepo, both agreed and built. The lab took them on 2026-12-22, with every
-lint rule on. The React layer is left. It waits until the user plans a second
-React project on the template: raise it then, before that project is created or
-takes the template. Until then the lab is the only project on the template that
-would use it. `flashcards-fe` uses React too, but the user does not want it on the
-template yet (2026-12-22).
+lint rule on. The React layer is being designed since 2026-12-29, when `nereus` became
+the second React project on the template: `.scratch/design/react-layer.md`.
+`flashcards-fe` uses React too, but the user does not want it on the template yet
+(2026-12-22).
 
 Notes from the user, for later:
 
@@ -147,6 +146,7 @@ branches together and packing.
 ## 12. A layer for apps that run in a browser
 
 The layer `apps/browser` is built, slice 1 of `.scratch/design/browser-layer.md`.
+Since 2026-12-29, its starting page is in a layer of its own, `apps/browser-plain`.
 The user's browser game, `~/projects/personal/mrzli/nereus`, started from it and
 reports what does not fit; item 14 is its first report. The lab may take the layer
 after that, if the user wants. The design splits the React layer of item 4 in two:
