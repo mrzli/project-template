@@ -27,3 +27,26 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Measurements:** a fork on Opus 5.6, 170,037 tokens, no restarts, first run of the
   checks passed. Review on Opus: 1 minor, 1 nit, 37 seconds, one fix round that applied
   the suggested text exactly.
+
+## 2. `collectProblems()` for programs outside the page tests
+
+- **Decision:** the package `@project-template/testing-page-test` gets a second entry
+  in its `exports`, `./collect-problems`, for `src/collect-problems.ts`.
+  - That file holds `collectProblems()` and its private helpers, moved from
+    `src/page-problems.ts`. It imports only types, so Node loads it as it is, and a
+    comment in it says so.
+  - `unexpectedProblems()` and `missingProblems()`, which compare problems with what a
+    test expects, stay in `src/page-problems.ts` and out of the entry.
+  - `exports` becomes an object with `.` and `./collect-problems`. The main entry stays
+    as it is, and does not export the function too, so there is one way to get it.
+  - A unit test runs Node on the package's entry by its name and checks that the
+    function is there.
+  - "Page tests" in `browser-app.md` says in a line or two that a program outside the
+    tests uses it, with a browser context.
+- **Why:** the main entry imports files without extensions, which Node cannot load, and
+  the program in `nereus` that needs the function runs in Node.
+- **Footprint:** `layers/apps/browser/libs/testing/page-test/`, `browser-app.md`.
+- **Depends on:** item 1.
+- **Model:** a fork of the session, since it is a small change in one package.
+- **Status:** in progress.
+- **Times:** started 2026-12-29 22:20.
