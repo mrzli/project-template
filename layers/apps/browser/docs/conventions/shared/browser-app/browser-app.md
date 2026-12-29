@@ -165,9 +165,10 @@ export default {
 
 After a change to what a page shows or does, look at the page itself:
 
-1. Serve the app, in the background:
-   `bun tools/src/browser/main.ts serve apps/web`. It prints the address, on a
-   port of its own, and reloads the page after a change.
+1. Serve the app, in the background. When the project's `AGENTS.md` names a server of
+   the project's own for this, use that one, as `AGENTS.md` says. Otherwise, use
+   `serve`: `bun tools/src/browser/main.ts serve apps/web`. It prints the address, on
+   a port of its own, and reloads the page after a change. For `serve`:
    - A command for a person, such as one in `bin/dev`, adds `--port <port>`, with a
      port from 1024 to 65535, such as `serve apps/web --port 4770`. The browser keeps
      the data that a page stores for each address, so a fixed port keeps a page's
