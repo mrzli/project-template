@@ -14,9 +14,10 @@ them. The layers are data; the program reads them, and `create`, `add` and
   lint rules and unit test configuration, and for Rust the Cargo workspace's
   configuration, starting program and checks), and `workspaces/typescript` (a
   TypeScript monorepo: its root package, versions, starting package and checks),
-  and `apps/browser` (apps whose pages run in a browser: Vite, a starting page
-  and the page tests). A layer's `sync.json` says which of its files are owned,
-  starting or merged, and which layers it requires.
+  `apps/browser` (apps whose pages run in a browser: Vite and the page tests),
+  and `apps/browser-plain` (a starting page without a framework). A layer's
+  `sync.json` says which of its files are owned, starting or merged, and which
+  layers it requires.
 - `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
   reads the layers (`src/template.ts`, `src/layers.ts`), plans the files a
   project gets (`src/project-files.ts`, `src/owned-copies.ts`,
@@ -37,7 +38,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
 - The layers depend on each other only through `requires`: `tooling` and
   `languages/typescript` require `base`, `languages/rust` requires `base` and
   `tooling`, `workspaces/typescript` requires those two and
-  `languages/typescript`, and `apps/browser` requires all of those but Rust's. The
+  `languages/typescript`, `apps/browser` requires all of those but Rust's, and
+  `apps/browser-plain` requires `apps/browser` and all that it requires. The
   layer check refuses a cycle or an unknown layer.
 - The tooling layer holds copies of the TypeScript rules, compiler options
   and lint rules from `languages/typescript`, since `tools/` is TypeScript in

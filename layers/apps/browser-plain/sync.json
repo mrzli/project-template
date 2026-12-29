@@ -1,0 +1,23 @@
+{
+  "description": "Starts a page without a framework in apps/web/, with its page test, for a project with apps/browser.",
+  "requires": [
+    "base",
+    "tooling",
+    "languages/typescript",
+    "workspaces/typescript",
+    "apps/browser"
+  ],
+  "owned": { "files": [], "folders": [] },
+  "starting": [
+    "apps/web/index.html",
+    "apps/web/package.json",
+    "apps/web/playwright.config.ts",
+    "apps/web/src/main.ts",
+    "apps/web/src/tsconfig.json",
+    "apps/web/test/page/main.test.ts",
+    "apps/web/test/page/tsconfig.json",
+    "apps/web/tsconfig.json",
+    "apps/web/vite.config.ts"
+  ],
+  "merged": { "json": [], "text": [] }
+}

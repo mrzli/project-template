@@ -13,10 +13,13 @@ it differs from the proposal, and the sections below describe what is built.
 
 ## In short
 
-- A new layer, `apps/browser`, on top of `workspaces/typescript`. It holds what
-  any page needs, without a framework: Vite, compiler options for browser code, a
-  starting page, and a check that opens the page and fails on errors.
-- The planned React layer requires it later, and adds only React's parts.
+- A layer, `apps/browser`, on top of `workspaces/typescript`. It holds what
+  any page needs, without a framework: Vite, compiler options for browser code,
+  and a check that opens each app's page and fails on errors. It starts no page.
+- The layer `apps/browser-plain` requires it, and starts a page without a
+  framework in `apps/web/`.
+- The planned React layer requires `apps/browser` too, and adds only React's
+  parts.
 - `bin/dev verify` runs the page check, in a headless browser.
 - Agents open the running page with the command-line tool that Playwright
   includes.
@@ -62,7 +65,8 @@ it differs from the proposal, and the sections below describe what is built.
 
 ## What the layer holds
 
-Requires `workspaces/typescript`.
+Requires `workspaces/typescript`. The row of `apps/web/` is
+`apps/browser-plain`'s, which holds nothing else.
 
 | File | Kind | Holds |
 | --- | --- | --- |
@@ -72,7 +76,7 @@ Requires `workspaces/typescript`.
 | `libs/testing/page-test/` | owned | the package `@project-template/testing-page-test`: Playwright's configuration, the `test` that fails on page errors, and the tests of both |
 | `.playwright/cli.config.json` | owned | makes `playwright cli` use the headless Chromium |
 | `docs/conventions/shared/browser-app/` | owned | the short rules for agents |
-| `apps/web/` | started | `index.html`, `src/main.ts`, `vite.config.ts`, `playwright.config.ts`, one page test, and a `tsconfig.json` per code folder |
+| `apps/web/` | started by `apps/browser-plain` | `index.html`, `src/main.ts`, `vite.config.ts`, `playwright.config.ts`, one page test, and a `tsconfig.json` per code folder |
 | `package.json` | merged | catalog versions of `vite`, `@playwright/test` and `@types/node`, and `@playwright/test` at the root |
 | `tools/checks.json` | merged | the steps "browser" (prepares) and "page tests" |
 | `.gitignore` | merged | `dist/`, `test-results/`, `.playwright-cli/` |
@@ -226,6 +230,7 @@ proxy, and hosting.
   the check, and a picture through `playwright cli`. The lint rules want
   `import * as Phaser`, not the default import. Vite warns about the size of its
   file, without failing.
-- The React layer cannot start files in `apps/web/`, since two layers may not start
-  the same path. Its design has to say how a project gets a React page.
+- The React layer can start files in `apps/web/`, as `apps/browser-plain` does,
+  since two layers that no layer needs together may start the same path, and a
+  project takes only one of them.
 - Not tried: macOS.

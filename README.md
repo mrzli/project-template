@@ -10,7 +10,8 @@ its `sync.json`:
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
 | `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options, lint rules and unit test configuration. |
 | `workspaces/typescript` | `base`, `tooling`, `languages/typescript` | A TypeScript monorepo: a Bun workspace with a starting package, one version of each dependency, and its format, lint, type and test checks. |
-| `apps/browser` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript` | An app that runs in a browser, without a framework: Vite, compiler options for the browser and for Node, a starting page, and a check that opens each app's page in a headless browser and fails on errors. |
+| `apps/browser` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript` | Apps that run in a browser: Vite, compiler options for the browser and for Node, and a check that opens each app's page in a headless browser and fails on errors. It starts no page: a project takes a layer such as apps/browser-plain for one. |
+| `apps/browser-plain` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript`, `apps/browser` | Starts a page without a framework in apps/web/, with its page test, for a project with apps/browser. |
 | `languages/rust` | `base`, `tooling` | Rust: a Cargo workspace with a starting program, a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
 
 What each layer gives a project:
@@ -60,8 +61,7 @@ What each layer gives a project:
   not read, so there is no list of packages to maintain. The project owns the
   list of workspace folders and `bun.lock`.
 - `apps/browser`: apps whose pages run in a browser, built and served with Vite. It
-  has no framework. It starts one app, `apps/web/`, a page with a heading and a
-  page test, and owns:
+  has no framework and starts no page. It owns:
   - `libs/testing/page-test/`, the package `@project-template/testing-page-test`,
     with Playwright's configuration for an app's page tests, and a `test` that
     fails when a page reports an error, such as an uncaught error, a
@@ -86,6 +86,8 @@ What each layer gives a project:
   is Playwright's headless Chromium and FFmpeg, about 300 MB unpacked, in
   `~/.cache/ms-playwright/`, which all projects share. Each version of
   Playwright has its own.
+- `apps/browser-plain`: starts one app without a framework, `apps/web/`, a page
+  with a heading and a page test. It owns and merges nothing.
 - `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
   `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
   and `rustfmt.toml`. Every Rust project is a Cargo workspace, with its
@@ -406,9 +408,10 @@ layers to add. It:
      import the folder.
 
    In a project that takes `apps/browser`, the `workspaces` list in the root
-   `package.json` must match `apps/web` and `libs/testing/page-test`. Without
-   that, the install or the type check fails. A project that has its own pages
-   removes the `apps/web/` that `add` starts.
+   `package.json` must match `libs/testing/page-test` and each app, such as the
+   `apps/web/` that `apps/browser-plain` starts. Without that, the install or
+   the type check fails. A project that has its own pages leaves
+   `apps/browser-plain` out.
 
 It commits nothing.
 
