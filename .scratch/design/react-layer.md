@@ -12,6 +12,9 @@ Under discussion since 2026-12-29. Only what "Agreed" lists is decided.
   router; the compiler options for React.
 - How a project loads its data stays out, since the two differ: the lab uses the
   router's loaders, `nereus` does not.
+- An app with a router leaves out `appType: 'mpa'`, so Vite answers each path with
+  `index.html`, and the page tests catch a missing script. No plugin for it. Agreed on
+  2026-12-29.
 
 Rejected: the React rules in `browser-app.md`, which projects without React get too, and
 waiting longer.
@@ -23,4 +26,3 @@ waiting longer.
 - Whether Tailwind, the controls library and `resolve.dedupe` belong to it.
 - `react/exhaustive-effect-dependencies`, and where the contexts sit, both in backlog
   item 4.
-- How the development server and the preview of a build answer the paths of a router.

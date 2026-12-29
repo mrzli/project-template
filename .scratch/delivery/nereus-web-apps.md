@@ -54,3 +54,27 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Measurements:** a fork on Opus 5.6, 187,338 tokens, no restarts, first run of the
   checks passed. Review on Opus: 2 nits, 34 seconds, one fix round that applied the
   suggested text exactly.
+
+## 3. A development server of the project's own
+
+- **Decision:** "Looking at a page" in `browser-app.md` says to use the server that the
+  project's `AGENTS.md` names for this, and otherwise `serve`. The points below step 1
+  are about `serve` only, and the text makes that clear. Opening the page, looking at
+  it and stopping a server that the agent started stay the same for both. No setting
+  and no change of `serve` itself.
+- **Why:** the server of `nereus` serves all its apps and saves files, so its
+  `AGENTS.md` has to contradict the shared rules. `serve` is always there as the
+  fallback, since the same layer owns it and this document.
+- **Rejected:** a setting that makes `serve` start the project's server, since each such
+  server has its own options.
+- **Footprint:** `browser-app.md` of `apps/browser`.
+- **Depends on:** item 2.
+- **Model:** a fork of the session, since it is a few lines in one file.
+- **Status:** in progress.
+- **Times:** started 2026-12-29 22:26.
+
+## Dropped
+
+- A plugin that answers the paths of a router and keeps a 404 for a missing script. The
+  user dropped it on 2026-12-29: without `appType: 'mpa'`, Vite answers the paths, and
+  the page tests fail for an HTML page in place of a script. `nereus` keeps its own.
