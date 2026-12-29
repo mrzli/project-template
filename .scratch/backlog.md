@@ -215,10 +215,26 @@ comments. These are `trading-app`, `trading-data`, `.meta` and this repository.
 
 Take it up again when Oxc documents a way to name a program in a subfolder.
 
-## 18. The comment on who reads `tools/checks.json`
+## 18. Outdated comments on the layers' checks
 
-Found by `mrzli-jslib/.meta` on 2026-12-25. The comment at the top of
-`layers/tooling/tools/src/checks.ts` ends with "Pure: verify reads the file". A
-project's `lint` command may read it too, as in `.meta` and `trading-app`. Name no
-command, such as "Pure: the caller reads the file". Every project gets that file, so
-make the change with the next one to the `tooling` layer.
+Make these changes with the next one to the `tooling` layer, since every project gets
+the files.
+
+- Found by `mrzli-jslib/.meta` on 2026-12-25. The comment at the top of
+  `layers/tooling/tools/src/checks.ts` ends with "Pure: verify reads the file". A
+  project's `lint` command may read it too, as in `.meta` and `trading-app`. Name no
+  command, such as "Pure: the caller reads the file".
+- Found by `trading-data` on 2026-12-29. The same comment says that the `tooling`
+  entry holds only the lint of `tools/`. It holds the check of imports too.
+- Found by `trading-data` on 2026-12-29. The comment on `verifySteps` in
+  `layers/tooling/tools/src/verify.ts` names only the lint as well. The project owns
+  that file after its start, so this repository's own `tools/src/verify.ts` needs the
+  same change by hand.
+
+## 19. The check of imports does not see `require`
+
+Found by the review of `trading-data`'s sync on 2026-12-29, and not decided yet.
+`findImports` in `layers/tooling/tools/src/imports/find-imports.ts` finds neither
+`import x = require('../b/c')` nor `require('../b/c')`, so such a path into a unit
+passes. Either the check handles both, or the TypeScript code style lists the gap
+among its review checks.
