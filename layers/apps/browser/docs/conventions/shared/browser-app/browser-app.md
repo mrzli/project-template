@@ -22,8 +22,10 @@ apps/web/
 ```
 
 - An app has one HTML page, apart from one that the app itself shows, such as in a
-  frame. What needs a page of its own, with another purpose or other dependencies,
-  becomes an app of its own in `apps/`, and what both use goes into `libs/`.
+  frame. Views that change in the browser, such as with a router, are still one
+  page. What needs an HTML page of its own, with another purpose or other
+  dependencies, becomes an app of its own in `apps/`, and what both use goes into
+  `libs/`.
 - Vite builds the app into `dist/`. It checks no types. The workspace's type
   check does.
 - An app takes `vite` from the `catalog`, since the page tests build it with that
