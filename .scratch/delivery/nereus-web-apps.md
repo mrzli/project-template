@@ -98,6 +98,61 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
   checks passed. Review on Opus: 1 minor, one fix round that applied the suggested text
   exactly.
 
+## 5. Layers that a project takes only one of
+
+- **Decision:** two layers may start the same file, and a project may take only one of
+  them. The template finds this from the `starting` lists. `sync.json` gets no new
+  field.
+  - The check of the layers (`overlapProblems` in `tools/src/layers.ts`) allows a path
+    that two layers both start only when no layer needs both, directly or through what it
+    requires. So it stays a problem when one of the two requires the other, or when a
+    third layer requires both. Every other clash stays a problem as today, such as two
+    layers that own a path, or one that owns what another starts.
+  - `create` and `add` refuse a project whose layers, with those it has already, start
+    the same file, in `layerListProblems` of `tools/src/project-target.ts`, before they
+    write anything. The message names the two layers and says that a project takes only
+    one of them. One message for each pair, not for each file.
+  - `verify-layers`, and the same check in `update-deps`, make as many projects as it
+    takes for every layer to be in one. The first takes each layer in turn that fits with
+    those taken. Each layer left out gets a further project with only that layer and all
+    that it requires, so that the other languages are not built twice. The choice of the
+    projects is a pure function with tests. The projects run one after the other, and the
+    first failure ends the check. With today's layers it stays one project.
+  - The texts that state the rule or describe the check follow: `AGENTS.md`, the README,
+    `tools/docs/conventions/project.md`, the texts in `tools/src/commands.ts`, comments.
+- **Footprint:** `tools/src/layers.ts`, `project-target.ts`, `template-copy.ts`,
+  `run-verify-layers.ts`, `run-update-deps.ts`, `commands.ts` and their tests,
+  `AGENTS.md`, `README.md`, `tools/docs/conventions/project.md`.
+- **Depends on:** items 1 to 4.
+- **Model:** Sonnet, for work across several units whose design is settled here. One agent
+  does 5 and 6 in order.
+- **Status:** in progress.
+- **Times:** started 2026-12-29 22:43.
+
+## 6. The starting page moves into `apps/browser-plain`
+
+- **Decision:** a new layer `layers/apps/browser-plain/` requires `apps/browser` and all
+  that it requires, and starts the nine files of `apps/web/`, moved from `apps/browser`
+  unchanged. It owns and merges nothing.
+  - `apps/browser` starts nothing. It keeps Vite and Playwright in `package.json`, the
+    page test package, the program, the compiler options, the checks and the rules. Its
+    `verify` passes in a project without any app.
+  - The description of `apps/browser` says that it starts no page, and that a project
+    takes a layer such as `apps/browser-plain` for one. The description of the new layer
+    says that it starts a page without a framework.
+  - `browser-app.md` stays in `apps/browser`, with `apps/web/` as its example of an app.
+  - The README, `docs/architecture.md`, `AGENTS.md` where needed and
+    `.scratch/design/browser-layer.md` follow, also the README's steps for a project that
+    takes `apps/browser`. `nereus`, the only project with it, changes nothing.
+- **Not in this item:** the layer `apps/browser-react`, and how `add` treats its starting
+  page in a project that has apps.
+- **Footprint:** `layers/apps/`, `README.md`, `docs/architecture.md`,
+  `.scratch/design/browser-layer.md`.
+- **Depends on:** item 5.
+- **Model:** with item 5.
+- **Status:** in progress.
+- **Times:** started with item 5.
+
 ## Dropped
 
 - A plugin that answers the paths of a router and keeps a 404 for a missing script. The
