@@ -238,3 +238,18 @@ Found by the review of `trading-data`'s sync on 2026-12-29, and not decided yet.
 `import x = require('../b/c')` nor `require('../b/c')`, so such a path into a unit
 passes. Either the check handles both, or the TypeScript code style lists the gap
 among its review checks.
+
+## 20. Checks that wait for each other
+
+Optional, of low priority. Proposed by `nereus` on 2026-12-29, and the user agreed to
+record it only. Look at it only if unit tests still fail under load with the limit of
+30 seconds in `vitest.unit.config.ts`, which the user chose "for now".
+
+When several agents each run a full check at once, the checks compete for the
+processor. They could wait in line instead, so that only one runs at a time on the
+computer. It would belong to the `tooling` layer, where `bin/dev` comes from. The user
+suspects that it is complicated and might even be slower. Giving each check fewer cores
+is simpler, but makes a single check slower, which is the usual case.
+
+Measured in five clones of `nereus` with five checks at once, before the higher limit: 4
+to 7 failed tests for each check, most of them past their time limit.
