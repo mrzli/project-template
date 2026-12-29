@@ -48,5 +48,9 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Footprint:** `layers/apps/browser/libs/testing/page-test/`, `browser-app.md`.
 - **Depends on:** item 1.
 - **Model:** a fork of the session, since it is a small change in one package.
-- **Status:** in progress.
-- **Times:** started 2026-12-29 22:20.
+- **Status:** integrated.
+- **Commits:** `00eedef`, `70b0767`.
+- **Times:** started 2026-12-29 22:20, integrated 2026-12-29 22:22, 2 min since 2026-12-29 22:20. The implementer ran 44 seconds.
+- **Measurements:** a fork on Opus 5.6, 187,338 tokens, no restarts, first run of the
+  checks passed. Review on Opus: 2 nits, 34 seconds, one fix round that applied the
+  suggested text exactly.
