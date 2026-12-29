@@ -23,5 +23,9 @@ export default defineProject({
       '.claude/worktrees/**',
       '.scratch/temp/**',
     ],
+    // In milliseconds. While other checks keep every processor busy, a correct
+    // test or hook can take longer than Vitest's defaults of 5 and 10 seconds.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

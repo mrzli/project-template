@@ -122,8 +122,9 @@ TypeScript code. A project's own files build on them and hold only what differs.
   "Checks").
 - `vitest.unit.config.ts`: a Vitest project named `unit`, which runs the tests
   in every `test/unit/` folder in Node and reads linked `@mrzli-jslib`
-  libraries from their source. It needs `vitest` where the file is, and does
-  nothing until a `vitest.config.ts` lists it in `projects`.
+  libraries from their source. Each test and each hook may take 30 seconds. It
+  needs `vitest` where the file is, and does nothing until a `vitest.config.ts`
+  lists it in `projects`.
 
 To turn off a rule that the base file sets for some paths only, such as
 `func-style` in `src/`, a project's file needs an entry in its `overrides`.
