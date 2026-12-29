@@ -70,8 +70,12 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Footprint:** `browser-app.md` of `apps/browser`.
 - **Depends on:** item 2.
 - **Model:** a fork of the session, since it is a few lines in one file.
-- **Status:** in progress.
-- **Times:** started 2026-12-29 22:26.
+- **Status:** integrated.
+- **Commits:** `f78e358`, `06e256b`.
+- **Times:** started 2026-12-29 22:26, integrated 2026-12-29 22:27, 1 min since 2026-12-29 22:26. The implementer ran 30 seconds.
+- **Measurements:** a fork on Opus 5.6, 193,704 tokens, no restarts, first run of the
+  checks passed. Review on Opus: 1 nit, 23 seconds, one fix round that applied the
+  suggested text exactly.
 
 ## Dropped
 
