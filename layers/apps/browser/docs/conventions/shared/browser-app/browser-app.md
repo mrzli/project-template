@@ -29,7 +29,13 @@ apps/web/
   browser's types, and names `vite/client` in `types`. A library that uses the
   browser's types extends the same file.
 - The `tsconfig.json` in the app's folder covers its `*.config.ts` files, which
-  run in Node.
+  run in Node. It extends `tsconfig.node.base.json`, which adds Node's types and
+  allows `.ts` at the end of an import, which Node needs to load a file as it is.
+  Any other folder whose code runs only in Node extends the same file, and its
+  package lists `@types/node`.
+- The `tsconfig.json` of page tests extends `tsconfig.browser.base.json` and names
+  `node` in `types`, since the tests run in Node and also hold code that runs in
+  the page.
 - A folder with a `playwright.config.ts` has page tests, which `bin/dev verify`
   finds and runs. Every app has one.
 - `libs/testing/page-test/` must be a package of the workspace, so the

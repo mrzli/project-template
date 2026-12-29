@@ -1,8 +1,12 @@
 {
-  "description": "An app that runs in a browser, without a framework: Vite, browser compiler options, a starting page, and a check that opens each app's page in a headless browser and fails on errors.",
+  "description": "An app that runs in a browser, without a framework: Vite, compiler options for the browser and for Node, a starting page, and a check that opens each app's page in a headless browser and fails on errors.",
   "requires": ["base", "tooling", "languages/typescript", "workspaces/typescript"],
   "owned": {
-    "files": [".playwright/cli.config.json", "tsconfig.browser.base.json"],
+    "files": [
+      ".playwright/cli.config.json",
+      "tsconfig.browser.base.json",
+      "tsconfig.node.base.json"
+    ],
     "folders": [
       "docs/conventions/shared/browser-app",
       "libs/testing/page-test",

@@ -10,7 +10,7 @@ its `sync.json`:
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
 | `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options, lint rules and unit test configuration. |
 | `workspaces/typescript` | `base`, `tooling`, `languages/typescript` | A TypeScript monorepo: a Bun workspace with a starting package, one version of each dependency, and its format, lint, type and test checks. |
-| `apps/browser` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript` | An app that runs in a browser, without a framework: Vite, browser compiler options, a starting page, and a check that opens each app's page in a headless browser and fails on errors. |
+| `apps/browser` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript` | An app that runs in a browser, without a framework: Vite, compiler options for the browser and for Node, a starting page, and a check that opens each app's page in a headless browser and fails on errors. |
 | `languages/rust` | `base`, `tooling` | Rust: a Cargo workspace with a starting program, a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
 
 What each layer gives a project:
@@ -72,6 +72,8 @@ What each layer gives a project:
     `--port`;
   - `tsconfig.browser.base.json`, the compiler options of code that runs in a
     browser;
+  - `tsconfig.node.base.json`, the compiler options of code that runs in Node, such
+    as an app's configuration files;
   - `.playwright/cli.config.json`, which makes `playwright cli`, the
     command-line tool that agents look at a page with, use the same browser;
   - the rules in `docs/conventions/shared/browser-app/`.

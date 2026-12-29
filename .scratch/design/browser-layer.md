@@ -67,6 +67,7 @@ Requires `workspaces/typescript`.
 | File | Kind | Holds |
 | --- | --- | --- |
 | `tsconfig.browser.base.json` | owned | extends `tsconfig.base.json`, adds the DOM to `lib` |
+| `tsconfig.node.base.json` | owned | extends `tsconfig.base.json`, adds Node's types and allows `.ts` in imports |
 | `tools/src/browser/`, its tests | owned | the program behind the check and `serve` |
 | `libs/testing/page-test/` | owned | the package `@project-template/testing-page-test`: Playwright's configuration, the `test` that fails on page errors, and the tests of both |
 | `.playwright/cli.config.json` | owned | makes `playwright cli` use the headless Chromium |
