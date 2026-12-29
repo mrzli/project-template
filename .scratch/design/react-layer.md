@@ -15,14 +15,26 @@ Under discussion since 2026-12-29. Only what "Agreed" lists is decided.
 - An app with a router leaves out `appType: 'mpa'`, so Vite answers each path with
   `index.html`, and the page tests catch a missing script. No plugin for it. Agreed on
   2026-12-29.
+- Two sibling layers on the shared parent `apps/browser`. The parent keeps Vite, the page
+  tests, `serve` and the rules, and starts no page. One sibling starts a page without
+  React. The other starts a page with React and holds React's rules and settings. Agreed
+  on 2026-12-29.
+  - Both start `apps/web/`. Two layers may start the same file, and a project may take
+    only one of them: `create` and `add` refuse both together.
+  - `verify-layers` checks two projects, one for each sibling.
+  - `add` leaves the starting page out of a project that has apps of its own, such as
+    `nereus`.
+  - Rejected: a React layer that replaces the starting files of `apps/browser`, since it
+    would list every one of them. A React app in a folder of its own, since each new
+    project would delete the other one. A React layer without a page, since each project
+    would convert the plain one by hand.
 
 Rejected: the React rules in `browser-app.md`, which projects without React get too, and
 waiting longer.
 
 ## Open
 
-- How a project gets a React page, since two layers may not start the same path in
-  `apps/web/`.
+- The names of the two siblings.
 - Whether Tailwind, the controls library and `resolve.dedupe` belong to it.
 - `react/exhaustive-effect-dependencies`, and where the contexts sit, both in backlog
   item 4.
