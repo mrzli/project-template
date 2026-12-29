@@ -96,6 +96,11 @@ import `expect` and `test` from `@project-template/testing-page-test`, not from
   a heading. A problem that comes after the test's end is not seen.
 - The problems of a browser context that the test makes itself, with
   `browser.newContext()`, are not seen.
+- A program outside the page tests, such as one that opens every page of a running
+  server, gets the same problems with `collectProblems(context)` from
+  `@project-template/testing-page-test/collect-problems`. Call it before the
+  context opens a page. The list that it gives grows as problems come. Node loads
+  this entry as it is.
 - Two parts rely on what Playwright does not document, and a test covers each:
   Playwright loads the TypeScript source of
   `@project-template/testing-page-test`, which every page test covers, and a

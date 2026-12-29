@@ -1,7 +1,8 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
 import { expect, test as base } from '@playwright/test';
 
-import { collectProblems, missingProblems, unexpectedProblems } from './page-problems';
+import { collectProblems } from './collect-problems';
+import { missingProblems, unexpectedProblems } from './page-problems';
 
 export { expect };
 
