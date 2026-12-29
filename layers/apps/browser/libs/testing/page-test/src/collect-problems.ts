@@ -1,10 +1,11 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
 import type { BrowserContext, ConsoleMessage, Request, Response } from '@playwright/test';
 
-// What goes wrong in the pages of a browser context, as lines to show. It is an
-// entry of the package of its own, for the page tests and for programs outside
-// of them. Node loads this file as it is, by leaving out its types, so it imports
-// only types.
+// What goes wrong in the pages of a browser context, as lines to show. This file
+// is an entry of the package of its own, for the page tests and for programs
+// outside of them. Node loads it as it is, by leaving out its types, so it
+// imports no other file of this package, which Node would find only with a file
+// extension.
 
 // The kinds of resource that a page never gets as an HTML page. A server that
 // answers every unknown path with index.html, as Vite does for an app with a

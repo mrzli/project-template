@@ -65,7 +65,9 @@ What each layer gives a project:
   - `libs/testing/page-test/`, the package `@project-template/testing-page-test`,
     with Playwright's configuration for an app's page tests, and a `test` that
     fails when a page reports an error, such as an uncaught error, a
-    `console.error` or a missing file;
+    `console.error` or a missing file, and
+    `collectProblems()`, which gives a program outside the page tests the same
+    errors;
   - `tools/src/browser/`, the program that downloads the browser, runs the page
     tests of every folder with a `playwright.config.ts`, and serves an app
     while it is changed, each on a free port, or an app on the port given with
