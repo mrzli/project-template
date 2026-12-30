@@ -51,8 +51,8 @@ Agreed on 2026-12-21:
 `.scratch/design/typescript-layer.md` has the design: `languages/typescript`
 for what all TypeScript code shares, and a new `workspaces/typescript` for a
 monorepo, both agreed and built. The lab took them on 2026-12-22, with every
-lint rule on. The React layer is being designed since 2026-12-29, when `nereus` became
-the second React project on the template: `.scratch/design/react-layer.md`.
+lint rule on. The React layer, `apps/browser-react`, is built since 2026-12-30, by
+`.scratch/design/react-layer.md`. Neither `nereus` nor the lab has taken it yet.
 `flashcards-fe` uses React too, but the user does not want it on the template yet
 (2026-12-22).
 
@@ -88,17 +88,9 @@ Found by the lab's move to the TypeScript layers, and not decided yet:
   `@js-temporal/polyfill`, and a unit test failed. The lab sets
   `resolve.dedupe` in its own `vitest.config.ts`. The list depends on what a
   project shares with its libraries, so `vitest.unit.config.ts` cannot simply
-  hold it. The React layer needs the same for React, so its design is the place
-  to decide it.
+  hold it. The React layer settles it for apps, whose `vite.config.ts` the project
+  owns, but not for unit tests.
 
-- **`react/exhaustive-effect-dependencies`.** It rejects a dependency that the
-  effect does not read, while the lab's effects often list one only as the
-  trigger to run again, such as a retry counter. The lab has 12 inline
-  exceptions, each with its reason. A question for the React layer's design.
-- **Import cycles in an app.** Most came from the entry point and the React
-  contexts sharing a folder: the entry point imports the router, which imports
-  the pages, which read the contexts. The lab keeps the contexts in `src/app/`,
-  apart from `src/setup/`. The React layer's design may state such a rule.
 - **Exceptions that stay the lab's own.** Files that draw on a canvas may set
   properties of a parameter named `context` (`no-param-reassign`), and five
   functions turn off `typescript/no-unsafe-type-assertion`, each with a reason.
@@ -149,15 +141,16 @@ The layer `apps/browser` is built, slice 1 of `.scratch/design/browser-layer.md`
 Since 2026-12-29, its starting page is in a layer of its own, `apps/browser-plain`.
 The user's browser game, `~/projects/personal/mrzli/nereus`, started from it and
 reports what does not fit; item 14 is its first report. The lab may take the layer
-after that, if the user wants. The design splits the React layer of item 4 in two:
-the browser's parts, built, and React's on top when that layer is due.
+after that, if the user wants. React's parts are in the layer `apps/browser-react`, on
+top of it.
 
 ## 13. One unit for listing a project's files through Git
 
 `tools/src/typescript/type-check.ts` in `workspaces/typescript`,
 `tools/src/browser/config-folders.ts` in `apps/browser`, and
 `src/bootstrap/workspace.ts` and `src/imports/check-imports.ts` in `tooling`
-each list files with `git ls-files`, without the deleted ones and duplicates.
+each list files with `git ls-files`, without the deleted ones and duplicates. So does
+`appManifests` in `tools/src/run-add.ts`, in this repository's own program.
 Found by the review of the browser layer. One function in `src/bootstrap/` could
 serve all four. It changes files that every project gets at its next sync, so it
 was left out of that layer's work.

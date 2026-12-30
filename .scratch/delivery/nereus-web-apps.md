@@ -170,8 +170,14 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
   tests, the README where it describes `add`.
 - **Depends on:** items 5 and 6.
 - **Model:** with item 8.
-- **Status:** in progress.
-- **Times:** started 2026-12-30 01:26.
+- **Status:** integrated.
+- **Commits:** `f661d80`.
+- **Times:** started 2026-12-30 01:26, integrated 2026-12-30 01:42, 16 min since 2026-12-30 01:26, with item 8. The implementer ran
+  864 seconds for both.
+- **Measurements, for both:** Opus, 315,489 tokens, no restarts. The first run of the checks
+  failed on a test fixture for item 7 and on lint for item 8. Review on Opus: 2 minor, 5
+  nits, 132 seconds. One fix round applied the nits as suggested, and the minor findings,
+  both on the backlog, were fixed at the integration.
 
 ## 8. The layer `apps/browser-react`
 
@@ -201,7 +207,9 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Depends on:** item 7.
 - **Model:** Opus, since how the lint rules reach a project's `.oxlintrc.json` is open.
   One agent does 7 and 8 in order.
-- **Status:** in progress.
+- **Status:** integrated. A merged JSON file can now name `lists`, so that a sync adds the
+  React lint rules to `extends` in a project's `.oxlintrc.json`.
+- **Commits:** `f013899`, `07e3b99`.
 - **Times:** started with item 7.
 
 ## Dropped
