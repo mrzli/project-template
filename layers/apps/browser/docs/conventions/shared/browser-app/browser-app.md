@@ -34,9 +34,10 @@ apps/web/
   browser's types, and names `vite/client` in `types`. A library that uses the
   browser's types extends the same file.
 - The `tsconfig.json` in the app's folder covers its `*.config.ts` files, which
-  run in Node. It extends `tsconfig.node.base.json`, which adds Node's types and
-  allows `.ts` at the end of an import, for code that Node runs as it is. Other
-  code leaves the extension out, as the TypeScript rules say.
+  run in Node. It extends `tsconfig.node.base.json`, which adds the types of
+  Node and of the global `Temporal`, and allows `.ts` at the end of an import,
+  for code that Node runs as it is. Other code leaves the extension out, as the
+  TypeScript rules say.
   Any other folder whose code uses Node's types, and not the browser's, extends
   the same file instead of naming `node` in its own `types`, and its package
   lists `@types/node`.

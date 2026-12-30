@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "lib": ["es2025", "esnext.temporal"],
     "types": ["node"],
     // Node loads a file as it is only when each relative import has its extension.
     "allowImportingTsExtensions": true
