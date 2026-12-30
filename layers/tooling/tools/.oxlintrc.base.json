@@ -55,8 +55,13 @@
     "no-restricted-globals": [
       "error",
       {
-        "name": "Date",
-        "message": "Do not use Date. Use Temporal: see docs/conventions/shared/typescript/code-style.md."
+        "globals": [
+          {
+            "name": "Date",
+            "message": "Do not use Date. Use Temporal: see docs/conventions/shared/typescript/code-style.md."
+          }
+        ],
+        "checkGlobalObject": true
       }
     ],
     "typescript/no-restricted-types": [

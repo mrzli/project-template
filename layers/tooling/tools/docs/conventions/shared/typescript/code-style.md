@@ -47,8 +47,9 @@ package's Oxlint configuration, outside the entry point.
     gives the reason.
 
 Oxlint enforces `null` with `unicorn/no-null` and the parameters with
-`no-param-reassign`. It refuses `Date` as a value with `no-restricted-globals`
-and as a type with `typescript/no-restricted-types`.
+`no-param-reassign`. It refuses `Date` as a value with `no-restricted-globals`,
+also through a global object, as in `globalThis.Date`, and as a type with
+`typescript/no-restricted-types`. The type `globalThis.Date` is a review check.
 
 ## Types
 
