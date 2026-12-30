@@ -4,6 +4,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import {
+  bunVersionProblemOrUndefined,
   type DevOutput,
   ensureNever,
   ensureToolPackages,
@@ -86,6 +87,11 @@ const output: DevOutput = {
 };
 
 async function main(words: readonly string[]): Promise<number> {
+  const versionProblem = bunVersionProblemOrUndefined(Bun.version);
+  if (versionProblem !== undefined) {
+    output.err(`bin/dev: ${versionProblem}`);
+    return 1;
+  }
   // Git sets variables that name a repository for its hooks and for the
   // commands of rebase --exec. No program runs with them, so that none acts on
   // that repository from another folder: every program from here on, also the

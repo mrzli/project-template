@@ -1,9 +1,10 @@
 // Copied from mrzli/project-template by its sync. Edit it there.
 // The start-up of bin/dev, which src/dev.ts runs before the project's
-// commands: it removes Git's repository variables from the environment, finds
-// the owner folder, links the libraries, installs the tools' packages, and
-// starts again after an install. It imports nothing from the tools' packages or
-// from the project's code.
+// commands: it checks Bun's version, removes Git's repository variables from
+// the environment, finds the owner folder, links the libraries, installs the
+// tools' packages, and starts again after an install. It imports nothing from
+// the tools' packages or from the project's code.
+export { bunVersionProblemOrUndefined } from './bun-version';
 export type { DevInput, DevOutput, ProcessEvents, StopSignal } from './dev-input';
 export {
   installEffects,

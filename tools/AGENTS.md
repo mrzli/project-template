@@ -30,7 +30,9 @@ and its layers. Only `project-template` writes it.
 1. `bin/dev` runs `src/dev.ts` with Bun, without loading a `.env`, and with
    the `@mrzli-jslib/source` condition, so linked libraries resolve to their
    TypeScript source and need no build.
-2. `src/dev.ts` removes from the environment Git's repository variables,
+2. `src/dev.ts` checks Bun's version. When it is older than the minimum in
+   `src/bootstrap/bun-version.ts`, `bin/dev` reports it and exits 1.
+3. `src/dev.ts` removes from the environment Git's repository variables,
    those that `git rev-parse --local-env-vars` lists, such as `GIT_DIR`. Git
    sets some for its hooks and for the commands of `git rebase --exec`, and a
    Git command that inherits them acts on their repository, whatever folder it
@@ -39,7 +41,7 @@ and its layers. Only `project-template` writes it.
    list, `bin/dev` reports it and exits 1. Then `src/dev.ts` finds the main
    checkout through Git's common folder, so a worktree finds it too, and the
    owner folder: `mrzli-jslib` two levels above the main checkout.
-3. Except for the shell's completion, `src/bootstrap/` checks the install. It
+4. Except for the shell's completion, `src/bootstrap/` checks the install. It
    makes `.links/mrzli-jslib` a real folder that holds one symbolic link to
    each library linked as `link:.links/mrzli-jslib/<name>`, each to
    `<owner folder>/<name>`, and nothing else, after checking that each of
@@ -51,12 +53,12 @@ and its layers. Only `project-template` writes it.
    from what it finds, and does it through the effects. Then it runs
    `bun install --frozen-lockfile` when the packages are missing or came from
    another lockfile, manifest or checkout.
-4. After an install, `src/dev.ts` runs the same words again in a new process,
+5. After an install, `src/dev.ts` runs the same words again in a new process,
    because Bun does not always find packages installed after it started. The
    new process finds them installed. If it would install again, it stops
    instead of looping. When `bin/dev` runs as the child of another with an
    IPC channel, the new process's messages go on to that parent.
-5. `src/dev.ts` imports `src/run-dev.ts`, the project's program, only then,
+6. `src/dev.ts` imports `src/run-dev.ts`, the project's program, only then,
    and calls its `runDev(input)`. The input holds all the process state that
    the commands may use (`src/bootstrap/dev-input.ts`) and the output.
 
