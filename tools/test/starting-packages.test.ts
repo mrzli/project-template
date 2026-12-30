@@ -18,10 +18,17 @@ const TYPESCRIPT_FILES = {
   'libs/greeting/src/index.ts': 'export {};\n',
 };
 
+const APP_FILES = {
+  'apps/web/package.json': '{}\n',
+  'apps/web/src/main.ts': 'export {};\n',
+  'app.config.ts': 'export {};\n',
+};
+
 const LAYERS = layersOf(
   layerOf('base', { starting: ['README.md'] }, { 'README.md': '# {{name}}\n' }),
   layerOf('languages/rust', { starting: Object.keys(FILES) }, FILES),
   layerOf('workspaces/typescript', { starting: Object.keys(TYPESCRIPT_FILES) }, TYPESCRIPT_FILES),
+  layerOf('apps/page', { starting: Object.keys(APP_FILES) }, APP_FILES),
 );
 const STARTING = combineLayers(LAYERS, [
   'base',
@@ -65,7 +72,7 @@ describe('starting-packages', () => {
     ];
     for (const { description, input, expected } of EXAMPLES) {
       it(description, () => {
-        const actual = leftOutStartingFiles(LAYERS, STARTING, projectWith(input));
+        const actual = leftOutStartingFiles(LAYERS, STARTING, projectWith(input), []);
         expect(actual.map(({ path }) => path)).toEqual([...expected]);
       });
     }
@@ -81,7 +88,7 @@ describe('starting-packages', () => {
         const files = Object.fromEntries(paths.map((path) => [path, 'x']));
         const layers = layersOf(layerOf(layer, { starting: paths }, files));
         const { starting } = combineLayers(layers, [layer]);
-        const actual = leftOutStartingFiles(layers, starting, projectWith([manifest]));
+        const actual = leftOutStartingFiles(layers, starting, projectWith([manifest]), []);
         expect(actual.map(({ path }) => path)).toEqual(
           paths.filter((path) => /^(apps|libs)\//.test(path)),
         );
@@ -90,14 +97,49 @@ describe('starting-packages', () => {
     });
 
     it('names the manifest that is the reason', () => {
-      const actual = leftOutStartingFiles(LAYERS, STARTING, projectWith(['Cargo.toml']));
+      const actual = leftOutStartingFiles(LAYERS, STARTING, projectWith(['Cargo.toml']), []);
       expect(actual[0]).toEqual({ path: 'apps/cli/Cargo.toml', manifest: 'Cargo.toml' });
     });
 
     it('leaves out none when the Rust layer is not added', () => {
       const { starting } = combineLayers(LAYERS, ['base']);
-      const actual = leftOutStartingFiles(LAYERS, starting, projectWith(['Cargo.toml']));
+      const actual = leftOutStartingFiles(LAYERS, starting, projectWith(['Cargo.toml']), []);
       expect(actual).toEqual([]);
+    });
+
+    describe('with an app', () => {
+      const { starting } = combineLayers(LAYERS, ['languages/rust', 'apps/page']);
+      const own = ['apps/api/package.json', 'apps/shop/package.json'];
+
+      it('leaves out none of it in a project without an app', () => {
+        expect(leftOutStartingFiles(LAYERS, starting, projectWith([]), [])).toEqual([]);
+      });
+
+      it('leaves out the app, and neither its other files nor the Rust program, naming an app of the project', () => {
+        const actual = leftOutStartingFiles(LAYERS, starting, projectWith([]), own);
+        expect(actual).toEqual([
+          { path: 'apps/web/package.json', manifest: 'apps/api/package.json' },
+          { path: 'apps/web/src/main.ts', manifest: 'apps/api/package.json' },
+        ]);
+      });
+
+      it('does not count a file that the project has as left out', () => {
+        const existing = projectWith(['apps/web/package.json']);
+        const actual = leftOutStartingFiles(LAYERS, starting, existing, ['apps/web/package.json']);
+        expect(actual.map(({ path }) => path)).toEqual(['apps/web/src/main.ts']);
+      });
+
+      it('leaves out the app that the real layer starts', async () => {
+        const path = new URL('../../layers/apps/browser-plain/sync.json', import.meta.url).pathname;
+        const read = readLayerManifest(await Bun.file(path).text());
+        const paths = read.kind === 'manifest' ? read.manifest.starting : [];
+        const files = Object.fromEntries(paths.map((file) => [file, 'x']));
+        const layers = layersOf(layerOf('apps/browser-plain', { starting: paths }, files));
+        const real = combineLayers(layers, ['apps/browser-plain']).starting;
+        const actual = leftOutStartingFiles(layers, real, projectWith([]), own);
+        expect(actual.map((file) => file.path)).toEqual([...paths]);
+        expect(actual).not.toEqual([]);
+      });
     });
   });
 });

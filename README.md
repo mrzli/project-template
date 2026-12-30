@@ -372,8 +372,10 @@ layers to add. It:
    and reports them. A project with its own root `Cargo.toml` gets no
    starting program from `languages/rust`, and one with its own root
    `package.json` no starting package from `workspaces/typescript`, since it
-   may be outside the project's own workspace. `add` reports the files it left
-   out.
+   may be outside the project's own workspace. A project with an app of its own,
+   a `package.json` in a folder of `apps/`, gets no starting app, such as the
+   page of `apps/browser-plain`, but everything else of the layer. `add` reports
+   the files it left out.
 3. Writes `.project-template.json` with the newest commit of this repository
    that changed `layers/`, and the project's layers, and removes the old
    marker.
@@ -411,8 +413,7 @@ layers to add. It:
    In a project that takes `apps/browser`, the `workspaces` list in the root
    `package.json` must match `libs/testing/page-test` and each app, such as the
    `apps/web/` that `apps/browser-plain` starts. Without that, the install or
-   the type check fails. A project that has its own pages leaves
-   `apps/browser-plain` out.
+   the type check fails.
 
 It commits nothing.
 

@@ -65,7 +65,9 @@ them. The layers are data; the program reads them, and `create`, `add` and
   `Cargo.toml`, and for the pinned Rust version, which `update-deps` moves from
   Rust's list of releases at `static.rust-lang.org`; and
   `workspaces/typescript`, for the starting package that `add` leaves out of a
-  project with its own `package.json`. They read the npm
+  project with its own `package.json`. `add` finds a starting app by its
+  `package.json` in `apps/`, whichever layer it comes from, and leaves it out of a
+  project with an app of its own. The programs read the npm
   versions in every layer's `package.json`, of which the template allows one
   per package, and install a project's root packages whenever they write a
   `package.json` there, whichever layer it comes from. They also read the

@@ -115,8 +115,10 @@ layer's.
   given layers that the project lacks (without the starting program of
   `languages/rust` when the project has its own root `Cargo.toml`, and the
   starting package of `workspaces/typescript` when it has its own root
-  `package.json`, since they may be outside its workspace; it reports them as
-  left out),
+  `package.json`, since they may be outside its workspace, and without a
+  starting app, such as the page of `apps/browser-plain`, when the project has
+  an app of its own, a `package.json` in a folder of `apps/`; it reports them
+  as left out),
   `{{description}}` filled with a fill mark for the description, and the
   marker with the project's layers followed by the given ones. It runs the
   install at the root when it wrote a `package.json` outside `tools/`, and
@@ -338,7 +340,7 @@ through the copy check, so run `bin/dev verify` after changing it.
 - `src/cargo-name.ts`: the project names that Cargo refuses for the starting
   program of the `languages/rust` layer.
 - `src/starting-packages.ts`: which starting files of the layers that start a
-  workspace `add` leaves out.
+  workspace or an app `add` leaves out.
 - `src/repo.ts`: the policy of `repo create`: the `gh` and `git` steps and
   what their answers mean.
 - `src/run-repo-create.ts`: `repo create`, and `createRepository`, which

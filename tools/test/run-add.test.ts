@@ -155,6 +155,61 @@ describe('run-add', () => {
       });
     });
 
+    describe('with a layer that starts an app', () => {
+      const target = '/work/mrzli/my-app';
+      const args = { ...ARGS, layers: ['base', 'page'] };
+      const files = {
+        ...LAYER_FILES,
+        '/repo/layers/page/sync.json': JSON.stringify(
+          manifestOf({
+            requires: ['base'],
+            owned: { files: ['page.json'], folders: [] },
+            starting: ['apps/web/package.json', 'apps/web/index.html'],
+          }),
+        ),
+        '/repo/layers/page/page.json': '{}\n',
+        '/repo/layers/page/apps/web/package.json': '{ "name": "@{{name}}/web" }\n',
+        '/repo/layers/page/apps/web/index.html': '<h1>{{name}}</h1>\n',
+      };
+      const listed = "git ls-files of the project's apps";
+
+      it('writes the app into a project without one, also after its last one was deleted', async () => {
+        const world = worldOf({
+          kinds: KINDS,
+          files: { ...files, [`${target}/package.json`]: '{}\n' },
+          stdout: { [listed]: 'apps/old/package.json\0', 'git rev-parse': `${target}/.git\n` },
+        });
+        expect(await runAdd(PLACES, args, world.effects)).toBe(0);
+        expect(world.done).toContain(`write ${target}/apps/web/index.html 755: <h1>my-app</h1>\n`);
+        expect(world.shown.some((line) => line.includes('left out'))).toBe(false);
+      });
+
+      it('leaves the app out of a project with an app under another name, and adds the rest', async () => {
+        const world = worldOf({
+          kinds: KINDS,
+          files: { ...files, [`${target}/apps/shop/package.json`]: '{}\n' },
+          stdout: { [listed]: 'apps/shop/package.json\0' },
+        });
+        expect(await runAdd(PLACES, args, world.effects)).toBe(0);
+        expect(world.done.some((line) => line.includes('apps/web'))).toBe(false);
+        expect(world.done).toContain(`write ${target}/page.json 755: {}\n`);
+        expect(world.shown.filter((line) => line.includes('left out'))).toEqual([
+          'out:   left out apps/web/package.json, since the project has its own apps/shop/package.json',
+          'out:   left out apps/web/index.html, since the project has its own apps/shop/package.json',
+        ]);
+      });
+
+      it('refuses, and writes nothing, when Git cannot list the apps', async () => {
+        const world = worldOf({ kinds: KINDS, files, failing: [listed] });
+        expect(await runAdd(PLACES, args, world.effects)).toBe(1);
+        expect(world.done).toEqual([]);
+        expect(world.shown).toEqual([
+          `err: ${listed} failed`,
+          'err: add failed; nothing was written',
+        ]);
+      });
+    });
+
     describe('with a folder name that starts with a dot', () => {
       const META: World['kinds'] = {
         '/work/mrzli/.meta': 'folder',

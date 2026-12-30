@@ -32,6 +32,7 @@ import { changesProblem, readTemplateCommit, type TemplateCommitEffects } from '
 // layers, as a sync would, copies the starting files of the layers added that
 // the project lacks and keeps the ones it has, without the package that a layer
 // starts in its workspace when the project has the workspace's root manifest,
+// and without the app that a layer starts when the project has one of its own,
 // and records the template's newest commit and the layers in the marker file. It runs bun
 // install at the root when it writes a package.json outside tools/, then the
 // project's own bin/dev verify when the project has the tooling layer, and
@@ -112,7 +113,11 @@ export async function runAdd(
   const combined = combineLayers(layers, all);
   const added = combineLayers(layers, args.layers).starting;
   const existing = await readSetFiles(checkoutFiles(target, effects), combined, [...added.keys()]);
-  const leftOut = leftOutStartingFiles(layers, added, existing);
+  const ownApps = await appManifests(target, effects);
+  if (ownApps.problem !== undefined) {
+    return refuse(effects, [ownApps.problem]);
+  }
+  const leftOut = leftOutStartingFiles(layers, added, existing, ownApps.paths);
   const leftOutPaths = leftOut.map(({ path }) => path);
   const starting = new Map([...added].filter(([path]) => !leftOutPaths.includes(path)));
   const folderNameProblems = [
@@ -218,6 +223,38 @@ async function targetProblems(target: string, effects: AddEffects): Promise<stri
       ? [`${target} is not a Git repository: it has no .git`]
       : []),
   ];
+}
+
+// The package.json files below the folders of the project's apps/, relative to
+// the project and sorted, among the files that Git tracks or would track, or the
+// problem.
+async function appManifests(
+  target: string,
+  effects: AddEffects,
+): Promise<{ readonly problem: string | undefined; readonly paths: readonly string[] }> {
+  const { problem, stdout } = await effects.runStepCaptured({
+    name: "git ls-files of the project's apps",
+    cwd: target,
+    argv: [
+      'git',
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--',
+      ':(glob)apps/*/**/package.json',
+    ],
+  });
+  const paths: string[] = [];
+  // Git lists a file with a merge conflict more than once.
+  for (const path of new Set(stdout.split('\0').filter((listed) => listed !== ''))) {
+    // Git also lists a tracked file that the checkout has deleted.
+    if ((await effects.readText(join(target, path))) !== undefined) {
+      paths.push(path);
+    }
+  }
+  return { problem, paths: paths.toSorted() };
 }
 
 function refuse(effects: AddEffects, problems: readonly string[]): number {
