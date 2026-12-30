@@ -9,7 +9,7 @@ enforce some of them, as each section says. The rest are review checks.
 
 ## Design
 
-- A unit reads no effect directly, such as `Math.random`, `Date.now`,
+- A unit reads no effect directly, such as `Math.random`, `Temporal.Now`,
   `performance.now`, `crypto.randomUUID`, `crypto.getRandomValues`,
   `process.env`, `process.argv` or `process.cwd()`. Only the program's entry
   point reads them and passes the values down.
@@ -35,9 +35,20 @@ package's Oxlint configuration, outside the entry point.
 - Use `undefined` for a missing value, not `null`. A function may accept
   `null` where its callers' values hold it, such as a function that checks
   for `null`.
+- Use `Temporal`, never `Date`. A count of milliseconds is fine as a plain
+  `number`.
+  - Code that runs in a browser, also a library that may run there, imports
+    `Temporal` from `@js-temporal/polyfill` until `Temporal` is common in all
+    browsers. That most browsers have it is not enough.
+  - Code that only Node or Bun runs uses the global `Temporal`, whose types
+    come from `esnext.temporal` in `lib`.
+  - Where an interface only takes or gives a `Date`, such as one of Node,
+    convert right there, and disable the Oxlint rule with a comment that
+    gives the reason.
 
 Oxlint enforces `null` with `unicorn/no-null` and the parameters with
-`no-param-reassign`.
+`no-param-reassign`. It refuses `Date` as a value with `no-restricted-globals`
+and as a type with `typescript/no-restricted-types`.
 
 ## Types
 
