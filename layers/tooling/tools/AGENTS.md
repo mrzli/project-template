@@ -138,8 +138,9 @@ exports `checkImports`, for a project's own command that checks another folder.
   reads the rest: the arguments, the environment, which it passes down without
   Git's repository variables (above), the working folder, the system's
   temporary folder, the processor count, the script's location, the clock, the
-  channel to a parent `bin/dev`, the stop signals and the exit event, and
-  ending the process. It passes them down in `runDev`'s input: the main
+  channel to a parent `bin/dev`, the stop signals and the exit event, ending
+  the process, and Bun's version, which it only checks. It passes the others
+  down in `runDev`'s input: the main
   checkout, found through Git, as `mainCheckout`, and the owner folder derived
   from it as `ownerFolder`, the temporary folder as `temporaryFolder`, the
   processor count as `processors`, the clock and the channel as `now` and
