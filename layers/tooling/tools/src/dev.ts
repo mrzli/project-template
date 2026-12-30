@@ -147,7 +147,7 @@ async function main(words: readonly string[]): Promise<number> {
     interactive: process.stdin.isTTY ?? false,
     restart,
     output,
-    now: () => Date.now(),
+    now: () => Temporal.Now.instant().epochMilliseconds,
     sendToParent,
     events: process,
     exit: (code) => process.exit(code),

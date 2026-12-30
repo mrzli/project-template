@@ -3,12 +3,17 @@ import { describe, expect, it } from 'bun:test';
 
 import { logFileName, logsToRemove } from '../../src/logged-runs/log-files';
 
-const start = new Date('2026-11-12T10:15:02.113Z');
+const start = Temporal.Instant.from('2026-11-12T10:15:02.113Z');
 
 describe('log-files', () => {
   describe('logFileName()', () => {
     it('names a log by its start in UTC and the branch', () => {
       expect(logFileName(start, 'temp-folder', 1)).toBe('2026-11-12T101502113Z-01-temp-folder.log');
+    });
+
+    it('keeps the milliseconds of a start on a whole second', () => {
+      const wholeSecond = Temporal.Instant.from('2026-11-12T10:15:02Z');
+      expect(logFileName(wholeSecond, undefined, 1)).toBe('2026-11-12T101502000Z-01.log');
     });
 
     it('leaves out a missing or empty branch', () => {
