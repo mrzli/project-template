@@ -15,7 +15,8 @@ work spans several units. Reviews run on the most capable tier.
   person are among the values read once near the entry point and passed down.
 - Footprint: that file and its copy in `docs/conventions/shared/base/`.
 - Depends on: none.
-- Status: in progress. Started: 2026-12-30 14:52.
+- Status: integrated. Started: 2026-12-30 14:52.
+- Commits: e7a7ed6, c31209d.
 
 ## 2. The tools without `Date`
 
@@ -33,7 +34,8 @@ work spans several units. Reviews run on the most capable tier.
   release date that is no real day must not newly make `rust-version.ts` throw.
 - Footprint: `layers/tooling/tools/`, `tools/`.
 - Depends on: 1, for the order of syncs only.
-- Status: agreed.
+- Status: integrated.
+- Commits: bf6466a, 242dc28, 3a6be7f, 2c3601a, and the sync a62bbd8.
 
 ## 3. The rule of Temporal, and its lint
 
@@ -54,4 +56,13 @@ work spans several units. Reviews run on the most capable tier.
 - Footprint: `layers/languages/typescript/`, its copies in `layers/tooling/tools/`
   and `tools/`, `layers/apps/browser/`.
 - Depends on: 2, since the lint would refuse the tools' `Date`.
-- Status: agreed.
+- Status: integrated.
+- Commits: 064b6c0, 2bcf363, 20d1348, 621ba86, and the sync a62bbd8.
+
+## Times and measurements, for the three items together
+
+- Integrated: 2026-12-30 14:57, 5 min since 2026-12-30 14:52. The implementer ran for 260 s.
+- Implementer: Sonnet 5.6, 146,280 tokens, no restarts. Its first run of the
+  checks failed on the format of two files. Review: Opus 5.6, about 1 minute,
+  0 blocking, 0 major, 2 minor, 1 nit, one fix round.
+- `bin/dev verify` and `bin/dev verify-layers` passed on the final tree.
