@@ -136,12 +136,25 @@ function releaseDays(manifests: string): ReadonlyMap<string, number> {
   const days = new Map<string, number>();
   for (const line of manifests.split('\n')) {
     const [, date, version] = releaseManifest.exec(line.trim()) ?? [];
-    if (date !== undefined && version !== undefined) {
-      const day = Date.parse(`${date}T00:00:00Z`);
+    const day = date === undefined ? undefined : dayStart(date);
+    if (day !== undefined && version !== undefined) {
       days.set(version, Math.max(day, days.get(version) ?? day));
     }
   }
   return days;
+}
+
+// The start of a day such as 2026-02-28 in UTC, in milliseconds since the
+// epoch, or undefined when there is no such day, such as 2026-02-30.
+function dayStart(date: string): number | undefined {
+  try {
+    return Temporal.Instant.from(`${date}T00:00:00Z`).epochMilliseconds;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return undefined;
+    }
+    throw error;
+  }
 }
 
 // Orders two versions of three numbers, the older first.

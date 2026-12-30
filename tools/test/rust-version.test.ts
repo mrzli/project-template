@@ -2,6 +2,10 @@ import { describe, expect, it } from 'bun:test';
 
 import { rustChange, type RustSources, withRustVersion } from '../src/rust-version';
 
+function epochMs(time: string): number {
+  return Temporal.Instant.from(time).epochMilliseconds;
+}
+
 const HEADER = '# The template owns this file.\n[toolchain]\n';
 
 function toolchain(version: string): string {
@@ -17,7 +21,7 @@ const SOURCES: RustSources = {
   toolchain: toolchain('1.90.0'),
   bunfig: '[install]\nminimumReleaseAge = 259200 # 3 days in seconds\n',
   manifests: [release('2026-01-01', '1.90.0'), release('2026-02-10', '1.91.0'), ''].join('\n'),
-  now: Date.parse('2026-03-01T00:00:00Z'),
+  now: epochMs('2026-03-01T00:00:00Z'),
 };
 
 describe('rust-version', () => {
@@ -32,12 +36,12 @@ describe('rust-version', () => {
         { description: 'moves to a newer release', input: {}, expected: '1.91.0' },
         {
           description: 'waits until the release age has passed since the end of the release day',
-          input: { now: Date.parse('2026-02-13T23:59:59Z') },
+          input: { now: epochMs('2026-02-13T23:59:59Z') },
           expected: undefined,
         },
         {
           description: 'takes a release whose age has just passed',
-          input: { now: Date.parse('2026-02-14T00:00:00Z') },
+          input: { now: epochMs('2026-02-14T00:00:00Z') },
           expected: '1.91.0',
         },
         {
@@ -76,6 +80,16 @@ describe('rust-version', () => {
               release('2026-02-01', 'stable'),
               release('2026-02-01', 'nightly'),
             ].join('\n'),
+          },
+          expected: undefined,
+        },
+        {
+          description: 'leaves out a release on a day that does not exist',
+          input: {
+            manifests: [release('2026-01-01', '1.90.0'), release('2026-02-30', '1.91.0')].join(
+              '\n',
+            ),
+            now: epochMs('2026-04-01T00:00:00Z'),
           },
           expected: undefined,
         },

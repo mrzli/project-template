@@ -193,7 +193,7 @@ function worldOf(world: World) {
       removeEmptyFolder: () => Promise.reject(new Error('no folder to remove')),
     },
     makeLink: () => Promise.resolve(),
-    now: () => Date.parse('2026-01-31T12:00:00Z'),
+    now: () => Temporal.Instant.from('2026-01-31T12:00:00Z').epochMilliseconds,
     fetchText: () =>
       Promise.resolve(
         world.offline === undefined
