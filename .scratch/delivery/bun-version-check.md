@@ -20,7 +20,8 @@ Suggested by the session of `trading-data`, and agreed by the user on
 - Footprint: `layers/tooling/tools/`, and its copies in `tools/`.
 - Depends on: none.
 - Model: a fork, since the change is small and settled.
-- Status: in progress. Started: 2026-12-30 15:10.
+- Status: integrated. Started: 2026-12-30 15:10.
+- Commits: 509e094, 25be355, 62c716f, 9576ff4, and the sync baa0ed5.
 
 ## 2. Refuse `Date` reached through a global object
 
@@ -33,4 +34,13 @@ Reported by the session of `mrzli-jslib`, and agreed by the user on 2026-12-30.
 - Footprint: `layers/languages/typescript/`, and its copies in
   `layers/tooling/tools/` and `tools/`.
 - Depends on: 1, since both sync the copies. The same fork does both.
-- Status: in progress, in the same run as item 1.
+- Status: integrated.
+- Commits: 5074856, 1919159, a3e2e45, 4b70541, 8fd1f0d, and the sync baa0ed5.
+
+## Times and measurements, for both items together
+
+- Integrated: 2026-12-30 15:15, 5 min since 2026-12-30 15:10. The fork ran for 167 s, and 45 s for the fixes.
+- Implementer: a fork on Opus 5.6, no restarts. Its first run of the checks
+  passed. Review: Opus, 50 s, 0 blocking, 0 major, 3 minor, 1 nit, one fix
+  round that applied the suggestions.
+- `bin/dev verify` and `bin/dev verify-layers` passed on the final code.
