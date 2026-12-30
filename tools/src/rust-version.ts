@@ -64,13 +64,13 @@ export type RustChange = RustChangeChange | RustChangeProblem;
 // The move of the pinned Rust version to the newest stable release that is at
 // least as old as the minimum release age. It never moves the version down.
 export function rustChange(sources: RustSources): RustChange {
-  const pinned = pinnedVersion(sources.toolchain);
+  const pinned = pinnedVersionOrUndefined(sources.toolchain);
   if (pinned === undefined) {
     return problem(
       'The Rust layer\'s rust-toolchain.toml must have one line such as channel = "1.90.0".',
     );
   }
-  const minimumAge = minimumReleaseAge(sources.bunfig);
+  const minimumAge = minimumReleaseAgeOrUndefined(sources.bunfig);
   if (minimumAge === undefined) {
     return problem(
       "The tooling layer's bunfig.toml must set install.minimumReleaseAge to a number of seconds.",
@@ -107,7 +107,7 @@ function problem(message: string): RustChangeProblem {
 
 // The version that a rust-toolchain.toml pins, or undefined when it does not
 // have exactly one channel line with a full version.
-function pinnedVersion(toolchain: string): string | undefined {
+function pinnedVersionOrUndefined(toolchain: string): string | undefined {
   const channels = [...toolchain.matchAll(channelLine)].map(([, channel]) => channel);
   const [version] = channels;
   return channels.length === 1 && version !== undefined && /^\d+\.\d+\.\d+$/.test(version)
@@ -117,7 +117,7 @@ function pinnedVersion(toolchain: string): string | undefined {
 
 // The minimumReleaseAge of a bunfig.toml, in seconds, or undefined when it
 // sets none that is usable.
-function minimumReleaseAge(bunfig: string): number | undefined {
+function minimumReleaseAgeOrUndefined(bunfig: string): number | undefined {
   let parsed: unknown;
   try {
     parsed = TOML.parse(bunfig);
@@ -131,12 +131,13 @@ function minimumReleaseAge(bunfig: string): number | undefined {
 
 // The day that each stable release in the list was published, as the start of
 // the day in milliseconds since the epoch, by version. A release published
-// again on a later day counts from that day.
+// again on a later day counts from that day. A line whose day does not exist
+// is left out.
 function releaseDays(manifests: string): ReadonlyMap<string, number> {
   const days = new Map<string, number>();
   for (const line of manifests.split('\n')) {
     const [, date, version] = releaseManifest.exec(line.trim()) ?? [];
-    const day = date === undefined ? undefined : dayStart(date);
+    const day = date === undefined ? undefined : dayStartOrUndefined(date);
     if (day !== undefined && version !== undefined) {
       days.set(version, Math.max(day, days.get(version) ?? day));
     }
@@ -146,7 +147,7 @@ function releaseDays(manifests: string): ReadonlyMap<string, number> {
 
 // The start of a day such as 2026-02-28 in UTC, in milliseconds since the
 // epoch, or undefined when there is no such day, such as 2026-02-30.
-function dayStart(date: string): number | undefined {
+function dayStartOrUndefined(date: string): number | undefined {
   try {
     return Temporal.Instant.from(`${date}T00:00:00Z`).epochMilliseconds;
   } catch (error) {
