@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // An effect may list a value only to run again when it changes, such as a
+    // retry counter.
+    "react/exhaustive-effect-dependencies": "off",
+    "react/only-export-components": ["error", { "allowConstantExport": true }],
+    // A function passed as a prop, such as one that renders a row, is no component.
+    "react/no-unstable-nested-components": ["error", { "allowAsProps": true }],
+    // The compiler's jsx setting, react-jsx, needs no React in scope.
+    "react/react-in-jsx-scope": "off"
+  },
+  "overrides": [
+    {
+      // The function use() of Playwright's fixtures is no hook.
+      "files": ["**/test/page/**", "libs/testing/page-test/src/**"],
+      "rules": {
+        "react/rules-of-hooks": "off"
+      }
+    }
+  ]
+}

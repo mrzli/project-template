@@ -255,9 +255,9 @@ differs, such as Bun's types. So the lint rules exist once. Built in slice 1:
 
 A stand-in React layer added its versions to the `catalog`, its field to
 `.oxfmtrc.json`, a browser `tsconfig` file, a lint file and a Vitest project.
-`layers` accepted it and `create` passed (ran). One step is by hand: the
-project adds React's lint file to `extends` in `.oxlintrc.json`. The React
-layer's design decides whether that needs help.
+`layers` accepted it and `create` passed (ran). One step was by
+hand: adding React's lint file to `extends` in `.oxlintrc.json`. A layer can add an
+item to a list of a JSON file since then, as `react-layer.md` beside this file says.
 
 ## The order
 

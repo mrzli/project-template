@@ -15,7 +15,9 @@ them. The layers are data; the program reads them, and `create`, `add` and
   configuration, starting program and checks), and `workspaces/typescript` (a
   TypeScript monorepo: its root package, versions, starting package and checks),
   `apps/browser` (apps whose pages run in a browser: Vite and the page tests),
-  and `apps/browser-plain` (a starting page without a framework). A layer's
+  `apps/browser-plain` (a starting page without a framework), and
+  `apps/browser-react` (React's compiler options, lint rules and conventions, and a
+  starting page with React). A layer's
   `sync.json` says which of its files are owned, starting or merged, and which
   layers it requires.
 - `tools/`: the Bun package behind `bin/dev`, written in TypeScript. It
@@ -39,7 +41,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
   `languages/typescript` require `base`, `languages/rust` requires `base` and
   `tooling`, `workspaces/typescript` requires those two and
   `languages/typescript`, `apps/browser` requires all of those but Rust's, and
-  `apps/browser-plain` requires `apps/browser` and all that it requires. The
+  `apps/browser-plain` and `apps/browser-react`, of which a project takes one,
+  require `apps/browser` and all that it requires. The
   layer check refuses a cycle or an unknown layer.
 - The tooling layer holds copies of the TypeScript rules, compiler options
   and lint rules from `languages/typescript`, since `tools/` is TypeScript in
@@ -76,6 +79,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
   `package.json` takes the name, so `.meta` can take layers that start none.
   The layers do not depend on the program, except that a project's `bin/dev`
   is the tooling layer's own file.
+- The app that `apps/browser-react` starts uses the `@mrzli-jslib/controls` library,
+  which the workspace's install links from its checkout.
 - The merge of a list into a JSON file with comments, such as a project's
   `.oxlintrc.json`, uses the package `jsonc-parser` to find the list in the text.
   It is a dependency of this repository's `tools/` only.

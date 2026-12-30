@@ -129,17 +129,19 @@ describe('starting-packages', () => {
         expect(actual.map(({ path }) => path)).toEqual(['apps/web/src/main.ts']);
       });
 
-      it('leaves out the app that the real layer starts', async () => {
-        const path = new URL('../../layers/apps/browser-plain/sync.json', import.meta.url).pathname;
-        const read = readLayerManifest(await Bun.file(path).text());
-        const paths = read.kind === 'manifest' ? read.manifest.starting : [];
-        const files = Object.fromEntries(paths.map((file) => [file, 'x']));
-        const layers = layersOf(layerOf('apps/browser-plain', { starting: paths }, files));
-        const real = combineLayers(layers, ['apps/browser-plain']).starting;
-        const actual = leftOutStartingFiles(layers, real, projectWith([]), own);
-        expect(actual.map((file) => file.path)).toEqual([...paths]);
-        expect(actual).not.toEqual([]);
-      });
+      for (const layer of ['apps/browser-plain', 'apps/browser-react']) {
+        it(`leaves out all that the real layer ${layer} starts`, async () => {
+          const path = new URL(`../../layers/${layer}/sync.json`, import.meta.url).pathname;
+          const read = readLayerManifest(await Bun.file(path).text());
+          const paths = read.kind === 'manifest' ? read.manifest.starting : [];
+          const files = Object.fromEntries(paths.map((file) => [file, 'x']));
+          const layers = layersOf(layerOf(layer, { starting: paths }, files));
+          const real = combineLayers(layers, [layer]).starting;
+          const actual = leftOutStartingFiles(layers, real, projectWith([]), own);
+          expect(actual.map((file) => file.path)).toEqual([...paths]);
+          expect(actual).not.toEqual([]);
+        });
+      }
     });
   });
 });

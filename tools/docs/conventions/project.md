@@ -396,3 +396,7 @@ through the copy check, so run `bin/dev verify` after changing it.
 extend `languages/typescript`'s `.oxlintrc.base.json`, and fails when the
 order of overrides that the template relies on changes. Oxlint does not
 document that order. README.md's "The TypeScript base files" describes it.
+
+`test/react-lint.test.ts` tests no module either. It runs Oxlint with
+`apps/browser-react`'s `.oxlintrc.react.base.json`, and checks what the rules
+report and what they let through.

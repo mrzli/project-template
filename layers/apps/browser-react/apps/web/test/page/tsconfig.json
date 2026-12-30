@@ -1,0 +1,6 @@
+{
+  "extends": "../../../../tsconfig.browser.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  }
+}

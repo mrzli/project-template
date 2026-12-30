@@ -1,6 +1,7 @@
 # The React layer
 
-Under discussion since 2026-12-29. Only what "Agreed" lists is decided.
+The layer `layers/apps/browser-react/` is built. "Agreed" lists what the user decided,
+and "How it is built" the choices made while building it.
 
 ## Agreed
 
@@ -61,3 +62,25 @@ Measured on 2026-12-30 with oxlint 1.97.0:
 - The rules need tuning before a project takes them: `react/rules-of-hooks` mistakes
   Playwright's `use` in the tests of `nereus` for a hook (10 reports), and
   `react/no-unstable-nested-components` rejects functions passed as props (5 reports).
+
+## How it is built
+
+- **How the lint rules reach a project.** The layer owns
+  `.oxlintrc.react.base.json`, and a sync adds it to `extends` in the project's
+  `.oxlintrc.json`, which `workspaces/typescript` starts. Oxlint documents a list of
+  files there, of which the last one wins. For this, a merged JSON file can name
+  `lists`, whose items are added to the project's text without touching its comments.
+  So new and existing projects both get the rules without a manual step. Rejected:
+  - Naming the file in the starting `.oxlintrc.json`: Oxlint fails when a file in
+    `extends` is missing, as in each project without React.
+  - A second file between the two, which every workspace gets and layers fill: each
+    TypeScript project would have a file more, and existing projects a manual step.
+  - A lint step of its own for React: an inline exception for a React rule would be
+    an unused one in the other step, and editors would not show the rules.
+  - A configuration in the app's folder: the lint step turns nested ones off, and a
+    package in `libs/` would not get the rules.
+- **The two mistaken reports.** `react/rules-of-hooks` is off in `test/page/` and in the
+  page test package, where `use()` is Playwright's. `react/no-unstable-nested-components`
+  has its option `allowAsProps`, and still reports a component made while rendering, as
+  `react/static-components` does.
+- **`recharts`** is in the starting app only because the controls library requires it.

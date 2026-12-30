@@ -1,5 +1,5 @@
 {
-  "description": "Apps that run in a browser: Vite, compiler options for the browser and for Node, and a check that opens each app's page in a headless browser and fails on errors. It starts no page: a project takes a layer such as apps/browser-plain for one.",
+  "description": "Apps that run in a browser: Vite, compiler options for the browser and for Node, and a check that opens each app's page in a headless browser and fails on errors. It starts no page: a project takes a layer such as apps/browser-plain or apps/browser-react for one.",
   "requires": ["base", "tooling", "languages/typescript", "workspaces/typescript"],
   "owned": {
     "files": [

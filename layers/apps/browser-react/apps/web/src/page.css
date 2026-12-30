@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+@import '@mrzli-jslib/controls/theme.css';
+
+/* The classes of the controls: in src/ of a linked library, and in dist/ of an
+   installed one. */
+@source '../node_modules/@mrzli-jslib/controls/src';
+@source '../node_modules/@mrzli-jslib/controls/dist';
+
+/* The controls need both, so that what they open stays above the page, and its
+   backdrop covers all of it on iOS. */
+#root {
+  isolation: isolate;
+}
+
+body {
+  position: relative;
+}

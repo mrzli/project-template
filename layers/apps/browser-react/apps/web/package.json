@@ -1,0 +1,21 @@
+{
+  "name": "@{{name}}/web",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@js-temporal/polyfill": "catalog:",
+    "@mrzli-jslib/controls": "link:.links/mrzli-jslib/controls",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "recharts": "catalog:",
+    "tailwindcss": "catalog:"
+  },
+  "devDependencies": {
+    "@project-template/testing-page-test": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "vite": "catalog:"
+  }
+}

@@ -10,8 +10,9 @@ its `sync.json`:
 | `tooling` | `base` | bin/dev, one command for the project's tasks, and tools/, the Bun package behind it. |
 | `languages/typescript` | `base` | TypeScript: the shared rules for writing, documenting and testing TypeScript code, and its base compiler options, lint rules and unit test configuration. |
 | `workspaces/typescript` | `base`, `tooling`, `languages/typescript` | A TypeScript monorepo: a Bun workspace with a starting package, one version of each dependency, and its format, lint, type and test checks. |
-| `apps/browser` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript` | Apps that run in a browser: Vite, compiler options for the browser and for Node, and a check that opens each app's page in a headless browser and fails on errors. It starts no page: a project takes a layer such as apps/browser-plain for one. |
+| `apps/browser` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript` | Apps that run in a browser: Vite, compiler options for the browser and for Node, and a check that opens each app's page in a headless browser and fails on errors. It starts no page: a project takes a layer such as apps/browser-plain or apps/browser-react for one. |
 | `apps/browser-plain` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript`, `apps/browser` | Starts a page without a framework in apps/web/, with its page test, for a project with apps/browser. |
+| `apps/browser-react` | `base`, `tooling`, `languages/typescript`, `workspaces/typescript`, `apps/browser` | Apps with React: React Router, Tailwind and the controls library, compiler options and lint rules for React, and the rules they share. Starts a page in apps/web/, with its page tests, for a project with apps/browser. |
 | `languages/rust` | `base`, `tooling` | Rust: a Cargo workspace with a starting program, a pinned toolchain, its format, lints and checks, and the shared rules for writing, documenting and testing Rust code. |
 
 What each layer gives a project:
@@ -88,6 +89,21 @@ What each layer gives a project:
   Playwright has its own.
 - `apps/browser-plain`: starts one app without a framework, `apps/web/`, a page
   with a heading and a page test. It owns and merges nothing.
+- `apps/browser-react`: apps with React. A project takes either it or
+  `apps/browser-plain`. It starts one app, `apps/web/`, with React Router,
+  Tailwind and the library `@mrzli-jslib/controls`: a start page, a page for an
+  unknown address, and a page test of each. It owns:
+  - `tsconfig.react.base.json`, the compiler options of React code, which lead an
+    app and the linked libraries to one copy of the types of React and of
+    `@js-temporal/polyfill`;
+  - `.oxlintrc.react.base.json`, the lint rules for React: those of the hooks,
+    `react/only-export-components`, and the `correctness` and `suspicious` rules of
+    Oxlint's `react` plugin;
+  - the rules in `docs/conventions/shared/browser-react/`.
+
+  It merges into the root `package.json` the versions of what the app needs and the
+  types that the root lists, and adds its lint rules to `extends` in the project's
+  `.oxlintrc.json`, whose comments stay.
 - `languages/rust`: owns the Rust rules in `docs/conventions/shared/rust/`,
   `rust-toolchain.toml`, which pins the toolchain with rustfmt and Clippy,
   and `rustfmt.toml`. Every Rust project is a Cargo workspace, with its
@@ -376,8 +392,8 @@ layers to add. It:
    starting program from `languages/rust`, and one with its own root
    `package.json` no starting package from `workspaces/typescript`, since it
    may be outside the project's own workspace. A project with an app of its own,
-   a `package.json` in a folder of `apps/`, gets no starting app, such as the
-   page of `apps/browser-plain`, but everything else of the layer. `add` reports
+   a `package.json` in a folder of `apps/`, gets no starting app, such as
+   `apps/web/` of `apps/browser-react`, but everything else of the layer. `add` reports
    the files it left out.
 3. Writes `.project-template.json` with the newest commit of this repository
    that changed `layers/`, and the project's layers, and removes the old
@@ -415,8 +431,13 @@ layers to add. It:
 
    In a project that takes `apps/browser`, the `workspaces` list in the root
    `package.json` must match `libs/testing/page-test` and each app, such as the
-   `apps/web/` that `apps/browser-plain` starts. Without that, the install or
-   the type check fails.
+   `apps/web/` that `apps/browser-plain` or `apps/browser-react` starts. Without
+   that, the install or the type check fails.
+
+   In a project that takes `apps/browser-react` and has React code already, lint
+   fails until the code passes the rules for React, or the project's
+   `.oxlintrc.json` turns off the ones it has not taken yet. `add` refuses, and
+   writes nothing, when that file has no `extends` list to add the rules to.
 
 It commits nothing.
 

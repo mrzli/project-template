@@ -18,8 +18,8 @@ it differs from the proposal, and the sections below describe what is built.
   and a check that opens each app's page and fails on errors. It starts no page.
 - The layer `apps/browser-plain` requires it, and starts a page without a
   framework in `apps/web/`.
-- The planned React layer requires `apps/browser` too, and adds only React's
-  parts.
+- The layer `apps/browser-react` requires it too, and adds only React's parts:
+  `react-layer.md` beside this file.
 - `bin/dev verify` runs the page check, in a headless browser.
 - Agents open the running page with the command-line tool that Playwright
   includes.
@@ -230,7 +230,7 @@ proxy, and hosting.
   the check, and a picture through `playwright cli`. The lint rules want
   `import * as Phaser`, not the default import. Vite warns about the size of its
   file, without failing.
-- The React layer can start files in `apps/web/`, as `apps/browser-plain` does,
+- `apps/browser-react` starts files in `apps/web/`, as `apps/browser-plain` does,
   since two layers that no layer needs together may start the same path, and a
   project takes only one of them.
 - Not tried: macOS.
