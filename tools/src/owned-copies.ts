@@ -1,6 +1,6 @@
 import { comparePaths, equalBytes, normalMode, type TemplateFile } from './files';
 import type { LayerSet } from './layers';
-import { mergeJson, mergeTextBlock } from './merge';
+import { mergeJson, mergeJsonLists, mergeTextBlock } from './merge';
 
 // The comparison of a project's copies with what its layers give it: what a
 // sync must write or remove to make the project's owned files and owned
@@ -125,8 +125,12 @@ export function planOwnedCopies(
         if (result.kind === 'problem') {
           return result.message;
         }
-        ({ text } = result);
-        changed.push(...result.changed);
+        const listed = mergeJsonLists(source.text, result.text, source.lists, target.path);
+        if (listed.kind === 'problem') {
+          return listed.message;
+        }
+        ({ text } = listed);
+        changed.push(...result.changed, ...listed.changed);
         earlier.push(...source.fields, ...source.objects);
       }
       return mergedChange(target.path, own, text, changed, found?.mode ?? target.mode);

@@ -247,7 +247,10 @@ A layer's files come in three kinds:
   refuse both.
 - Merged files: the layer owns parts of them, and sync keeps those current:
   - in a JSON file, such as `tools/package.json`, the fields and object
-    entries the layer names, keeping the project's own;
+    entries the layer names, keeping the project's own. A layer can also add items
+    to a list, such as a file to `extends` in `.oxlintrc.json`. That leaves the
+    rest of the text as it is, so the file may hold comments. Sync does not take
+    out an item that the layer no longer has;
   - in a text file, such as `.gitignore`, the block between a
     `# project-template begin` line and a `# project-template end` line, in
     the file's comment syntax. The begin line says that edits inside the

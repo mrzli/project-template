@@ -76,5 +76,8 @@ them. The layers are data; the program reads them, and `create`, `add` and
   `package.json` takes the name, so `.meta` can take layers that start none.
   The layers do not depend on the program, except that a project's `bin/dev`
   is the tooling layer's own file.
+- The merge of a list into a JSON file with comments, such as a project's
+  `.oxlintrc.json`, uses the package `jsonc-parser` to find the list in the text.
+  It is a dependency of this repository's `tools/` only.
 - The `@mrzli-jslib/cli` library, linked into `tools/.links/` from its
   checkout, declares the commands and completes them in the shell.

@@ -35,7 +35,7 @@ const tooling = layerOf(
     owned: { files: ['bin/dev'], folders: ['tools/src/bootstrap'] },
     starting: ['tools/package.json'],
     merged: {
-      json: [{ path: 'tools/package.json', fields: ['type'], objects: ['scripts'] }],
+      json: [{ path: 'tools/package.json', fields: ['type'], objects: ['scripts'], lists: [] }],
       text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
     },
   },
@@ -56,7 +56,7 @@ describe('layers', () => {
       owned: { files: ['a'], folders: ['b'] },
       starting: ['c'],
       merged: {
-        json: [{ path: 'd.json', fields: ['f'], objects: ['o'] }],
+        json: [{ path: 'd.json', fields: ['f'], objects: ['o'], lists: [] }],
         text: [{ path: 'e', source: 's', comment: '#' }],
       },
     });
@@ -104,7 +104,7 @@ describe('layers', () => {
         description: 'a JSON merge without objects',
         input: { ...valid, merged: { json: [{ path: 'd', fields: [] }], text: [] } },
         expected:
-          'sync.json has a merged.json entry that is not an object with a path text and fields and objects lists of texts',
+          'sync.json has a merged.json entry that is not an object with a path text and the lists of texts fields, objects and lists',
       },
       {
         description: 'a text merge with an empty comment',
@@ -281,7 +281,7 @@ describe('layers', () => {
         'other',
         {
           merged: {
-            json: [{ path: 'tools/package.json', fields: [], objects: ['scripts'] }],
+            json: [{ path: 'tools/package.json', fields: [], objects: ['scripts'], lists: [] }],
             text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
           },
         },
@@ -356,8 +356,8 @@ describe('layers', () => {
         {
           merged: {
             json: [
-              { path: 'tools/package.json', fields: ['type'], objects: ['scripts'] },
-              { path: 'x.json', fields: ['f'], objects: [] },
+              { path: 'tools/package.json', fields: ['type'], objects: ['scripts'], lists: [] },
+              { path: 'x.json', fields: ['f'], objects: [], lists: [] },
             ],
             text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '//' }],
           },
@@ -381,7 +381,7 @@ describe('layers', () => {
         'other',
         {
           merged: {
-            json: [{ path: 'tools/package.json', fields: ['scripts'], objects: [] }],
+            json: [{ path: 'tools/package.json', fields: ['scripts'], objects: [], lists: [] }],
             text: [],
           },
         },
@@ -397,7 +397,7 @@ describe('layers', () => {
         'other',
         {
           merged: {
-            json: [{ path: 'tools/package.json', fields: [], objects: ['type'] }],
+            json: [{ path: 'tools/package.json', fields: [], objects: ['type'], lists: [] }],
             text: [],
           },
         },
@@ -411,11 +411,37 @@ describe('layers', () => {
     it('reports a name that one layer lists both as a field and as an object', () => {
       const both = layerOf(
         'both',
-        { merged: { json: [{ path: 'x.json', fields: ['f'], objects: ['f'] }], text: [] } },
+        {
+          merged: {
+            json: [{ path: 'x.json', fields: ['f'], objects: ['f'], lists: [] }],
+            text: [],
+          },
+        },
         { 'x.json': '{ "f": { "k": "v" } }' },
       );
       expect(layerProblems(layersOf(both))).toEqual([
         'The layer both owns the field f of x.json, whose entries both owns',
+      ]);
+    });
+
+    it('lets layers add items to one list, and reports an item twice, a missing list and a field', () => {
+      function adding(name: string, text: string, fields: readonly string[] = []) {
+        const json = [{ path: 'x.json', fields, objects: [], lists: ['extends'] }];
+        return layerOf(name, { merged: { json, text: [] } }, { 'x.json': text });
+      }
+      const one = adding('one', '{ "extends": ["./a.json"] }');
+      expect(layerProblems(layersOf(one, adding('two', '{ "extends": ["./b.json"] }')))).toEqual(
+        [],
+      );
+      expect(layerProblems(layersOf(one, adding('two', '{ "extends": ["./a.json"] }')))).toEqual([
+        'The layers one and two both own extends[./a.json] in x.json',
+      ]);
+      expect(layerProblems(layersOf(adding('one', '{ "extends": "./a.json" }')))).toEqual([
+        'layers/one/x.json has no extends list of texts',
+      ]);
+      const whole = adding('one', '{ "extends": ["./a.json"] }', ['extends']);
+      expect(layerProblems(layersOf(whole))).toEqual([
+        'The layer one owns the field extends of x.json, whose entries one owns',
       ]);
     });
 
@@ -424,7 +450,7 @@ describe('layers', () => {
         'other',
         {
           merged: {
-            json: [{ path: 'x.json', fields: ['f'], objects: [] }],
+            json: [{ path: 'x.json', fields: ['f'], objects: [], lists: [] }],
             text: [{ path: 'y.txt', source: 'y.lines', comment: '#' }],
           },
         },
@@ -498,7 +524,7 @@ describe('layers', () => {
       expect(set.json).toEqual([
         {
           path: 'tools/package.json',
-          sources: [{ text: pkg, fields: ['type'], objects: ['scripts'] }],
+          sources: [{ text: pkg, fields: ['type'], objects: ['scripts'], lists: [] }],
           mode: 0o644,
         },
       ]);

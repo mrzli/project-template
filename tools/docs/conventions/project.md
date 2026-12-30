@@ -177,7 +177,9 @@ layer's.
     layer's owned fields and object entries, in `requires` order, merged
     into the project's own as `.meta`'s `libs sync` merges a
     `package.json`; a field that the project lacks goes after the fields of
-    the layers before it, so the layers' fields keep `requires` order; one
+    the layers before it, so the layers' fields keep `requires` order. The
+    items that a layer adds to a list go at the end of the project's list, and
+    the rest of the text stays, comments included. A JSON file
     that is missing is made from the layers' parts, unless it is a starting
     file, which is a problem. A merged text file takes the layers' lines in
     its block, and keeps the lines outside it; a missing one is made of the
@@ -305,10 +307,10 @@ The template is sound when:
   `devDependencies`, `optionalDependencies` and `catalog` hold texts, no
   catalog is anywhere but at the top level, and the layers pin one version of
   each registry package;
-- each merged JSON file of a layer has the fields and objects it names, and
-  its owned parts hold no placeholder; no two layers own the same field or
-  object entry of one file, and no layer owns a field whose entries another
-  layer owns as an object;
+- each merged JSON file of a layer has the fields, objects and lists it names,
+  and its owned parts hold no placeholder; no two layers own the same field,
+  object entry or list item of one file, and no layer owns a field whose entries
+  another layer owns as an object, or whose items it adds as a list;
 - each layer's lines for a text file's block are UTF-8 text with no line
   that marks a block and no placeholder, and the layers that merge into one
   text file mark its block with the same comment. A layer's file at a text

@@ -48,9 +48,10 @@
       {
         "path": "tools/package.json",
         "fields": ["private", "type"],
-        "objects": ["scripts", "devDependencies"]
+        "objects": ["scripts", "devDependencies"],
+        "lists": []
       },
-      { "path": "tools/checks.json", "fields": ["tooling"], "objects": [] }
+      { "path": "tools/checks.json", "fields": ["tooling"], "objects": [], "lists": [] }
     ],
     "text": [{ "path": "tools/.gitignore", "source": "tools/gitignore.lines", "comment": "#" }]
   }

@@ -27,7 +27,8 @@ do not: their tooling lives in `~/projects/personal/mrzli-jslib/.meta`.
     fill.
   - `merged` files take the layer's parts, which a sync keeps current: in a
     `json` file, the owned fields and object entries, as in
-    `tools/package.json`; in a `text` file, the layer's lines in a block
+    `tools/package.json`, and items added to its `lists`, as to `extends` in
+    `.oxlintrc.json`; in a `text` file, the layer's lines in a block
     between `<comment> project-template begin` and
     `<comment> project-template end` lines, such as `.gitignore`'s. Each
     `text` entry names its `source`, the layer file that holds the lines,

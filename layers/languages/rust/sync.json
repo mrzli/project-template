@@ -7,7 +7,7 @@
   },
   "starting": ["Cargo.toml", "apps/cli/Cargo.toml", "apps/cli/src/main.rs"],
   "merged": {
-    "json": [{ "path": "tools/checks.json", "fields": ["languages/rust"], "objects": [] }],
+    "json": [{ "path": "tools/checks.json", "fields": ["languages/rust"], "objects": [], "lists": [] }],
     "text": [
       { "path": ".gitignore", "source": "gitignore.lines", "comment": "#" },
       { "path": "Cargo.toml", "source": "Cargo.toml.lines", "comment": "#" }

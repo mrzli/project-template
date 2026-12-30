@@ -21,7 +21,14 @@ const layers = layersOf(
         owned: { files: ['bin/dev'], folders: ['tools/src/bootstrap'] },
         starting: ['tools/package.json'],
         merged: {
-          json: [{ path: 'tools/package.json', fields: ['type'], objects: ['devDependencies'] }],
+          json: [
+            {
+              path: 'tools/package.json',
+              fields: ['type'],
+              objects: ['devDependencies'],
+              lists: [],
+            },
+          ],
           text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
         },
       },
@@ -37,7 +44,7 @@ const layers = layersOf(
     {
       requires: ['tooling'],
       merged: {
-        json: [{ path: 'tools/package.json', fields: [], objects: ['devDependencies'] }],
+        json: [{ path: 'tools/package.json', fields: [], objects: ['devDependencies'], lists: [] }],
         text: [{ path: '.gitignore', source: 'gitignore.lines', comment: '#' }],
       },
     },
@@ -187,23 +194,55 @@ describe('owned-copies', () => {
       ]);
     });
 
+    it("adds a layer's items to a list of a JSON file with comments", () => {
+      const lint = layersOf(
+        layerOf(
+          'react',
+          {
+            merged: {
+              json: [{ path: 'lint.json', fields: [], objects: [], lists: ['extends'] }],
+              text: [],
+            },
+          },
+          { 'lint.json': '{ "extends": ["./react.json"] }\n' },
+        ),
+      );
+      const own = new Map([['lint.json', fileOf('// Mine.\n{ "extends": ["./base.json"] }\n')]]);
+      const actual = planOwnedCopies(combineLayers(lint, ['react']), own);
+      expect(actual.kind === 'plan' ? actual.plan.changes : actual.problems).toEqual([
+        { kind: 'update', path: 'lint.json', parts: ['extends[./react.json]'] },
+      ]);
+      const written = actual.kind === 'plan' ? actual.plan.writes[0] : undefined;
+      expect(textOf(written?.bytes ?? bytesOf(''))).toBe(
+        '// Mine.\n{ "extends": ["./base.json", "./react.json"] }\n',
+      );
+    });
+
     it('keeps the fields that layers merge into one JSON file in requires order', () => {
       const checks = layersOf(
         layerOf(
           'tooling',
-          { merged: { json: [{ path: 'c.json', fields: [], objects: [] }], text: [] } },
+          { merged: { json: [{ path: 'c.json', fields: [], objects: [], lists: [] }], text: [] } },
           { 'c.json': '{}\n' },
         ),
         layerOf(
           'one',
-          { merged: { json: [{ path: 'c.json', fields: ['one'], objects: [] }], text: [] } },
+          {
+            merged: {
+              json: [{ path: 'c.json', fields: ['one'], objects: [], lists: [] }],
+              text: [],
+            },
+          },
           { 'c.json': '{ "one": [] }\n' },
         ),
         layerOf(
           'two',
           {
             requires: ['one'],
-            merged: { json: [{ path: 'c.json', fields: ['two'], objects: [] }], text: [] },
+            merged: {
+              json: [{ path: 'c.json', fields: ['two'], objects: [], lists: [] }],
+              text: [],
+            },
           },
           { 'c.json': '{ "two": [] }\n' },
         ),

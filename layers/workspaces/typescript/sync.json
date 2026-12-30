@@ -27,14 +27,16 @@
       {
         "path": "package.json",
         "fields": ["private", "type"],
-        "objects": ["catalog", "devDependencies"]
+        "objects": ["catalog", "devDependencies"],
+        "lists": []
       },
       {
         "path": ".oxfmtrc.json",
         "fields": ["printWidth", "singleQuote", "sortImports"],
-        "objects": []
+        "objects": [],
+        "lists": []
       },
-      { "path": "tools/checks.json", "fields": ["workspaces/typescript"], "objects": [] }
+      { "path": "tools/checks.json", "fields": ["workspaces/typescript"], "objects": [], "lists": [] }
     ],
     "text": [
       { "path": ".gitignore", "source": "gitignore.lines", "comment": "#" },

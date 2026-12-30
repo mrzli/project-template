@@ -321,7 +321,7 @@ describe('run-add', () => {
             manifestOf({
               requires: ['base', 'tooling'],
               merged: {
-                json: [{ path: 'package.json', fields: [], objects: ['catalog'] }],
+                json: [{ path: 'package.json', fields: [], objects: ['catalog'], lists: [] }],
                 text: [],
               },
             }),

@@ -40,12 +40,13 @@ export const TYPESCRIPT_WORKSPACE_LAYER = 'workspaces/typescript';
 export const RUST_TOOLCHAIN = 'rust-toolchain.toml';
 
 // A JSON file that layers merge their parts into: the fields whose whole value
-// the layer owns, and the objects whose entries it owns, where a project and
-// other layers may add more.
+// the layer owns, the objects whose entries it owns, and the lists of texts whose
+// items it adds, where a project and other layers may add more to both.
 export interface JsonMerge {
   readonly path: string;
   readonly fields: readonly string[];
   readonly objects: readonly string[];
+  readonly lists: readonly string[];
 }
 
 // A text file that layers merge their lines into, in a block between two
@@ -147,7 +148,7 @@ export function readLayerManifest(text: string): LayerManifestRead {
   const textMerges = (merged['text'] as readonly unknown[]).map(readTextMerge);
   if (!jsonMerges.every((entry) => entry !== undefined)) {
     return manifestProblem(
-      'has a merged.json entry that is not an object with a path text and fields and objects lists of texts',
+      'has a merged.json entry that is not an object with a path text and the lists of texts fields, objects and lists',
     );
   }
   if (!textMerges.every((entry) => entry !== undefined)) {
@@ -171,9 +172,9 @@ function readJsonMerge(value: unknown): JsonMerge | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
-  const { path, fields, objects } = value;
-  return typeof path === 'string' && isTextList(fields) && isTextList(objects)
-    ? { path, fields, objects }
+  const { path, fields, objects, lists } = value;
+  return typeof path === 'string' && isTextList(fields) && isTextList(objects) && isTextList(lists)
+    ? { path, fields, objects, lists }
     : undefined;
 }
 
@@ -469,8 +470,8 @@ function mergeProblems(layers: Layers): string[] {
 }
 
 // The problems with a field of a JSON file whose whole value one layer owns
-// and whose entries a layer, the same or another, owns as an object, which
-// each layer's sync would overwrite for the other.
+// and whose entries or items a layer, the same or another, owns as an object or
+// a list, which each layer's sync would overwrite for the other.
 function fieldObjectProblems(layers: Layers): string[] {
   const merges = [...layers.values()].flatMap((layer) =>
     layer.manifest.merged.json.map((merge) => ({ layer: layer.path, merge })),
@@ -478,7 +479,11 @@ function fieldObjectProblems(layers: Layers): string[] {
   return merges.flatMap(({ layer, merge }) =>
     merge.fields.flatMap((field) =>
       merges
-        .filter((other) => other.merge.path === merge.path && other.merge.objects.includes(field))
+        .filter(
+          (other) =>
+            other.merge.path === merge.path &&
+            [...other.merge.objects, ...other.merge.lists].includes(field),
+        )
         .map(
           (other) =>
             `The layer ${layer} owns the field ${field} of ${merge.path}, whose entries ${other.layer} owns`,
@@ -519,8 +524,8 @@ function placeholderIn(value: unknown): string | undefined {
   return /\{\{[^{}]*\}\}/.exec(JSON.stringify(value) ?? '')?.[0];
 }
 
-// The parts of a JSON file that a layer owns, as names such as type or
-// scripts.test, or the problem with its file, such as a placeholder in an
+// The parts of a JSON file that a layer owns, as names such as type,
+// scripts.test or extends[./base.json], or the problem with its file, such as a placeholder in an
 // owned value, which a sync would not fill.
 function jsonParts(layer: Layer, merge: JsonMerge): string[] | string {
   const prefix = `${LAYERS_FOLDER}/${layer.path}/${merge.path}`;
@@ -551,6 +556,14 @@ function jsonParts(layer: Layer, merge: JsonMerge): string[] | string {
     }
     parts.push(...Object.keys(entries).map((key) => `${object}.${key}`));
     values.push(entries);
+  }
+  for (const list of merge.lists) {
+    const items = json[list];
+    if (!isTextList(items)) {
+      return `${prefix} has no ${list} list of texts`;
+    }
+    parts.push(...items.map((item) => `${list}[${item}]`));
+    values.push(items);
   }
   const placeholder = values.map(placeholderIn).find((found) => found !== undefined);
   return placeholder === undefined
@@ -647,6 +660,7 @@ export interface JsonSource {
   readonly text: string;
   readonly fields: readonly string[];
   readonly objects: readonly string[];
+  readonly lists: readonly string[];
 }
 
 // A JSON file that the layers of a project merge into.
@@ -705,13 +719,13 @@ export function combineLayers(layers: Layers, names: readonly string[]): LayerSe
         starting.set(path, file);
       }
     }
-    for (const { path, fields, objects } of manifest.merged.json) {
+    for (const { path, fields, objects, lists } of manifest.merged.json) {
       const file = layer.files.get(path);
       if (file === undefined) {
         continue;
       }
       const target = json.get(path) ?? { sources: [], mode: file.mode };
-      target.sources.push({ text: new TextDecoder().decode(file.bytes), fields, objects });
+      target.sources.push({ text: new TextDecoder().decode(file.bytes), fields, objects, lists });
       json.set(path, target);
     }
     for (const { path, source, comment } of manifest.merged.text) {

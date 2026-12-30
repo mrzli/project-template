@@ -22,7 +22,9 @@ const manifest = JSON.stringify({
   owned: { files: ['bin/dev'], folders: ['tools/docs/conventions/shared', 'tools/src/bootstrap'] },
   starting: ['tools/package.json', 'tools/src/run-dev.ts'],
   merged: {
-    json: [{ path: 'tools/package.json', fields: ['type'], objects: ['devDependencies'] }],
+    json: [
+      { path: 'tools/package.json', fields: ['type'], objects: ['devDependencies'], lists: [] },
+    ],
     text: [],
   },
 });
@@ -836,7 +838,7 @@ describe('run-sync', () => {
           owned: { files: [], folders: [] },
           starting: ['package.json'],
           merged: {
-            json: [{ path: 'package.json', fields: [], objects: ['catalog'] }],
+            json: [{ path: 'package.json', fields: [], objects: ['catalog'], lists: [] }],
             text: [],
           },
         }),

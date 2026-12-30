@@ -17,8 +17,8 @@
   "starting": [],
   "merged": {
     "json": [
-      { "path": "package.json", "fields": [], "objects": ["catalog", "devDependencies"] },
-      { "path": "tools/checks.json", "fields": ["apps/browser"], "objects": [] }
+      { "path": "package.json", "fields": [], "objects": ["catalog", "devDependencies"], "lists": [] },
+      { "path": "tools/checks.json", "fields": ["apps/browser"], "objects": [], "lists": [] }
     ],
     "text": [{ "path": ".gitignore", "source": "gitignore.lines", "comment": "#" }]
   }

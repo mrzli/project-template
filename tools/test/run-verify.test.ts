@@ -80,7 +80,10 @@ const manifest = JSON.stringify({
   requires: [],
   owned: { files: ['bin/dev'], folders: ['tools/docs/conventions/shared'] },
   starting: ['tools/package.json'],
-  merged: { json: [{ path: 'tools/package.json', fields: ['type'], objects: [] }], text: [] },
+  merged: {
+    json: [{ path: 'tools/package.json', fields: ['type'], objects: [], lists: [] }],
+    text: [],
+  },
 });
 const packageText = '{ "type": "module" }';
 const equal = {

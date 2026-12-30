@@ -1,11 +1,13 @@
+import { findNodeAtLocation, type Node, type ParseError, parseTree } from 'jsonc-parser';
+
 import { ensureNever, isRecord } from './bootstrap';
 import type { JsonSource } from './layers';
 
 // How a project's merged files take the layers' parts and keep the project's
 // own: a JSON file takes the fields and object entries that a layer owns, as
-// .meta's libs sync does for a library's package.json, and a text file takes
-// the layers' lines in its marked block. Pure: it takes the texts of the
-// files.
+// .meta's libs sync does for a library's package.json, and the items that a
+// layer adds to a list, and a text file takes the layers' lines in its marked
+// block. Pure: it takes the texts of the files.
 
 export const MERGE_KINDS = ['merged', 'problem'] as const;
 export type MergeKind = (typeof MERGE_KINDS)[number];
@@ -21,8 +23,8 @@ export interface MergeMerged extends MergeBase {
   readonly text: string;
   // What changed: for a JSON file, field names, such as type or scripts.test,
   // the fields first, in the order of the layer's sync.json, then the entries
-  // of the objects, in the layer's order; for a text file, the block, or
-  // nothing.
+  // of the objects, in the layer's order, then the items added to lists, such
+  // as extends[./base.json]; for a text file, the block, or nothing.
   readonly changed: readonly string[];
 }
 
@@ -43,7 +45,8 @@ type JsonObject = Readonly<Record<string, unknown>>;
 // objects that the layers before this one, in requires order, own in the file:
 // a field that the project lacks and the layer's file has no earlier key for
 // goes after the last of them in the project, so that the layers' parts keep
-// requires order, as tools/checks.json's entries need.
+// requires order, as tools/checks.json's entries need. A layer that owns no
+// field and no object leaves the text as it is, also one with comments.
 export function mergeJson(
   templateText: string,
   projectText: string,
@@ -51,6 +54,9 @@ export function mergeJson(
   earlier: readonly string[],
   path: string,
 ): Merge {
+  if (owned.fields.length === 0 && owned.objects.length === 0) {
+    return { kind: 'merged', text: projectText, changed: [] };
+  }
   const template = parseObject(templateText, `The layer's ${path}`);
   const project = parseObject(projectText, path);
   if (typeof template === 'string') {
@@ -99,6 +105,82 @@ export function mergeJson(
     2,
   )}\n`;
   return { kind: 'merged', text, changed };
+}
+
+// Adds the items of the layer's lists named that the project's JSON file at path
+// lacks to the end of the project's lists, in the layer's order. The rest of the
+// text stays as it is, so the file may hold comments and trailing commas, as
+// .oxlintrc.json does. An item that a layer no longer has stays in the project.
+export function mergeJsonLists(
+  templateText: string,
+  projectText: string,
+  lists: readonly string[],
+  path: string,
+): Merge {
+  let text = projectText;
+  const changed: string[] = [];
+  for (const list of lists) {
+    const items = listItems(templateText, list)?.items;
+    if (items === undefined || !items.every((item) => typeof item === 'string')) {
+      return problem(`The layer's ${path} has no ${list} list of texts.`);
+    }
+    for (const item of items) {
+      const own = listItems(text, list);
+      if (own === undefined) {
+        return problem(
+          `${path} must be valid JSON with a list named ${list}, to which the layers add ${item}.`,
+        );
+      }
+      if (own.items.includes(item)) {
+        continue;
+      }
+      text = withItem(text, own.node, JSON.stringify(item));
+      if (listItems(text, list)?.items.includes(item) !== true) {
+        return problem(`Cannot add ${item} to the list ${list} in ${path}. Add it there by hand.`);
+      }
+      changed.push(`${list}[${item}]`);
+    }
+  }
+  return { kind: 'merged', text, changed };
+}
+
+// A list of a JSON text, with comments and trailing commas allowed: its node and
+// its items, or undefined when the text is not valid or has no such list.
+function listItems(
+  text: string,
+  list: string,
+): { readonly node: Node; readonly items: readonly unknown[] } | undefined {
+  const errors: ParseError[] = [];
+  const root = parseTree(text, errors, { allowTrailingComma: true });
+  const node = root === undefined ? undefined : findNodeAtLocation(root, [list]);
+  return errors.length > 0 || node?.type !== 'array'
+    ? undefined
+    : { node, items: (node.children ?? []).map(({ value }): unknown => value) };
+}
+
+// The text with the item added at the end of the list at node: on a line of its
+// own when the last item has one, as a formatter lays a list out, and otherwise
+// beside it. jsonc-parser's modify() would break a short list over several lines,
+// which oxfmt rejects, and move a comment behind the last item to the new one.
+function withItem(text: string, node: Node, item: string): string {
+  const last = node.children?.at(-1);
+  if (last === undefined) {
+    return insert(text, node.offset + 1, item);
+  }
+  const end = last.offset + last.length;
+  const indent = text.slice(text.lastIndexOf('\n', last.offset) + 1, last.offset);
+  const lineEnd = text.indexOf('\n', end);
+  if (indent.trim() !== '' || lineEnd === -1 || lineEnd > node.offset + node.length) {
+    return insert(text, end, `, ${item}`);
+  }
+  // A comment behind the last item stays on its line.
+  const hasComma = /^\s*,/.test(text.slice(end, lineEnd));
+  const added = insert(text, lineEnd, `\n${indent}${item}${hasComma ? ',' : ''}`);
+  return hasComma ? added : insert(added, end, ',');
+}
+
+function insert(text: string, offset: number, part: string): string {
+  return `${text.slice(0, offset)}${part}${text.slice(offset)}`;
 }
 
 function problem(message: string): MergeProblem {

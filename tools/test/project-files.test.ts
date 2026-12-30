@@ -31,7 +31,7 @@ const layers = layersOf(
         owned: { files: ['bin/dev'], folders: [] },
         starting: ['tools/package.json'],
         merged: {
-          json: [{ path: 'tools/package.json', fields: ['type'], objects: [] }],
+          json: [{ path: 'tools/package.json', fields: ['type'], objects: [], lists: [] }],
           text: [],
         },
       },

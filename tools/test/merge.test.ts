@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { mergeJson, mergeTextBlock } from '../src/merge';
+import { mergeJson, mergeJsonLists, mergeTextBlock } from '../src/merge';
 
 const owned = { fields: ['private', 'type'], objects: ['scripts', 'devDependencies'] };
 
@@ -148,6 +148,106 @@ describe('merge', () => {
         message: 'scripts in package.json is not an object.',
       });
     });
+  });
+
+  describe('mergeJsonLists()', () => {
+    const layer = '{ "extends": ["./base.json", "./react.json"] }';
+
+    interface Example {
+      readonly description: string;
+      readonly input: string;
+      readonly expected: string;
+    }
+    const EXAMPLES: readonly Example[] = [
+      {
+        description: 'adds an item beside the last one, and keeps comments and trailing commas',
+        input: '{\n  "extends": ["./base.json"],\n  // Why.\n  "rules": {},\n}\n',
+        expected:
+          '{\n  "extends": ["./base.json", "./react.json"],\n  // Why.\n  "rules": {},\n}\n',
+      },
+      {
+        description: 'adds an item on a line of its own to a list with one on each line',
+        input: '{\n  "extends": [\n    "./own.json",\n    "./base.json"\n  ]\n}\n',
+        expected:
+          '{\n  "extends": [\n    "./own.json",\n    "./base.json",\n    "./react.json"\n  ]\n}\n',
+      },
+      {
+        description: 'keeps the comment behind the last item, and its trailing comma',
+        input: '{\n  "extends": [\n    "./base.json", // Why, and how.\n  ]\n}\n',
+        expected:
+          '{\n  "extends": [\n    "./base.json", // Why, and how.\n    "./react.json",\n  ]\n}\n',
+      },
+      {
+        description: 'keeps the comment behind the last item without a trailing comma',
+        input: '{\n  "extends": [\n    "./base.json" // Why, and how.\n  ]\n}\n',
+        expected:
+          '{\n  "extends": [\n    "./base.json", // Why, and how.\n    "./react.json"\n  ]\n}\n',
+      },
+      {
+        description: 'adds every item to an empty list',
+        input: '{ "extends": [] }\n',
+        expected: '{ "extends": ["./base.json", "./react.json"] }\n',
+      },
+    ];
+    for (const { description, input, expected } of EXAMPLES) {
+      it(description, () => {
+        const merged = mergeJsonLists(layer, input, ['extends'], '.oxlintrc.json');
+        expect(merged.kind === 'merged' ? merged.text : merged.message).toBe(expected);
+      });
+    }
+
+    it('names the items added, and keeps the text of a list that has them all', () => {
+      const added = mergeJsonLists(layer, '{ "extends": ["./base.json"] }', ['extends'], 'x.json');
+      expect(added.kind === 'merged' ? added.changed : []).toEqual(['extends[./react.json]']);
+      const text = '{"extends":["./react.json","./own.json","./base.json"]}';
+      expect(mergeJsonLists(layer, text, ['extends'], 'x.json')).toEqual({
+        kind: 'merged',
+        text,
+        changed: [],
+      });
+    });
+
+    interface InvalidExample {
+      readonly description: string;
+      readonly layer: string;
+      readonly input: string;
+      readonly expected: string;
+    }
+    const INVALID_EXAMPLES: readonly InvalidExample[] = [
+      {
+        description: 'reports a project without the list',
+        layer,
+        input: '{}',
+        expected:
+          'x.json must be valid JSON with a list named extends, to which the layers add ./base.json.',
+      },
+      {
+        description: 'reports a project whose value is no list',
+        layer,
+        input: '{ "extends": "./base.json" }',
+        expected:
+          'x.json must be valid JSON with a list named extends, to which the layers add ./base.json.',
+      },
+      {
+        description: 'reports a project that is not valid JSON',
+        layer,
+        input: '{ "extends": ["./base.json"]',
+        expected:
+          'x.json must be valid JSON with a list named extends, to which the layers add ./base.json.',
+      },
+      {
+        description: 'reports a layer without the list',
+        layer: '{}',
+        input: '{ "extends": [] }',
+        expected: "The layer's x.json has no extends list of texts.",
+      },
+    ];
+    for (const { description, layer: own, input, expected } of INVALID_EXAMPLES) {
+      it(description, () => {
+        const merged = mergeJsonLists(own, input, ['extends'], 'x.json');
+        expect(merged).toEqual({ kind: 'problem', message: expected });
+      });
+    }
   });
 
   describe('mergeTextBlock()', () => {

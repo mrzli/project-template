@@ -20,7 +20,7 @@ const manifest = JSON.stringify({
   owned: { files: ['tools/bunfig.toml'], folders: ['tools/docs/conventions/shared'] },
   starting: ['tools/package.json', 'tools/bun.lock'],
   merged: {
-    json: [{ path: 'tools/package.json', fields: [], objects: ['devDependencies'] }],
+    json: [{ path: 'tools/package.json', fields: [], objects: ['devDependencies'], lists: [] }],
     text: [],
   },
 });
