@@ -11,8 +11,12 @@ export const keptLogs = 20;
 // the checkout's branch when it has one, such as
 // 2026-11-12T101502113Z-01-temp-folder.log. Names sort in the order the runs
 // started, as far as 99 runs in one millisecond.
-export function logFileName(start: Date, branch: string | undefined, copy: number): string {
-  const stamp = start.toISOString().slice(0, 23).replaceAll(/[:.]/g, '');
+export function logFileName(
+  start: Temporal.Instant,
+  branch: string | undefined,
+  copy: number,
+): string {
+  const stamp = start.toString({ fractionalSecondDigits: 3 }).slice(0, 23).replaceAll(/[:.]/g, '');
   const copySuffix = `-${String(copy).padStart(2, '0')}`;
   const branchSuffix =
     branch !== undefined && branch !== '' ? `-${branch.replaceAll(/[^A-Za-z0-9._-]+/g, '-')}` : '';

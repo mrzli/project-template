@@ -112,7 +112,7 @@ async function run(
       },
     },
     events: options.events ?? eventsOf().events,
-    now: () => Date.parse('2026-11-12T10:15:02.113Z'),
+    now: () => Temporal.Instant.from('2026-11-12T10:15:02.113Z').epochMilliseconds,
   };
   const status = await runLogged({ command, full }, input);
   const log = out.find((line) => line.startsWith('Log: '))?.slice('Log: '.length);

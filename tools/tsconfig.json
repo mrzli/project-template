@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "lib": ["es2025", "esnext.temporal"],
     "types": ["bun"]
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]

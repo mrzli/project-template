@@ -54,7 +54,11 @@ export async function runLogged(run: LoggedRun, input: LoggedRunInput): Promise<
   const folder = join(input.projectFolder, ...logsFolder, command);
   await mkdir(folder, { recursive: true });
   const branch = await branchName(input.projectFolder, input.environment);
-  const path = await freeLogPath(folder, new Date(input.now()), branch);
+  const path = await freeLogPath(
+    folder,
+    Temporal.Instant.fromEpochMilliseconds(input.now()),
+    branch,
+  );
   const log = logWriter(path);
   let errorsEnd = '';
   let ended: ChildEnd;
@@ -183,7 +187,7 @@ async function branchName(
 // The first path in the folder that no log holds yet, for the run's start.
 async function freeLogPath(
   folder: string,
-  start: Date,
+  start: Temporal.Instant,
   branch: string | undefined,
 ): Promise<string> {
   for (let copy = 1; ; copy++) {
