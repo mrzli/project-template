@@ -93,7 +93,7 @@ Found by the lab's move to the TypeScript layers, and not decided yet:
 
 - **`react/exhaustive-effect-dependencies`.** It rejects a dependency that the
   effect does not read, while the lab's effects often list one only as the
-  trigger to run again, such as a retry counter. The lab has 11 inline
+  trigger to run again, such as a retry counter. The lab has 12 inline
   exceptions, each with its reason. A question for the React layer's design.
 - **Import cycles in an app.** Most came from the entry point and the React
   contexts sharing a folder: the entry point imports the router, which imports
