@@ -159,6 +159,51 @@ Agreed with the user on 2026-12-29, from a handoff by `nereus`. The user's branc
 - **Commits:** `29b635b`.
 - **Times:** started with item 5.
 
+## 7. `add` leaves a starting app out of a project that has apps
+
+- **Decision:** when `add` brings a layer that starts files in `apps/`, and the project
+  has an app of its own already, a `package.json` in a folder of `apps/`, it leaves those
+  starting files out and reports each, as it does for the program of `languages/rust` in
+  a project with its own `Cargo.toml`. It adds everything else of the layer. It holds for
+  `apps/browser-plain` and `apps/browser-react` alike. `create` does not change.
+- **Footprint:** `tools/src/starting-packages.ts`, `run-add.ts`, `commands.ts`, their
+  tests, the README where it describes `add`.
+- **Depends on:** items 5 and 6.
+- **Model:** with item 8.
+- **Status:** in progress.
+- **Times:** started 2026-12-30 01:26.
+
+## 8. The layer `apps/browser-react`
+
+- **Decision:** a new layer `layers/apps/browser-react/`, as `.scratch/design/react-layer.md`
+  says under "Agreed". It requires `apps/browser` and all that it requires.
+  - It owns `tsconfig.react.base.json`, which extends `tsconfig.browser.base.json` with
+    `jsx: react-jsx` and one copy of the types of React and `@js-temporal/polyfill`. It
+    owns the React lint rules, in a file of their own beside `.oxlintrc.base.json`, and
+    React's rules, in `docs/conventions/shared/browser-react/`.
+  - Its merged part of the root `package.json` has the versions, in the `catalog`, of
+    what the page needs: React, React Router, Tailwind, their Vite plugins and types, and
+    the packages that the controls library requires.
+  - It starts `apps/web/`: one app with React, `createBrowserRouter`, Tailwind, the
+    library's theme and a control or two, a start page, a page for an unknown address,
+    and page tests of both. `vite.config.ts` leaves out `appType` and sets
+    `resolve.dedupe`. `src/main.tsx` only starts the app, `src/setup/` is the entry point
+    and `src/app/` has the app.
+  - The lint rules: `react/rules-of-hooks`, `react/exhaustive-deps`,
+    `react/only-export-components` and the plugin's `correctness` and `suspicious` rules,
+    without `react/exhaustive-effect-dependencies` and `react/react-in-jsx-scope`. They
+    do not report Playwright's `use` in page tests, nor a function passed as a prop.
+  - The rules say only what the design record lists, in few lines. They do not say how a
+    project loads its data.
+  - `verify-layers` then checks two projects, one with each sibling.
+- **Footprint:** `layers/apps/browser-react/`, `README.md`, `docs/architecture.md`,
+  `.scratch/design/`, tests that list the layers.
+- **Depends on:** item 7.
+- **Model:** Opus, since how the lint rules reach a project's `.oxlintrc.json` is open.
+  One agent does 7 and 8 in order.
+- **Status:** in progress.
+- **Times:** started with item 7.
+
 ## Dropped
 
 - A plugin that answers the paths of a router and keeps a 404 for a missing script. The

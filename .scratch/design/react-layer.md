@@ -40,21 +40,24 @@ Under discussion since 2026-12-29. Only what "Agreed" lists is decided.
     share, `react` and `react-dom`, and the library's `@js-temporal/polyfill`.
 - The contexts sit in `src/app/`, apart from the entry point in `src/setup/`, as both
   projects have them. This prevents the import cycles that backlog item 4 describes.
+- It checks React code with oxlint's `react` plugin, with `react/exhaustive-deps` on and
+  `react/exhaustive-effect-dependencies` off. An effect may list a value only to run
+  again, such as a retry counter. Rejected: the second rule, which needs an exception for
+  each such effect, and no React checks. Agreed on 2026-12-30.
 
 Rejected: the React rules in `browser-app.md`, which projects without React get too, and
 waiting longer.
 
-## Open
+## Measurements for the lint rules
 
-- Which React lint rules it brings. Proposed, not agreed: the `react` plugin of oxlint,
-  with `react/exhaustive-deps` on and `react/exhaustive-effect-dependencies` off.
-  Measured on 2026-12-30 with oxlint 1.97.0:
-  - The lab has the plugin on, with 12 inline exceptions, all to
-    `react/exhaustive-effect-dependencies`. Without them, that rule reports all 12 places
-    as extra dependencies, and `react/exhaustive-deps` reports none.
-  - `nereus` has the plugin off. With the lab's rules it gets 48 reports. Of these,
-    `react/exhaustive-deps` finds 4 effects with missing dependencies. The other rule
-    finds the same 4, and 2 more that do no harm.
-  - The rules need tuning before a project takes them: `react/rules-of-hooks` mistakes
-    Playwright's `use` in the tests of `nereus` for a hook (10 reports), and
-    `react/no-unstable-nested-components` rejects functions passed as props (5 reports).
+Measured on 2026-12-30 with oxlint 1.97.0:
+
+- The lab has the plugin on, with 12 inline exceptions, all to
+  `react/exhaustive-effect-dependencies`. Without them, that rule reports all 12 places
+  as extra dependencies, and `react/exhaustive-deps` reports none.
+- `nereus` has the plugin off. With the lab's rules it gets 48 reports. Of these,
+  `react/exhaustive-deps` finds 4 effects with missing dependencies. The other rule
+  finds the same 4, and 2 more that do no harm.
+- The rules need tuning before a project takes them: `react/rules-of-hooks` mistakes
+  Playwright's `use` in the tests of `nereus` for a hook (10 reports), and
+  `react/no-unstable-nested-components` rejects functions passed as props (5 reports).
