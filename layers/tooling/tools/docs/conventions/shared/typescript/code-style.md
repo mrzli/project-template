@@ -24,7 +24,8 @@ enforce some of them, as each section says. The rest are review checks.
   on.
 
 Oxlint's `no-restricted-properties` reports reading an effect, listed in the
-package's Oxlint configuration, outside the entry point.
+package's Oxlint configuration, outside the entry point. An effect read through
+a global object, as in `globalThis.Temporal.Now`, is a review check.
 
 ## Data and state
 
