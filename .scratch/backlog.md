@@ -246,3 +246,20 @@ is simpler, but makes a single check slower, which is the usual case.
 
 Measured in five clones of `nereus` with five checks at once, before the higher limit: 4
 to 7 failed tests for each check, most of them past their time limit.
+
+## 21. The Node.js version in the README's requirements
+
+Found by the session of `nereus` on 2026-12-30, and not decided yet. The README
+asks for Node.js 22.18 or newer with `apps/browser`. The TypeScript rules tell
+code that only Node runs to use the global `Temporal`. Node 22.24.0, 24.24.0 and
+25.9.0 do not have it by default, and 26.0.0 does, found by running each.
+Recommended: ask for Node.js 26 or newer, as the README of `nereus` does.
+
+## 22. Local dates and times in the rule of UTC
+
+Found on 2026-12-30, and not decided yet. The user's global instructions now say
+more than the rule in `layers/base/docs/conventions/shared/base/code-style.md`:
+a value that is not a moment, such as a birthday or an alarm at 7:00 every day,
+stays a local date or time, and code may convert to local time to find which
+local day a moment falls on. The template's rule allows local time only in text
+that a person reads. Recommended: bring the template's rule in line.
