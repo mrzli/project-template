@@ -25,10 +25,11 @@ with these rules, unless the code departs from them for a clear reason.
 - Pass a unit what it uses, through its parameters. A unit does not reach for
   a global, a singleton, process state such as environment variables or the
   working folder, or an effect such as reading the clock or a random number
-  source. The program reads such values once, near its entry point, and
-  passes them down. A library has no entry point of its own, so such values
-  come from its caller. Before passing something in, check whether the unit
-  needs it at all. Removing a dependency is better than passing it in.
+  source. The program reads such values, and the person's time zone and
+  language, once, near its entry point, and passes them down. A library has
+  no entry point of its own, so such values come from its caller. Before
+  passing something in, check whether the unit needs it at all. Removing a
+  dependency is better than passing it in.
 - Pass the narrowest input that covers what a unit uses. When it only reads
   values, pass those values, not the object they come from.
 - Keep decisions in pure functions. Code that has effects, such as reading
@@ -77,6 +78,9 @@ with these rules, unless the code departs from them for a clear reason.
   fixed value, is fine.
 - Stored data, such as a file format, has its own types, so that changing
   the program's types does not change what it reads and writes by accident.
+- A program stores, compares and calculates with moments in UTC, or as a
+  count since 1970, which is the same everywhere. Only text that a person
+  reads is in a local time zone, and the program makes it at the last step.
 - Name a magic number or text as a constant: a value whose meaning the
   literal does not show, or that must stay in step with another place. `0`
   and `1` often need no name.
