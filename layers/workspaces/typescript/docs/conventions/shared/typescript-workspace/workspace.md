@@ -24,7 +24,9 @@ libs/greeting/
   that extends it. So the source does not see the tests' types. A folder whose
   code uses the types of Node or Bun names them in its own file, such as
   `"types": ["bun"]`, unless the root file it extends already does, and its
-  package lists the package that has them.
+  package lists the package that has them. A folder whose code uses the global
+  `Temporal` also sets `"lib": ["es2025", "esnext.temporal"]`, which replaces
+  the base file's list, unless the root file it extends already does.
 - The type check finds every `tsconfig.json` by itself, and fails for a
   TypeScript file that its nearest one does not read, the one in its own folder
   or in the closest folder above it. A source file that only the tests'

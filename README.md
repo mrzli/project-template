@@ -132,7 +132,9 @@ TypeScript code. A project's own files build on them and hold only what differs.
 
 - `tsconfig.base.json`: the compiler options. It emits nothing and allows
   neither the DOM nor any package's global types, so a project's file adds
-  those of the place where its code runs, such as `"types": ["bun"]`.
+  those of the place where its code runs, such as `"types": ["bun"]`. Code that
+  uses the global `Temporal` also sets `"lib": ["es2025", "esnext.temporal"]`,
+  which replaces the base file's list.
 - `.oxlintrc.base.json`: Oxlint's plugins and rules. The rules for source files
   and tests apply below any `src/` and `test/` folder, so they work in a
   monorepo and in a package with one `src/` at its root. It leaves
