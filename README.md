@@ -220,8 +220,7 @@ description -->`, since it is given no description. In a TOML file, such as
 
 ## Requirements
 
-- Git, and Bun 1.4 or newer, the first release with the global `Temporal`, which
-  the tools use.
+- Git, and Bun 1.5 or newer.
 - Node.js, for a project with the `tooling` layer, whose format, lint, type and
   test programs start with `node`. With `apps/browser`, Playwright and Vite run
   in it too, and it must be version 22.18 or newer.

@@ -5,13 +5,13 @@ import { bunVersionProblemOrUndefined, minimumBunVersion } from '../../src/boots
 
 describe('bun-version', () => {
   describe('bunVersionProblemOrUndefined()', () => {
-    for (const version of [minimumBunVersion, '1.4.1', '1.10.0', '2.0.0']) {
+    for (const version of [minimumBunVersion, '1.5.1', '1.10.0', '2.0.0']) {
       it(`accepts ${version}`, () => {
         expect(bunVersionProblemOrUndefined(version)).toBeUndefined();
       });
     }
 
-    for (const version of ['1.3.14', '0.9.0']) {
+    for (const version of ['1.4.9', '0.9.0']) {
       it(`refuses ${version}, and names it and the version needed`, () => {
         const problem = bunVersionProblemOrUndefined(version);
         expect(problem).toContain(`must be version ${minimumBunVersion} or newer, got ${version}.`);
